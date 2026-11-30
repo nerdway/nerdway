@@ -147,6 +147,14 @@ export function patchSection(text: string, key: string, value: unknown): string 
   return doc.toString({ lineWidth: 0 });
 }
 
+/** The raw YAML text between the frontmatter fences, unparsed; "" when there is none. */
+export function frontmatterText(text: string): string {
+  const normalized = text.replace(/\r\n/g, "\n");
+  if (!normalized.startsWith("---\n")) return "";
+  const end = normalized.slice(4).indexOf("\n---");
+  return end === -1 ? "" : normalized.slice(4, 4 + end);
+}
+
 export function readFrontmatter(text: string): Frontmatter {
   const normalized = text.replace(/\r\n/g, "\n");
   if (!normalized.startsWith("---\n")) {

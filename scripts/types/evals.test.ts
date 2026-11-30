@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import type { SkillEval, SkillEvalsFile } from "./evals.ts";
-import { findEvalsFiles, readEvalsFile, validateEvalsFile } from "./evals.ts";
+import { checkBaselineFile, findEvalsFiles, readEvalsFile, validateEvalsFile } from "./evals.ts";
 
 function evalCase(overrides: Partial<SkillEval> = {}): SkillEval {
   return {
@@ -139,4 +139,15 @@ test("findEvalsFiles returns every skills/*/evals/evals.json, sorted, and skips 
     join(root, "skills", "alpha", "evals", "evals.json"),
     join(root, "skills", "zeta", "evals", "evals.json"),
   ]);
+});
+
+test("checkBaselineFile: absent is fine, a malformed evals-baseline.json is rejected, a good one passes", () => {
+  const root = mkdtempSync(join(tmpdir(), "evals-baseline-"));
+  assert.equal(checkBaselineFile(root), undefined);
+  writeFileSync(join(root, "evals-baseline.json"), "{");
+  assert.match((checkBaselineFile(root) ?? [])[0], /not valid JSON/);
+  writeFileSync(join(root, "evals-baseline.json"), JSON.stringify({ schemaVersion: 1, pluginVersion: "0.89.0", claudeVersion: "2.1.296", model: "default", recordedAt: "2026-11-30", runsPerCase: 3, cases: {} }));
+  assert.deepEqual(checkBaselineFile(root), ["cases must be a non-empty object of case name to arms"]);
+  writeFileSync(join(root, "evals-baseline.json"), JSON.stringify({ schemaVersion: 1, pluginVersion: "0.89.0", claudeVersion: "2.1.296", model: "default", recordedAt: "2026-11-30", runsPerCase: 3, cases: { "issue-close--x": { with: { runs: 3, score: 1, costUsd: 0.2, turns: 5, durationSeconds: 40 } } } }));
+  assert.deepEqual(checkBaselineFile(root), []);
 });

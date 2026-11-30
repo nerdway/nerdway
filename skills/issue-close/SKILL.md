@@ -29,14 +29,23 @@ scope; report and stop instead.
 
 ## Platform and adapters
 
-Tracker and VCS commands live in two adapter files at the plugin root. Read
-both before Step 1, then run each operation by its ID from the adapter's
-`## Operations` table:
+Tracker and VCS commands live in two adapter files at the plugin root. Run
+each operation by its ID from the adapter's `## Operations` table:
 
 ```
 ${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md
 ${CLAUDE_PLUGIN_ROOT}/adapters/vcs/<vcs>.md
 ```
+
+With a shell, print only what a step needs instead of reading a whole
+adapter: `node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs>
+<name> <operation-id>` prints the operation's row, every recipe below the
+table it points to, the sections it names and the adapter's `## CLI` (add
+`--no-cli` once `## CLI` was printed in this session), and
+`--section "<heading>"` prints one section, such as
+`## Children on close`. It only prints; run the command it shows. Its exit 1
+for a `—` row is the `—` case below. Without a shell, or when the resolver
+cannot run, read both adapter files before Step 1 instead.
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
 directories up from this skill's base directory.

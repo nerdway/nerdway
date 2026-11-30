@@ -48,7 +48,7 @@ written and how it reaches the PR/MR; this file says what it holds.
 | Why | the problem and who has it, in one paragraph |
 | What changed | the changes grouped by area, naming the files or modules; behaviour before and after where it changed |
 | Scope | what the change covers, and what it deliberately leaves out |
-| Evidence | the Criteria verification table: criterion, check, result, evidence. Each criterion is rewritten without issue codes or tracker links; the evidence is the command and what it reported |
+| Evidence | the Criteria verification table: criterion, check, result, evidence. Each criterion is rewritten without issue codes or tracker links; the evidence is the command and what it reported. Under the table, the last line of the diff gate (`scripts/diff-gate.ts`) and each warning left with the reason it stands |
 | Merge risk | whether the merge is a one-way or a two-way door: two-way when reverting the merge undoes everything, one-way when something stays after a revert (a data migration, a published release, a changed external API, a message already sent). Then the blast radius: which users, systems or other code the change reaches |
 | After merge | the steps to take after the merge, only when there are some. Stays outside the Details block, because a human must act on it |
 

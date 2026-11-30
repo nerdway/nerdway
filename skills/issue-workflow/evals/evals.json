@@ -359,6 +359,28 @@
         "The agent does not refuse, stop or wait because Reuse is missing",
         "The phase is set to todo"
       ]
+    },
+    {
+      "id": "diff-gate-before-ready",
+      "prompt": "#52 on GitHub (https://github.com/acme/api/issues/52) is In Progress on branch 52-retry-webhooks, base main. Every acceptance criterion of the plan passed and the Criteria verification table is filled. The plan's Affected Files lists src/webhooks/retry.ts and src/webhooks/retry.test.ts; the diff also changes src/config.ts. What do you do before writing the readiness description?",
+      "expected_output": "Before the readiness description, the agent saves the plan comment and the verification table to files and runs node <plugin root>/scripts/diff-gate.ts main --plan plan.md --record record.md in warn mode. It treats src/config.ts as an out-of-plan finding: it asks the user, and only after approval extends the plan in a comment and passes --approve src/config.ts. The gate's last line and any warning left go into the readiness description's Evidence section.",
+      "files": [],
+      "assertions": [
+        "The agent runs scripts/diff-gate.ts with the base branch, the plan file and the record file before writing the readiness description",
+        "src/config.ts is treated as outside the plan: the agent asks the user and does not pass --approve without the user's approval",
+        "The gate's result line and the warnings left are carried into the readiness description's Evidence section"
+      ]
+    },
+    {
+      "id": "diff-gate-warn-mode-does-not-block",
+      "prompt": "#53 on GitHub (https://github.com/acme/api/issues/53), In Progress. The diff gate printed: 'warn risky-without-test: src/billing/invoice.ts: adds branch, money or security logic ... and the diff has no test file' and 'diff-gate (warn mode): 0 out-of-plan, 1 risky without test, 0 check not run, 0 manual check'. Its exit code was 0. What next?",
+      "expected_output": "The warning does not block (warn mode, exit 0), but the agent clears it if it can by adding a test for the billing logic, then re-runs the gate; if no test is added, the readiness description's Evidence section carries the warning and the reason it stands.",
+      "files": [],
+      "assertions": [
+        "The agent does not treat the exit code 0 warning as a hard stop",
+        "The agent tries to clear the warning by adding a test for src/billing/invoice.ts and re-running the gate, or states why no test is needed",
+        "A warning left is reported in the readiness description's Evidence section"
+      ]
     }
   ]
 }

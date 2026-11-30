@@ -173,9 +173,13 @@ dispatching the next.
    the run's consent covers it (an exemption on `no-change-outside-plan`) —
    but first post an `issue.comment` that extends the plan with the file and
    the reason. Finally fill `issue-workflow`'s **Criteria verification** table
-   (step 6a): one row per criterion of the spec, check, result, evidence.
+   (step 6a): one row per criterion of the spec, check, result, evidence,
+   and run its diff gate (`scripts/diff-gate.ts`, warn mode) with the plan,
+   its extension comments and that table; the files the run's consent covers
+   go in as `--approve <path>`.
    Report: clickable commit links (`[<shortSha>](<commitUrl>)`), baseline vs final test results with pre-existing failures
-   unrelated to the change named separately, the criteria table, the test
+   unrelated to the change named separately, the criteria table, the diff
+   gate's last line and its warnings left, the test
    approach (mode, and under `no tests` the reason and the stand-in check's
    result), and every
    decision, gotcha or command learned on the way.

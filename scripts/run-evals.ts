@@ -1,19 +1,25 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { basename, dirname, join, relative } from "node:path";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { toNativeCases } from "./lib/eval-cases.ts";
-import { claudeArgs, parseRunArgs } from "./lib/eval-run.ts";
+import { claudeArgs, parseRunArgs, passthroughValue } from "./lib/eval-run.ts";
+import { AGGREGATE_FILE, BASELINE_FILE, buildBaseline, checkBaselineShape, compareToBaseline, parseAggregate, summarise, type Baseline } from "./lib/eval-usage.ts";
 import { findEvalsFiles, readEvalsFile, type SkillEvalsFile } from "./types/evals.ts";
 
-const USAGE = `usage: node scripts/run-evals.ts [--skill <name>]... [--dry-run] [--keep-cases] [claude plugin eval options]
+const USAGE = `usage: node scripts/run-evals.ts [--skill <name>]... [--dry-run] [--keep-cases]
+       [--record-baseline | --compare-baseline [--results <dir>]] [claude plugin eval options]
 
 Converts skills/*/evals/evals.json into claude plugin eval cases under eval-cases/<stamp>/,
 runs them against this plugin and writes the results to results/<stamp>/.
   --skill <name>   run only this skill (repeatable, or comma-separated)
   --dry-run        write the cases and print the command, run nothing
   --keep-cases     keep eval-cases/<stamp>/ after the run
+  --record-baseline   after the run, write its medians per case and arm to evals-baseline.json
+                      (a partial run is refused)
+  --compare-baseline  after the run, print each case's change against evals-baseline.json
+  --results <dir>     record or compare an existing results directory instead of running
 Every other option goes to claude plugin eval (--runs, --max-cost-usd, --no-publish,
 --ablation, --model, --judge-model, --json, --output-dir, ...). Granting Bash or MCP
 tools, --mocks off, --allow-real-servers, --scaffold and --eval-dir are refused.`;
@@ -28,6 +34,52 @@ if ("error" in args) {
 if (args.help) {
   console.log(USAGE);
   process.exit(0);
+}
+
+/** Records or compares the run in resultsDir; returns false when it could not. */
+function useResults(resultsDir: string, record: boolean, model: string): boolean {
+  const aggregatePath = join(resultsDir, AGGREGATE_FILE);
+  if (!existsSync(aggregatePath)) {
+    console.error(`error: no ${relative(root, aggregatePath)}; --json or --output-dir may have moved it, pass --results <dir>`);
+    return false;
+  }
+  const parsed = parseAggregate(JSON.parse(readFileSync(aggregatePath, "utf8")));
+  if (!parsed.ok) {
+    console.error(`error: cannot read ${relative(root, aggregatePath)}:\n  - ${parsed.errors.join("\n  - ")}`);
+    return false;
+  }
+  const baselinePath = join(root, BASELINE_FILE);
+  if (record) {
+    const pluginVersion = (JSON.parse(readFileSync(join(root, ".claude-plugin", "plugin.json"), "utf8")) as { version: string }).version;
+    const baseline = buildBaseline(parsed.value, { pluginVersion, model, recordedAt: new Date().toISOString().slice(0, 10) });
+    if (!baseline.ok) {
+      console.error(`error: baseline not recorded: ${baseline.errors.join("; ")}`);
+      return false;
+    }
+    writeFileSync(baselinePath, `${JSON.stringify(baseline.value, null, 2)}\n`);
+    console.log(`baseline: ${Object.keys(baseline.value.cases).length} case(s) written to ${BASELINE_FILE}`);
+    return true;
+  }
+  if (!existsSync(baselinePath)) {
+    console.error(`error: no ${BASELINE_FILE} to compare with; record one first with --record-baseline`);
+    return false;
+  }
+  const raw: unknown = JSON.parse(readFileSync(baselinePath, "utf8"));
+  const shape = checkBaselineShape(raw);
+  if (shape.length > 0) {
+    console.error(`error: ${BASELINE_FILE} is malformed:\n  - ${shape.join("\n  - ")}`);
+    return false;
+  }
+  const baseline = raw as Baseline;
+  console.log(`compared with ${BASELINE_FILE} (plugin ${baseline.pluginVersion}, Claude Code ${baseline.claudeVersion}, ${baseline.recordedAt}):`);
+  if (parsed.value.partial) console.log(`note: this run is partial (${parsed.value.partialReason ?? "no reason given"})`);
+  for (const line of compareToBaseline(baseline, summarise(parsed.value))) console.log(`  ${line}`);
+  return true;
+}
+
+const model = passthroughValue(args.passthrough, "--model") ?? "default";
+if (args.results !== undefined) {
+  process.exit(useResults(resolve(args.results), args.recordBaseline, model) ? 0 : 1);
 }
 
 const available = new Map(findEvalsFiles(root).map((path) => [basename(dirname(dirname(path))), path]));
@@ -80,5 +132,7 @@ if (result.error !== undefined) {
   console.error(`error: could not start claude: ${result.error.message}`);
   process.exit(2);
 }
-console.log(`results: ${relative(root, outputDir)}/ (unless --output-dir or --json said otherwise)`);
+const resultsDir = resolve(root, passthroughValue(args.passthrough, "--output-dir") ?? outputDir);
+console.log(`results: ${relative(root, resultsDir)}/ (unless --json said otherwise)`);
+if (args.recordBaseline || args.compareBaseline) useResults(resultsDir, args.recordBaseline, model);
 process.exit(result.status ?? 1);

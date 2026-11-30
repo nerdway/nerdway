@@ -142,6 +142,23 @@ node scripts/run-evals.ts --results results/<timestamp> --compare-baseline
 
 `node scripts/validate-evals.ts` also checks the shape of `evals-baseline.json` when it exists, so CI covers it without running an eval. Token counts are not part of the baseline yet: a `schemaVersion` 1 results file has none per run.
 
+## The diff gate
+
+`scripts/diff-gate.ts` is run by `issue-workflow` (step 6a, in `implementation.md`) and `auto-issue-mode` before a PR leaves draft. It compares the diff `<base>...HEAD` with the approved plan and reports four kinds of finding, each with the file or command, the rule and how to clear it:
+
+- `out-of-plan`: a changed file that no entry of the plan's **Affected Files** covers (an exact path, a `*` glob within one directory, or a directory prefix; a bare file name beside a path in the same cell is read in that path's directory).
+- `risky-without-test`: a code file that adds a branch, a loop, parsing or money/security-looking names (`price`, `token`, `password`, ...) in a diff that has no test file at all.
+- `check-not-run`: a backticked `check:` command of the acceptance criteria (each part of `a && b` on its own) that the session record does not show, or shows only as `pending`, `not run` or `skipped`. The record is any text passed with `--record`, normally the Criteria verification table.
+- `check-manual`: a criterion whose check names no command.
+
+It needs no network and no model. It runs in warn mode and exits 0; `--enforce` makes an out-of-plan file the user has not approved (`--approve <path>`) exit 1. Blocking stays off until the false-positive rate is known.
+
+```bash
+node scripts/diff-gate.ts main --plan plan.md --record record.md
+```
+
+The false-positive set is four merged pull requests of this repository, in `scripts/fixtures/diff-gate/` (the plan comment, the PR description as the record, and the changed files). On 117 changed files it gives one `out-of-plan` warning (an adapter the plan named by description, not by path), no `risky-without-test` warning (each PR carried tests), 4 `check-not-run` warnings out of 31 check commands (commands the descriptions did not name), and 3 `check-manual` notes. `node --test scripts/diff-gate.test.ts` pins these counts, so a rule change that moves them shows in its PR.
+
 ## Releasing
 
 Three manifests carry a version, and they move together:

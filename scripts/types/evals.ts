@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { BASELINE_FILE, checkBaselineShape } from "../lib/eval-usage.ts";
 
 export interface SkillEval {
   id: string;
@@ -111,3 +112,15 @@ export function findEvalsFiles(repoRoot: string): string[] {
     .filter((path) => existsSync(path))
     .sort();
 }
+
+/** Errors of the committed eval baseline, or undefined when the repo has none yet. */
+export function checkBaselineFile(repoRoot: string): string[] | undefined {
+  const path = join(repoRoot, BASELINE_FILE);
+  if (!existsSync(path)) return undefined;
+  try {
+    return checkBaselineShape(JSON.parse(readFileSync(path, "utf8")));
+  } catch (error) {
+    return [`${BASELINE_FILE} is not valid JSON: ${(error as Error).message}`];
+  }
+}
+

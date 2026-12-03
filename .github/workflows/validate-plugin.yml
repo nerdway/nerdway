@@ -30,6 +30,8 @@ jobs:
         run: node --test 'scripts/**/*.test.ts' 'hooks/*.test.ts'
       - name: Workflow contract and adapters
         run: node scripts/validate-workflow-graph.ts
+      - name: Token budget of skills, adapters and flows
+        run: node scripts/validate-skill-budget.ts
       - name: Skill evals shape
         run: node scripts/validate-evals.ts
       - name: Glossary terms in use

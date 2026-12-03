@@ -12,6 +12,7 @@ export const meta = {
 
 // The island behind the `review-verify` contract node: map → reduce → verify → synthesize.
 // Input arrives as args: { issueId: "TEAM-123", request: <ReviewRequest>, platform: <PlatformConfig> }
+// (the request may carry `reuse`, the plan's Reuse section verbatim)
 // — the ReviewRequest edge payload, the issue id the spec-compliance mapper queries by, and the
 // platform with `adapters: { tracker, vcs }` holding absolute adapter file paths, null when
 // unavailable (same convention as plan-context-fanout).
@@ -202,6 +203,7 @@ if (typeof input === 'string') {
 const issueId = input && input.issueId ? String(input.issueId) : ''
 const request = input && input.request ? input.request : {}
 const range = typeof request.range === 'string' && request.range.length > 0 ? request.range : 'main...HEAD'
+const reuse = typeof request.reuse === 'string' && request.reuse.trim().length > 0 ? request.reuse.trim() : null
 const platform = input && input.platform ? input.platform : {}
 const adapters = platform.adapters || {}
 const trackerAdapter = typeof adapters.tracker === 'string' && adapters.tracker.length > 0 ? adapters.tracker : null
@@ -251,7 +253,10 @@ const AXIS_PROMPTS = {
     'Message Chains (a caller walking a long chain of objects to reach what it needs); ' +
     'Middle Man (a function or class that only forwards to another); ' +
     'Refused Bequest (an implementer that ignores or overrides most of what it inherits). ' +
-    'A smell is always a judgement call, never a hard violation: name the smell in the claim and give it severity minor, never higher.',
+    'A smell is always a judgement call, never a hard violation: name the smell in the claim and give it severity minor, never higher. ' +
+    'Separately, check whether new code in the diff duplicates a helper, module or pattern that already exists elsewhere in the repo (search with rg for similar names and bodies)' +
+    (reuse === null ? '. ' : `, and whether it uses what the plan's Reuse section names:\n${reuse}\n`) +
+    'Report each such case with kind duplicates-existing, naming the existing symbol and its path in the evidence; it is a warning, severity minor. Every other finding has kind defect.',
   'correctness-regressions':
     'Review ONLY for correctness bugs and regressions: logic errors, broken edge cases, behaviour the change silently alters. ' +
     'Report only defects the diff introduces, each with concrete failing inputs or state as evidence.',
@@ -277,6 +282,7 @@ const findingListShape = {
           claim: { type: 'string', description: 'One sentence stating the defect' },
           evidence: { type: 'string', description: 'Concrete inputs or state that make the claim fail' },
           severity: { type: 'string', enum: ['critical', 'major', 'minor'] },
+          kind: { type: 'string', enum: ['defect', 'duplicates-existing'], description: 'duplicates-existing when new code repeats an existing helper; otherwise defect' },
         },
         required: ['file', 'line', 'claim', 'evidence', 'severity'],
       },
@@ -351,13 +357,16 @@ for (let i = 0; i < AXES.length; i++) {
   for (const finding of findings) {
     if (!isWellFormed(finding)) continue
     const anchor = `${AXES[i]}|${finding.file.trim()}:${finding.line}`
+    // duplicates-existing is a warning: held at minor; any other kind is a defect (no kind).
+    const duplicates = finding.kind === 'duplicates-existing'
     const entry = {
       axis: AXES[i],
       file: finding.file.trim(),
       line: finding.line,
       claim: finding.claim.trim(),
       evidence: finding.evidence.trim(),
-      severity: finding.severity,
+      severity: duplicates ? 'minor' : finding.severity,
+      ...(duplicates ? { kind: 'duplicates-existing' } : {}),
     }
     const at = anchorIndex.get(anchor)
     if (at === undefined) {
@@ -398,6 +407,10 @@ for (let start = 0; start < pairs.length; start += BATCH) {
           `The finding, from the ${pair.finding.axis} axis:\n${JSON.stringify(pair.finding, null, 2)}\n\n` +
           `Check the claim against the actual diff and repo. Refute it if the defect is not real, ` +
           `not introduced by this change, not at the stated location, or the evidence does not hold. ` +
+          (pair.finding.kind === 'duplicates-existing'
+            ? `This finding says new code duplicates existing code: refute it unless the existing symbol named in the evidence exists at that path and already does what the new code does. ` +
+              (reuse === null ? '' : `The plan's Reuse section:\n${reuse}\n`)
+            : '') +
           `When genuinely uncertain, refute.`,
         { label: `verify:${pair.findingIndex + 1}/${candidates.length} vote ${pair.voteIndex + 1}`, phase: 'Verify', schema: voteShape, agentType: 'nerdway:review-sceptic' },
       ),

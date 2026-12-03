@@ -9,9 +9,10 @@ export const meta = {
 
 // One script, two contract nodes (ADR-0003: one island runs both): `plan-context-fanout`
 // produces PlanContext from the repo, `wiki-recall` produces ProjectContext from the vault.
-// Input arrives as args: { issueId: "TEAM-123", spec: <IssueSpec>, platform: <PlatformConfig> } —
+// Input arrives as args: { issueId: "TEAM-123", spec: <IssueSpec>, platform: <PlatformConfig>, pluginRoot?: "<abs>" } —
 // the IssueSpec edge payload, the issue id the relations gatherer queries by, and the platform
-// with `adapters: { tracker, vcs }` holding absolute adapter file paths, null when unavailable.
+// with `adapters: { tracker, vcs }` holding absolute adapter file paths, null when unavailable,
+// and the plugin root the repo-layout gatherer runs scripts/reuse-candidates.ts from.
 
 // Verbatim copies of the registry bodies in workflow-graph.json — the script cannot read
 // the contract at runtime (no fs, no import()), so the drift check (validator rules 17-18)
@@ -138,6 +139,9 @@ const GATHERERS = 5
 const MAX_RELATED_PAGES = 3
 const MAX_SEARCH_RESULTS = 5
 
+// Character cap of PlanContext.reuseCandidates, the same default as scripts/reuse-candidates.ts.
+const MAX_REUSE_CHARS = 2000
+
 let input = args
 if (typeof input === 'string') {
   try {
@@ -153,6 +157,7 @@ const adapters = platform.adapters || {}
 const trackerAdapter = typeof adapters.tracker === 'string' && adapters.tracker.length > 0 ? adapters.tracker : null
 const vcsAdapter = typeof adapters.vcs === 'string' && adapters.vcs.length > 0 ? adapters.vcs : null
 const vaultAdapter = typeof adapters.vault === 'string' && adapters.vault.length > 0 ? adapters.vault : null
+const pluginRoot = input && typeof input.pluginRoot === 'string' && input.pluginRoot.length > 0 ? input.pluginRoot : null
 
 function adapterInstruction(path, operation) {
   return `Platform commands come from the adapter file \`${path}\`: read its "## CLI" and "## Operations" sections and run operation \`${operation}\` exactly as its table gives it. If that operation's command is \`—\`, skip it and say so.`
@@ -165,6 +170,7 @@ const repoFactsShape = {
   properties: {
     repoLayout: { type: 'string', description: 'Directories and files the change will touch, one compact paragraph' },
     commands: { type: 'array', items: { type: 'string' }, description: 'Test, build and validator commands, verbatim' },
+    reuseCandidates: { type: 'array', items: { type: 'string' }, description: 'Lines of scripts/reuse-candidates.ts output, verbatim' },
   },
   required: ['repoLayout', 'commands'],
 }
@@ -190,7 +196,10 @@ const [repoFacts, conventions, priorPlans, trackerRelations, vault] = await para
   () =>
     agent(
       issueHeader +
-        'Map the repository for a planning agent. Read README.md and the top-level layout, find the directories and files this issue will likely touch, and collect the exact test/build/validator commands the repo documents (README, CONTRIBUTING.md at the root or under docs/, CLAUDE.md, scripts). Return repoLayout as one compact paragraph and commands as verbatim shell commands.',
+        'Map the repository for a planning agent. Read README.md and the top-level layout, find the directories and files this issue will likely touch, and collect the exact test/build/validator commands the repo documents (README, CONTRIBUTING.md at the root or under docs/, CLAUDE.md, scripts). Return repoLayout as one compact paragraph and commands as verbatim shell commands. ' +
+        (pluginRoot === null
+          ? 'Return reuseCandidates as an empty list.'
+          : `Then list the existing symbols a plan could reuse: run \`node "${pluginRoot}/scripts/reuse-candidates.ts" <dir>...\` from the repository root with the directories of the files this issue will likely touch, and return its output lines verbatim as reuseCandidates (an empty list when it prints nothing).`),
       { label: 'gather:repo-layout', phase: 'Gather', schema: repoFactsShape, agentType: 'nerdway:plan-gatherer' },
     ),
   () =>
@@ -287,6 +296,24 @@ const planContext = {
   ),
   commands: reduce([{ source: 'repo-layout', items: repoFacts !== null ? repoFacts.commands : [] }]),
 }
+
+// Reuse candidates: deduped, whole lines kept within MAX_REUSE_CHARS with a note on what
+// was left out (the same rule as capLines in scripts/lib/reuse-candidates.ts), outside the
+// gatherer stats, and present only when the gatherer listed any.
+const reuseLines = [...new Set((repoFacts !== null && Array.isArray(repoFacts.reuseCandidates) ? repoFacts.reuseCandidates : [])
+  .filter((item) => typeof item === 'string').map((item) => item.trim()).filter((item) => item.length > 0))]
+const joinedSize = (lines) => lines.reduce((total, line, index) => total + line.length + (index > 0 ? 1 : 0), 0)
+const reuseKept = []
+for (const line of reuseLines) {
+  if (joinedSize([...reuseKept, line]) > MAX_REUSE_CHARS) break
+  reuseKept.push(line)
+}
+if (reuseKept.length < reuseLines.length) {
+  const note = (left) => `+${left} more file(s) not listed (cap ${MAX_REUSE_CHARS} characters)`
+  while (reuseKept.length > 0 && joinedSize([...reuseKept, note(reuseLines.length - reuseKept.length)]) > MAX_REUSE_CHARS) reuseKept.pop()
+  reuseKept.push(note(reuseLines.length - reuseKept.length))
+}
+if (reuseKept.length > 0) planContext.reuseCandidates = reuseKept
 for (const field of missingRequired(SCHEMA_PlanContext, planContext)) {
   gaps.push(`PlanContext.${field} is empty — degrade to the sequential context read for that part`)
 }

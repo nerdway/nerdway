@@ -57,7 +57,7 @@ Run the session-start nerdbrain inject by hand the same way. `NERDWAY_WIKI` (the
 echo '{"cwd":"'"$PWD"'"}' | node hooks/session-start.ts --runtime claude
 ```
 
-Check the token budget of what the plugin makes an agent read. The check estimates tokens as UTF-8 bytes divided by 4, rounded up, for every `skills/*/SKILL.md`, the frontmatter of all skills summed, every `adapters/**/*.md`, and every flow listed in `skill-budget.json` (a flow is the set of files one session loads together, such as `issue-workflow` with one tracker and one VCS adapter). The number is a trend guard, not the billed token count.
+Check the token budget of what the plugin makes an agent read. The check estimates tokens as UTF-8 bytes divided by 4, rounded up, for every `skills/*/SKILL.md`, the frontmatter of all skills summed, every `adapters/**/*.md`, and every flow listed in `skill-budget.json` (a flow is the set of files one session loads together, such as the `issue-workflow` core with one tracker and one VCS adapter, or that core plus the files of one phase, as in `issue-workflow/github+github/planning`). The number is a trend guard, not the billed token count.
 
 ```bash
 node scripts/validate-skill-budget.ts

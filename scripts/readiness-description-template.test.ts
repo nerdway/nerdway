@@ -107,7 +107,7 @@ test("the bodies carry no issue code and no tracker, model or assistant name", (
 });
 
 function step6b(): string {
-  const text = read("skills/issue-workflow/SKILL.md");
+  const text = read("skills/issue-workflow/implementation.md");
   const match = /### 6b\. Write the readiness description\n([\s\S]*?)\n### /.exec(text);
   assert.ok(match, "issue-workflow has step 6b");
   return match[1];

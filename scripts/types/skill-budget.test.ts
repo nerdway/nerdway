@@ -142,3 +142,14 @@ test("validateBudgetShape rejects a malformed file", () => {
     'flows[1].id "f" is used twice',
   ]);
 });
+
+test("a file outside SKILL.md and the adapters that has a ceiling, such as a phase file, is held to it", () => {
+  const files = tree();
+  files.set("skills/a/planning.md", text(50));
+  const ceilings = { "skills/a/SKILL.md": 100, "adapters/trackers/t.md": 40, "skills/a/planning.md": 50 };
+  const report = checkBudget(budget({ ceilings, flows: [] }), files);
+  assert.deepEqual(report.errors, []);
+  assert.ok(report.lines.some((line) => line.id === "skills/a/planning.md" && line.measured === 50));
+  files.set("skills/a/planning.md", text(60));
+  assert.match(checkBudget(budget({ ceilings, flows: [] }), files).errors.join("\n"), /skills\/a\/planning\.md: 60 tokens .* above its ceiling 50/);
+});

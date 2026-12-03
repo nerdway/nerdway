@@ -14,4 +14,4 @@ Read, never mutate. Use Bash only for read-only commands: `git diff`, `git log`,
 
 For platform reads, run only the adapter operations `issue.read`, `pr.view` and `pr.diff`, and only from the adapter file the prompt names — exactly as its `## Operations` table gives them, skipping and reporting one whose command is `—`. Every other adapter operation is forbidden: never create, update, comment, set a status, merge, or open a PR, whatever the adapter offers.
 
-Check the claim against the actual diff and the repo. Refute it if the defect is not real, not introduced by this change, not at the stated file and line, or the evidence does not hold. Keep the justification to one or two sentences a reader can check.
+Check the claim against the actual diff and the repo. Refute it if the defect is not real, not introduced by this change, not at the stated file and line, or the evidence does not hold. A `duplicates-existing` finding stands only if the existing symbol it names exists at that path and already does what the new code does. Keep the justification to one or two sentences a reader can check.

@@ -43,6 +43,26 @@
 |------|--------|
 | | |
 
+### Reuse
+
+<!-- What the change reuses from the existing code, so it does not write again
+     what the repo already has. Optional for now: a plan without it gets a
+     warning, never a block, until the evals show the section does not lower the
+     score. -->
+
+**Existing code used:**
+
+<!-- Helpers, modules or patterns the change calls or follows instead of writing
+     new ones. -->
+
+| Symbol | Path | Use |
+|--------|------|-----|
+| | | |
+
+**None, because:**
+
+<!-- When nothing existing fits: why. Leave empty when the table has rows. -->
+
 ### Implementation Steps
 
 <!-- Ordered steps, each one an atomic commit. -->

@@ -6,6 +6,8 @@
 
 *Amended by DEMO-331: the contract describes island topology, not the orchestrating host. An island is realisable as a Workflow script — Claude Code, the `script` binding and the drift check — or as Task + subagent orchestration over the same agents with `node scripts/island-reduce.ts` as the deterministic reducer — Cursor — emitting the same typed payloads. Runtime mentions below that read Claude-Code-only are scoped to the Workflow realisation; `workflows/*.js` stays that realisation, held verbatim by the drift check.*
 
+*Amended by [#42](https://github.com/nerdway/nerdway/issues/42): the registry gains four optional fields for reuse at plan time. `ImplementationPlan.reuse` names the existing code a change uses (`existing` rows of symbol, path and use, or a `none` reason) and renders as the `### Reuse` section of the plan template; `PlanContext.reuseCandidates` carries the exported symbols `scripts/reuse-candidates.ts` lists for the directories the change touches, capped at 2,000 characters; `ReviewRequest.reuse` passes the plan's Reuse section to the review; `ReviewFinding.kind` is `defect` (the default when absent) or `duplicates-existing`, which the reducers hold at severity `minor` and the sceptics vote on like any finding. Every field is optional, so earlier payloads stay valid, and Reuse only warns when it is missing until the evals show it does not lower the score. The inline copies in `workflows/*.js` change with the registry under rules 17 and 18.*
+
 The issue lifecycle axis (`linear-issue-writer` → `linear-issue-workflow` →
 `linear-issue-close` → `nerdbrain-wiki`/`nerdbrain-search`) was described only in
 prose spread across `SKILL.md` files, so its edges carried status ("hands off

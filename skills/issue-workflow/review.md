@@ -27,7 +27,7 @@ there is nothing else to choose.
 
 **Run the island.** With the `Workflow` tool available, run
 `workflows/review-verify.js` via
-`Workflow({name: "nerdway:review-verify", args: {issueId: "<ID>", request: {range: "..."}, platform: <platform>}})`
+`Workflow({name: "nerdway:review-verify", args: {issueId: "<ID>", request: {range: "...", reuse: "<the plan's Reuse section, verbatim, if any>"}, platform: <platform>}})`
 — `args` as a real JSON object, never a JSON-encoded string. The island does:
 
 1. **Map** — one mapper per axis, all four concurrent, each confined to its

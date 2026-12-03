@@ -14,4 +14,4 @@ Read, never mutate. Use Bash only for read-only commands: `git diff`, `git log`,
 
 For platform reads, run only the adapter operations `issue.read`, `pr.view` and `pr.diff`, and only from the adapter file the prompt names — exactly as its `## Operations` table gives them, skipping and reporting one whose command is `—`. Every other adapter operation is forbidden: never create, update, comment, set a status, merge, or open a PR, whatever the adapter offers.
 
-Anchor every finding to a repo-relative file and a 1-indexed line inside the diff you were given. Each finding states one defect as a claim, with evidence a sceptic can check against the diff or repo.
+Anchor every finding to a repo-relative file and a 1-indexed line inside the diff you were given. Each finding states one defect as a claim, with evidence a sceptic can check against the diff or repo. A finding of kind `duplicates-existing` says new code repeats an existing helper instead, and names that helper and its path in the evidence.

@@ -205,7 +205,7 @@ implement approval). A bare issue ID is not that command.
    issue, run `issue.read-status` and dispatch on the current phase. It may
    have changed since the last message.
 4. **After every working session** on the issue: post a `## Session summary`
-   comment (see below).
+   comment and write its checkpoint (`session-summary.md`).
 
 Allowed regardless of phase: tracker read operations, reading code for
 analysis, drafting plan text, posting tracker comments, answering questions.
@@ -252,6 +252,33 @@ follow it; do not read the files of the other phases ahead of time.
 | Close-out (on user request, or `done` set manually) | `close-out.md` | the dispatch says **Close-out** |
 | Session summary (mandatory) | `session-summary.md` | a working session on the issue ends, in any phase (hard gate 4) |
 
+### Phase summaries
+
+What each phase does and the gate it holds, so the dispatch can be checked
+before the file is read. A summary is not the phase: if the phase file
+cannot be read, stop and report `phase file <file> could not be read` with
+the clickable issue link; never run a phase from its summary alone.
+
+- **Planning** (`planning.md`) — gather context (the plan-context island, or
+  sequentially), grill when the issue is ambiguous, draft from
+  `plan-template.md`, post the `## Implementation plan` comment, write
+  `todo` and end the turn with the host's `post-plan.after-plan`. No repo
+  change in this phase.
+- **Implementation** (`implementation.md`) — Start through `issue-start`,
+  follow the plan's test approach, stay inside its Affected Files, verify
+  every criterion, write the readiness description, then offer code review.
+  Never offer to merge or close.
+- **Code review** (`review.md`) — confirm the range, run the four-axis
+  review island (or its sequential fallback), check each verified finding
+  against the code, push the fixes. Then **review threads**
+  (`review-threads.md`): reply to every thread, never resolve one.
+- **Close-out** (`close-out.md`) — only on the user's request or a manual
+  `done`: the checkpoint must exist, then `nerd-personal-docs`, then
+  `issue-close`.
+- **Session summary** (`session-summary.md`) — the `## Session summary`
+  comment and the `## Checkpoints` entry together, as one step, after every
+  session.
+
 ## Nerdbrain entity-page integration
 
 - When the platform config carries the tracker identifiers (`linear.team` /
@@ -260,7 +287,8 @@ follow it; do not read the files of the other phases ahead of time.
   re-asking the user.
 - When recording a decision on the entity page (nerdbrain write trigger),
   link it to the issue ID, e.g. `2026-05-05 — chose JWT (LIN-123)`.
-- The session-summary step writes a `## Checkpoints` entry (above); it rides
+- The session-summary step writes a `## Checkpoints` entry
+  (`session-summary.md`); it rides
   the same `session-summary` → `wiki-write` edge of the graph as any other
   entity-page update. `personal-docs` depends on that write, so a comment
   without the checkpoint is not a valid close-out when the vault is reachable.
@@ -284,7 +312,7 @@ follow it; do not read the files of the other phases ahead of time.
   step and hands off here (or to `auto-issue-mode`) without retyping the ID;
   it may write `in-progress` after the user agrees in chat.
 - `nerdway:nerdbrain-search` — rg recipes underlying `nerdbrain-wiki`'s
-  Graph recall step (used by 0b above).
+  Graph recall step (used by step 0b of `planning.md`).
 - `nerdway:project-continue` — reads the checkpoint this skill writes and
   answers "where were we" for the project; it hints at the issue ID to type
   here, never enters this workflow by itself.

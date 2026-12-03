@@ -57,3 +57,12 @@ test("issue-workflow names every phase file next to SKILL.md, and each exists an
   const { ceilings } = JSON.parse(readFileSync(join(root, "skill-budget.json"), "utf8")) as { ceilings: Record<string, number> };
   assert.deepEqual(checkPhaseFiles({ skillText, dirFiles, skillDir: SKILL_DIR, ceilings }), []);
 });
+
+test("issue-workflow keeps a summary per phase file and stops when a phase file cannot be read", () => {
+  const skillText = readFileSync(join(root, SKILL_DIR, "SKILL.md"), "utf8");
+  const summaries = /### Phase summaries\n([\s\S]*?)\n## /.exec(skillText);
+  assert.ok(summaries, "SKILL.md has ### Phase summaries");
+  for (const file of phaseFilesFromSkill(skillText)) assert.match(summaries[1], new RegExp(`\\(\`${file.replace(".", "\\.")}\`\\)`), file);
+  assert.match(summaries[1].replace(/\s+/g, " "), /if the phase file cannot be read, stop and report/);
+  assert.match(summaries[1].replace(/\s+/g, " "), /never run a phase from its summary alone/);
+});

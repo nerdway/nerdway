@@ -1,6 +1,10 @@
+import { DEFAULT_MAX_CHARS, capLines } from "./reuse-candidates.ts";
+
 export interface PlanLimits {
   maxRelatedPages: number;
   maxPriorArt: number;
+  // Character cap of PlanContext.reuseCandidates; DEFAULT_MAX_CHARS when absent.
+  maxReuseChars?: number;
 }
 
 export interface GathererStats {
@@ -20,6 +24,7 @@ export interface PlanContext {
   conventions: string[];
   priorArt: string[];
   commands: string[];
+  reuseCandidates?: string[];
   stats?: PlanStats;
 }
 
@@ -37,6 +42,7 @@ export interface StringList {
 export interface RepoFacts {
   repoLayout?: unknown;
   commands?: unknown;
+  reuseCandidates?: unknown;
 }
 
 export interface VaultOutput {
@@ -126,6 +132,13 @@ export function reducePlanContext(output: PlanGathererOutput, limits: PlanLimits
     ),
     commands: reduce([{ source: "repo-layout", items: repoFacts !== null ? repoFacts.commands : [] }]),
   };
+  // Reuse candidates (#42): deduped and capped in characters, outside the
+  // gatherer stats, and present only when the gatherer listed any.
+  const reuseCandidates = capLines(
+    [...new Set(asStringList(repoFacts?.reuseCandidates).filter((item): item is string => typeof item === "string").map((item) => item.trim()).filter((item) => item.length > 0))],
+    limits.maxReuseChars ?? DEFAULT_MAX_CHARS,
+  );
+  if (reuseCandidates.length > 0) planContext.reuseCandidates = reuseCandidates;
   for (const field of missingRequired(PLAN_CONTEXT_REQUIRED, planContext)) {
     gaps.push(`PlanContext.${field} is empty — degrade to the sequential context read for that part`);
   }
@@ -164,6 +177,11 @@ export type ReviewAxis = (typeof REVIEW_AXES)[number];
 export const SEVERITIES = ["critical", "major", "minor"] as const;
 export type Severity = (typeof SEVERITIES)[number];
 
+// A finding without a kind is a defect. duplicates-existing (#42) is a warning:
+// the reducer holds its severity at minor.
+export const DUPLICATES_EXISTING = "duplicates-existing";
+export type FindingKind = "defect" | typeof DUPLICATES_EXISTING;
+
 const SEVERITY_RANK: Record<Severity, number> = { critical: 0, major: 1, minor: 2 };
 
 export interface MappedFinding {
@@ -172,6 +190,7 @@ export interface MappedFinding {
   claim?: unknown;
   evidence?: unknown;
   severity?: unknown;
+  kind?: unknown;
 }
 
 export interface CandidateFinding {
@@ -181,6 +200,7 @@ export interface CandidateFinding {
   claim: string;
   evidence: string;
   severity: Severity;
+  kind?: typeof DUPLICATES_EXISTING;
 }
 
 export interface Vote {
@@ -254,13 +274,15 @@ export function reduceMappedFindings(
     for (const finding of findings as MappedFinding[]) {
       if (!isWellFormed(finding)) continue;
       const anchor = `${axis}|${finding.file.trim()}:${finding.line}`;
+      const duplicates = finding.kind === DUPLICATES_EXISTING;
       const entry: CandidateFinding = {
         axis,
         file: finding.file.trim(),
         line: finding.line,
         claim: finding.claim.trim(),
         evidence: finding.evidence.trim(),
-        severity: finding.severity,
+        severity: duplicates ? "minor" : finding.severity,
+        ...(duplicates ? { kind: DUPLICATES_EXISTING } : {}),
       };
       const at = anchorIndex.get(anchor);
       if (at === undefined) {

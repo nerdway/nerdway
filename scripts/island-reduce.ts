@@ -14,6 +14,7 @@ import {
   type VerifiedFinding,
   type Vote,
 } from "./lib/island-reducer.ts";
+import { DEFAULT_MAX_CHARS } from "./lib/reuse-candidates.ts";
 
 const MAX_RELATED_PAGES = 3;
 const MAX_SEARCH_RESULTS = 5;
@@ -27,7 +28,7 @@ const USAGE = `usage:
   node scripts/island-reduce.ts review verdicts < candidates-and-votes.json
   node scripts/island-reduce.ts review conflicts < verdicts-output.json
   node scripts/island-reduce.ts review judgments < verified-stats-and-judgments.json
-flags: --max-related-pages <n> --max-prior-art <n> --votes <n> --reject-at <n> --max-verified-findings <n>
+flags: --max-related-pages <n> --max-prior-art <n> --max-reuse-chars <n> --votes <n> --reject-at <n> --max-verified-findings <n>
 stdin holds exactly one JSON document per invocation`;
 
 function usage() {
@@ -77,6 +78,7 @@ if (subcommand === "plan") {
   const result = reducePlanContext(input as PlanGathererOutput, {
     maxRelatedPages: numberFlag("max-related-pages", MAX_RELATED_PAGES),
     maxPriorArt: numberFlag("max-prior-art", 2 * MAX_SEARCH_RESULTS),
+    maxReuseChars: numberFlag("max-reuse-chars", DEFAULT_MAX_CHARS),
   });
   console.log(JSON.stringify(result));
 } else if (stage === "candidates") {

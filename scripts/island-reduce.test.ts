@@ -68,3 +68,18 @@ test("review judgments rejects input without a judgments array", () => {
   assert.equal(status, 1);
   assert.match(output.error, /judgments/);
 });
+
+test("plan carries the gatherer's reuse candidates, capped by --max-reuse-chars", () => {
+  const gatherers = {
+    repoFacts: { repoLayout: "scripts/", commands: ["node --test"], reuseCandidates: ["scripts/lib/a.ts: one, two", "scripts/lib/b.ts: three, four, five, six, seven, eight"] },
+    conventions: { items: ["ADR-0003: contract first"] },
+    priorPlans: { items: [] },
+    trackerRelations: { items: [] },
+    vault: null,
+  };
+  const full = run(["plan"], gatherers);
+  assert.equal(full.status, 0);
+  assert.deepEqual(full.output.planContext.reuseCandidates, gatherers.repoFacts.reuseCandidates);
+  const capped = run(["plan", "--max-reuse-chars", "75"], gatherers);
+  assert.deepEqual(capped.output.planContext.reuseCandidates, ["scripts/lib/a.ts: one, two", "+1 more file(s) not listed (cap 75 characters)"]);
+});

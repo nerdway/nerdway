@@ -203,3 +203,32 @@ test("a failed tracker-relations gatherer contributes only its own gap", () => {
   assert.deepEqual(result.gaps, ["tracker-relations gatherer failed: related issues are missing"]);
   assert.ok(result.projectContext !== null);
 });
+
+const planOutput = (reuseCandidates?: unknown) => ({
+  repoFacts: { repoLayout: "scripts/", commands: ["node --test"], ...(reuseCandidates === undefined ? {} : { reuseCandidates }) },
+  conventions: { items: ["ADR-0003: contract first"] },
+  priorPlans: { items: [] },
+  trackerRelations: { items: [] },
+  vault: null,
+});
+
+test("reuse candidates from the repo-layout gatherer are trimmed, deduped and kept outside the stats", () => {
+  const result = reducePlanContext(planOutput([" scripts/lib/a.ts: one ", "scripts/lib/a.ts: one", "", 7, "scripts/lib/b.ts: two"]), { maxRelatedPages: 3, maxPriorArt: 10 });
+  assert.deepEqual(result.planContext.reuseCandidates, ["scripts/lib/a.ts: one", "scripts/lib/b.ts: two"]);
+  assert.deepEqual(result.planContext.stats.gatherers[0], { source: "repo-layout", returned: 1, unique: 1 });
+});
+
+test("reuse candidates are capped at maxReuseChars with a note inside the cap", () => {
+  const lines = Array.from({ length: 40 }, (_, i) => `src/file${i}.ts: alpha, beta, gamma`);
+  const result = reducePlanContext(planOutput(lines), { maxRelatedPages: 3, maxPriorArt: 10, maxReuseChars: 200 });
+  const kept = result.planContext.reuseCandidates ?? [];
+  assert.ok(kept.join("\n").length <= 200);
+  assert.match(kept[kept.length - 1], /more file\(s\) not listed \(cap 200 characters\)/);
+  const defaults = reducePlanContext(planOutput(lines), { maxRelatedPages: 3, maxPriorArt: 10 });
+  assert.ok((defaults.planContext.reuseCandidates ?? []).join("\n").length <= 2000);
+});
+
+test("a plan context without listed reuse candidates carries no reuseCandidates field", () => {
+  assert.equal("reuseCandidates" in reducePlanContext(planOutput(), { maxRelatedPages: 3, maxPriorArt: 10 }).planContext, false);
+  assert.equal("reuseCandidates" in reducePlanContext(planOutput([]), { maxRelatedPages: 3, maxPriorArt: 10 }).planContext, false);
+});

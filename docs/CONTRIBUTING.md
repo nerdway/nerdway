@@ -57,13 +57,13 @@ Run the session-start nerdbrain inject by hand the same way. `NERDWAY_WIKI` (the
 echo '{"cwd":"'"$PWD"'"}' | node hooks/session-start.ts --runtime claude
 ```
 
-Check the token budget of what the plugin makes an agent read. The check estimates tokens as UTF-8 bytes divided by 4, rounded up, for every `skills/*/SKILL.md`, the frontmatter of all skills summed, every `adapters/**/*.md`, and every flow listed in `skill-budget.json` (a flow is the set of files one session loads together, such as `issue-workflow` with one tracker and one VCS adapter). The number is a trend guard, not the billed token count.
+Check the token budget of what the plugin makes an agent read. The check estimates tokens as UTF-8 bytes divided by 4, rounded up, for every `skills/*/SKILL.md`, the frontmatter of all skills summed, every `adapters/**/*.md`, and every flow listed in `skill-budget.json` (a flow is the set of files one session loads together, such as the `issue-workflow` core with one tracker and one VCS adapter, or that core plus the files of one phase, as in `issue-workflow/github+github/planning`). The number is a trend guard, not the billed token count.
 
 ```bash
 node scripts/validate-skill-budget.ts
 ```
 
-`skill-budget.json` holds a ceiling for each of those values and `slackPercent`, the headroom allowed above every ceiling (5 when the key is missing). The check fails when a value is above `ceil(ceiling * (1 + slackPercent / 100))`, when a skill or adapter has no ceiling, or when a listed file does not exist. The budget is a ratchet: when a change makes a file smaller, run `node scripts/validate-skill-budget.ts --lower` and commit the lowered ceilings, which locks the saving in. `--lower` never raises a ceiling. Raising a ceiling or `slackPercent` is a hand edit of `skill-budget.json`, so it shows in the pull request and has to be argued for there. A new skill or adapter gets its ceiling by hand too: the check prints its measured value.
+`skill-budget.json` holds a ceiling for each of those values and `slackPercent`, the headroom allowed above every ceiling (5 when the key is missing). The check fails when a value is above `ceil(ceiling * (1 + slackPercent / 100))`, when a skill or adapter has no ceiling, or when a listed file does not exist. Any other file with a ceiling in `skill-budget.json`, such as a phase file of `issue-workflow`, is held to it the same way. The budget is a ratchet: when a change makes a file smaller, run `node scripts/validate-skill-budget.ts --lower` and commit the lowered ceilings, which locks the saving in. `--lower` never raises a ceiling. Raising a ceiling or `slackPercent` is a hand edit of `skill-budget.json`, so it shows in the pull request and has to be argued for there. A new skill or adapter gets its ceiling by hand too: the check prints its measured value.
 
 After editing a schema body in `workflow-graph.json`, regenerate the skill templates built from it. A test fails if one of them was edited by hand instead:
 

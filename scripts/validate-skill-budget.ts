@@ -22,7 +22,10 @@ const ISSUE_WORKFLOW_CORE = [
   "adapters/hosts/claude-code.md",
 ];
 
-const DEFAULT_FLOWS: Omit<FlowDef, "ceiling">[] = [
+// The core of issue-workflow per tracker and VCS (what every session loads),
+// then one flow per phase on github+github: the core plus the phase files that
+// phase reads (issue #39). Every phase ends in the session summary.
+const CORE_FLOWS: Omit<FlowDef, "ceiling">[] = [
   ["github", "github"],
   ["linear", "github"],
   ["gitlab", "gitlab"],
@@ -32,6 +35,21 @@ const DEFAULT_FLOWS: Omit<FlowDef, "ceiling">[] = [
   id: `issue-workflow/${tracker}+${vcs}`,
   files: [...ISSUE_WORKFLOW_CORE, `adapters/trackers/${tracker}.md`, `adapters/vcs/${vcs}.md`],
 }));
+
+const ISSUE_WORKFLOW_PHASES: [string, string[]][] = [
+  ["planning", ["planning.md"]],
+  ["implementation", ["implementation.md"]],
+  ["review", ["review.md", "review-threads.md"]],
+  ["close-out", ["close-out.md"]],
+];
+
+const DEFAULT_FLOWS: Omit<FlowDef, "ceiling">[] = [
+  ...CORE_FLOWS,
+  ...ISSUE_WORKFLOW_PHASES.map(([phase, phaseFiles]) => ({
+    id: `issue-workflow/github+github/${phase}`,
+    files: [...CORE_FLOWS[0].files, ...[...phaseFiles, "session-summary.md"].map((name) => `skills/issue-workflow/${name}`)],
+  })),
+];
 
 const argv = process.argv.slice(2);
 let root = join(dirname(fileURLToPath(import.meta.url)), "..");

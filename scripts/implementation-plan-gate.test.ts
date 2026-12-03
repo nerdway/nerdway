@@ -63,7 +63,7 @@ test("issue-workflow writes in-progress after an implement command when the plan
 });
 
 test("issue-workflow post-plan branches on the detected host", () => {
-  const skill = compact("skills/issue-workflow/SKILL.md");
+  const skill = `${compact("skills/issue-workflow/SKILL.md")} ${compact("skills/issue-workflow/planning.md")}`;
   assert.match(skill, /adapters\/hosts/);
   assert.match(skill, /host\.detect/);
   assert.match(skill, /post-plan\.after-plan/);

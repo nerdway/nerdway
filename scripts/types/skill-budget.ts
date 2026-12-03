@@ -107,7 +107,10 @@ export function checkBudget(budget: BudgetFile, files: FileMap): BudgetReport {
     }
   };
 
-  for (const path of budgetedPaths(files)) {
+  // Every skill and adapter must have a ceiling; any other file that has one
+  // (a phase file next to a SKILL.md) is held to it as well.
+  const checked = [...new Set([...budgetedPaths(files), ...Object.keys(budget.ceilings).filter((path) => files.has(path))])].sort();
+  for (const path of checked) {
     const ceiling = budget.ceilings[path];
     const line: BudgetLine = { kind: "file", id: path, measured: estimateTokens(files.get(path) as string), ceiling, limit: ceiling === undefined ? undefined : limitOf(ceiling, slack) };
     lines.push(line);

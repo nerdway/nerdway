@@ -27,7 +27,7 @@ test("issue-writer forbids a research-then-implement split and a follow-up imple
 });
 
 test("issue-workflow returns to spec and plan on the same grilled issue", () => {
-  const skill = read("skills/issue-workflow/SKILL.md").replace(/\s+/g, " ");
+  const skill = read("skills/issue-workflow/planning.md").replace(/\s+/g, " ");
   assert.match(skill, /on the same `<ID>`/);
   assert.match(skill, /załóż follow-up na implementację/);
   assert.match(skill, /create an implementation issue/);

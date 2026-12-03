@@ -57,6 +57,14 @@ Run the session-start nerdbrain inject by hand the same way. `NERDWAY_WIKI` (the
 echo '{"cwd":"'"$PWD"'"}' | node hooks/session-start.ts --runtime claude
 ```
 
+Check the token budget of what the plugin makes an agent read. The check estimates tokens as UTF-8 bytes divided by 4, rounded up, for every `skills/*/SKILL.md`, the frontmatter of all skills summed, every `adapters/**/*.md`, and every flow listed in `skill-budget.json` (a flow is the set of files one session loads together, such as `issue-workflow` with one tracker and one VCS adapter). The number is a trend guard, not the billed token count.
+
+```bash
+node scripts/validate-skill-budget.ts
+```
+
+`skill-budget.json` holds a ceiling for each of those values and `slackPercent`, the headroom allowed above every ceiling (5 when the key is missing). The check fails when a value is above `ceil(ceiling * (1 + slackPercent / 100))`, when a skill or adapter has no ceiling, or when a listed file does not exist. The budget is a ratchet: when a change makes a file smaller, run `node scripts/validate-skill-budget.ts --lower` and commit the lowered ceilings, which locks the saving in. `--lower` never raises a ceiling. Raising a ceiling or `slackPercent` is a hand edit of `skill-budget.json`, so it shows in the pull request and has to be argued for there. A new skill or adapter gets its ceiling by hand too: the check prints its measured value.
+
 After editing a schema body in `workflow-graph.json`, regenerate the skill templates built from it. A test fails if one of them was edited by hand instead:
 
 ```bash
@@ -114,6 +122,25 @@ Mind the cost before a full run. By default every case runs three times with the
 The first run in a directory asks whether you trust it; answer yes, or pass `--trust-plugin` when nobody can answer.
 
 Results go to `results/<timestamp>/`: `aggregate-result.json` with the score of every case, its cost, and the Claude Code version, and `report.html` with every grader's verdict and the judge's explanation. Both `results/` and `eval-cases/` are ignored by git. A case passes when its score reaches `--threshold` (1.0 by default), so the command exits 1 as soon as one case scores below it. Read the report rather than the exit code alone. CI does not run the evals, since they need a login and cost money.
+
+### Recording and comparing a baseline
+
+A baseline keeps the result of one full run so a later change can show what it did to the score and the cost. `--record-baseline` reads the finished run's `aggregate-result.json`, keeps the median score, cost (session plus judge), turns and duration per case and arm (`with` the plugin, `without` it when the run had both), and writes them with the plugin version, the Claude Code version, the model and the date to `evals-baseline.json` at the repository root. A run whose results say `partial` (for example one stopped by `--max-cost-usd`) is refused, and a run that errored or skipped its paid graders is left out of the medians. Only `schemaVersion` 1 of the results file is read; any other version stops with an error, so a change in the runner cannot skew a baseline.
+
+The baseline is recorded by a maintainer on a machine with a logged-in Claude Code CLI, never in CI, and committed:
+
+```bash
+node scripts/run-evals.ts --runs 3 --no-publish --record-baseline
+```
+
+`--compare-baseline` prints, per case and arm, the change in score, cost and turns against the committed file. It only prints: the exit code stays the one of the run. `--results <dir>` records or compares an existing results directory without starting a new run, for example when `--output-dir` or `--json` put the results elsewhere:
+
+```bash
+node scripts/run-evals.ts --skill issue-workflow --runs 3 --no-publish --compare-baseline
+node scripts/run-evals.ts --results results/<timestamp> --compare-baseline
+```
+
+`node scripts/validate-evals.ts` also checks the shape of `evals-baseline.json` when it exists, so CI covers it without running an eval. Token counts are not part of the baseline yet: a `schemaVersion` 1 results file has none per run.
 
 ## Releasing
 

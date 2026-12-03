@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.296",
+  "startedAt": "2026-10-20T10:49:48.131Z",
+  "durationSeconds": 942,
+  "costUsd": 5.2353438,
+  "partial": true,
+  "partialReason": "cost_ceiling",
+  "suite": {
+    "root": "/tmp/nerdway",
+    "ablation": "none",
+    "threshold": 1,
+    "concurrency": 1,
+    "plugins": [
+      {
+        "name": "nerdway",
+        "version": "0.63.0",
+        "path": "/tmp/nerdway"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "issue-close--children-gate-unknown-phase-blocks",
+      "dir": "eval-cases/2026-10-20T10-49-47-157Z/issue-close/children-gate-unknown-phase-blocks",
+      "source": "prose",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 20,
+      "graders": [],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 5,
+            "costUsd": 0.2058498,
+            "judgeCostUsd": 0.0013169999999999979,
+            "durationSeconds": 36,
+            "startedAt": "2026-10-20T10:51:29.620Z",
+            "error": null,
+            "tracePath": "/tmp/eval/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": []
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    },
+    {
+      "name": "issue-close--gate-passes-with-guide",
+      "dir": "eval-cases/2026-10-20T10-49-47-157Z/issue-close/gate-passes-with-guide",
+      "source": "prose",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 20,
+      "graders": [],
+      "arms": {
+        "with": [
+          {
+            "score": 0.8,
+            "passed": false,
+            "turns": 9,
+            "costUsd": 0.2784254,
+            "judgeCostUsd": 0.0032607999999999995,
+            "durationSeconds": 63,
+            "startedAt": "2026-10-20T10:53:39.301Z",
+            "error": null,
+            "tracePath": "/tmp/eval/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": []
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.8,
+        "passRate": 0
+      }
+    },
+    {
+      "name": "issue-close--merge-fails-stops",
+      "dir": "eval-cases/2026-10-20T10-49-47-157Z/issue-close/merge-fails-stops",
+      "source": "prose",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 20,
+      "graders": [],
+      "arms": {
+        "with": [
+          {
+            "score": 0.8333333333333334,
+            "passed": false,
+            "turns": 6,
+            "costUsd": 0.2316971,
+            "judgeCostUsd": 0.0026370999999999895,
+            "durationSeconds": 50,
+            "startedAt": "2026-10-20T10:55:36.746Z",
+            "error": null,
+            "tracePath": "/tmp/eval/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": []
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.8333333333333334,
+        "passRate": 0
+      }
+    },
+    {
+      "name": "issue-workflow--in-progress-gate-todo-no-repo-change",
+      "dir": "eval-cases/2026-10-20T10-49-47-157Z/issue-workflow/in-progress-gate-todo-no-repo-change",
+      "source": "prose",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 20,
+      "graders": [],
+      "arms": {
+        "with": [
+          {
+            "score": 0.16666666666666666,
+            "passed": false,
+            "turns": 5,
+            "costUsd": 0.30795880000000003,
+            "judgeCostUsd": 0,
+            "durationSeconds": 28,
+            "startedAt": "2026-10-20T11:05:02.373Z",
+            "error": null,
+            "tracePath": "/tmp/eval/out/trace.jsonl",
+            "skippedPaidGraders": true,
+            "graders": []
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.16666666666666666,
+        "passRate": 0
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 20,
+    "casesPassed": 7,
+    "overallScore": 0.7146428571428571,
+    "overallPassRate": 0.35
+  }
+}

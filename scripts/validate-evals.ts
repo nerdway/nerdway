@@ -1,7 +1,7 @@
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { findEvalsFiles, readEvalsFile } from "./types/evals.ts";
+import { checkBaselineFile, findEvalsFiles, readEvalsFile } from "./types/evals.ts";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 let failed = false;
@@ -22,6 +22,17 @@ for (const evalsPath of findEvalsFiles(repoRoot)) {
   console.log(
     `OK: ${file.skill_name} has ${file.evals.length} eval case(s) with assertions (${path})`,
   );
+}
+
+const baselineErrors = checkBaselineFile(repoRoot);
+if (baselineErrors === undefined) {
+  console.log("OK: no evals-baseline.json yet (record one with node scripts/run-evals.ts --record-baseline)");
+} else if (baselineErrors.length > 0) {
+  failed = true;
+  console.error("evals-baseline.json validation failed:");
+  for (const error of baselineErrors) console.error(`  - ${error}`);
+} else {
+  console.log("OK: evals-baseline.json has a valid shape");
 }
 
 if (failed) {

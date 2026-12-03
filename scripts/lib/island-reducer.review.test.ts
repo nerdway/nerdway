@@ -429,3 +429,33 @@ test("severity helpers only accept the four axes and three severities", () => {
   assert.deepEqual([...SEVERITIES], ["critical", "major", "minor"]);
   assert.deepEqual([...AXES].length, 4);
 });
+
+test("a duplicates-existing finding keeps its kind, is held at minor, and an unknown kind is dropped to a defect", () => {
+  const mapped = [
+    null,
+    {
+      findings: [
+        { file: "src/new.ts", line: 4, claim: "parseDate duplicates scripts/lib/yaml.ts parseDate", evidence: "same body", severity: "major", kind: "duplicates-existing" },
+        { file: "src/new.ts", line: 9, claim: "odd name", evidence: "x", severity: "minor", kind: "style" },
+      ],
+    },
+    null,
+    null,
+  ];
+  const { candidates } = reduceMappedFindings(mapped, AXES, REVIEW_LIMITS);
+  assert.deepEqual(candidates, [
+    { axis: "repo-standards", file: "src/new.ts", line: 4, claim: "parseDate duplicates scripts/lib/yaml.ts parseDate", evidence: "same body", severity: "minor", kind: "duplicates-existing" },
+    { axis: "repo-standards", file: "src/new.ts", line: 9, claim: "odd name", evidence: "x", severity: "minor" },
+  ]);
+});
+
+test("a duplicates-existing finding is voted on like any other finding and keeps its kind when verified", () => {
+  const duplicate: CandidateFinding = { axis: "repo-standards", file: "src/new.ts", line: 4, claim: "duplicates parseDate", evidence: "same body", severity: "minor", kind: "duplicates-existing" };
+  const stands: Vote = { refuted: false, justification: "parseDate exists and does the same" };
+  const refutes: Vote = { refuted: true, justification: "the existing helper handles a different format" };
+  const kept = reduceVerdicts([duplicate], [stands, stands, refutes], { mappedCount: 1, overflowCount: 0 }, REVIEW_LIMITS);
+  assert.deepEqual(kept.verified, [{ ...duplicate, confidence: "medium" }]);
+  const rejected = reduceVerdicts([duplicate], [refutes, refutes, stands], { mappedCount: 1, overflowCount: 0 }, REVIEW_LIMITS);
+  assert.deepEqual(rejected.verified, []);
+  assert.equal(rejected.stats.rejected, 1);
+});

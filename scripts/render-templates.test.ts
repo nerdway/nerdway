@@ -82,6 +82,7 @@ test("the real ReviewFindings schema keeps its table intact when a finding carri
         evidence: "line1\nline2",
         severity: "major",
         confidence: "high",
+        kind: "duplicates-existing",
       },
     ],
     stats: { mapped: 1, verified: 1, rejected: 0, unverifiedOverflow: 0, overruled: 0 },
@@ -92,6 +93,6 @@ test("the real ReviewFindings schema keeps its table intact when a finding carri
   assert.equal(rows.length, 3, "header, separator and exactly one data row");
   assert.equal(
     rows[2],
-    "| correctness-regressions | scripts/types/render-schema.ts | 61 | a cell holding `a \\| b` splits the row | line1<br>line2 | major | high |",
+    "| correctness-regressions | scripts/types/render-schema.ts | 61 | a cell holding `a \\| b` splits the row | line1<br>line2 | major | high | duplicates-existing |",
   );
 });

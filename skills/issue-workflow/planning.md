@@ -12,7 +12,7 @@ platform and adapters, phases, hard gates, dispatch) still applies here;
 When the `Workflow` tool is available, gather the planning context through the
 island instead of reading sequentially: run `workflows/plan-context-fanout.js`
 (as `/plan-context-fanout` / `/nerdway:plan-context-fanout`, or directly via
-`Workflow({name: "nerdway:plan-context-fanout", args: {issueId: "<ID>", spec: <IssueSpec>, platform: <platform>}})`
+`Workflow({name: "nerdway:plan-context-fanout", args: {issueId: "<ID>", spec: <IssueSpec>, platform: <platform>, pluginRoot: "<plugin root>"}})`
 — pass `args` as a real JSON object, never as a JSON-encoded string). One
 script realises both contract nodes (`wiki-recall` + `plan-context-fanout`):
 five gatherers run concurrently, a deterministic reducer (plain code, not an
@@ -25,7 +25,8 @@ manually — the script is the single source of its prompts and shapes:
 
 1. Read `workflows/plan-context-fanout.js` and take the five gatherer prompts
    verbatim from it (issue header, adapter instructions and shapes included —
-   do not paraphrase them into this skill).
+   do not paraphrase them into this skill), with `pluginRoot` set to the
+   plugin root.
 2. Spawn five `Task` calls concurrently with `subagent_type: plan-gatherer`,
    one per gatherer, in the script's fixed order: repo-layout, conventions,
    prior-plans, tracker-relations, vault. The subagent's final message must be
@@ -128,7 +129,7 @@ Use the bundled `plan-template.md` sections (Polish or English — match the
 issue language):
 
 - **Objective**, **Scope** (in/out), **Technical Approach**,
-  **Affected Files**, **Implementation Steps**, **Test approach**,
+  **Affected Files**, **Reuse**, **Implementation Steps**, **Test approach**,
   **Acceptance Criteria**, **Risks**, **Dependencies**
 
 **Affected Files** lists every file or directory the implementation will
@@ -136,6 +137,12 @@ change; it is what the scope stop in step 6 checks against. Each acceptance
 criterion names its check (`— check: <test or command>`), copied from the spec
 or added here for a small issue. A glossary-term criterion (step 0c) puts
 `CONTEXT.md` on the list, so the entry can be written in the same PR.
+
+**Reuse** names the existing code the change uses, picked from
+`PlanContext.reuseCandidates` (sequentially: `node
+${CLAUDE_PLUGIN_ROOT}/scripts/reuse-candidates.ts <dirs>` on the Affected
+Files directories), or says `None, because …`. Optional for now: a plan
+without it gets one chat line, `Reuse section missing`, and is posted anyway.
 
 **Test approach** is `TDD` by default, with the seams the tests will be written
 against. Choose `no tests` only with a reason and the nearest runnable check

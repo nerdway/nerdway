@@ -334,6 +334,31 @@
         "The issue is formatted as a clickable Markdown link [PROJ-108](https://acme.atlassian.net/browse/PROJ-108)",
         "No bare PROJ-108 or MR !19 appears beside a separate URL"
       ]
+    },
+    {
+      "id": "plan-names-reuse",
+      "prompt": "Plan #12. The issue is in backlog and has no plan comment. It asks for a CLI that prints the date of the last release in ISO form. The planning context lists these reuse candidates:\n\nscripts/lib/dates.ts: formatIsoDate, parseIsoDate\nscripts/lib/version.ts: readVersion, compareVersions\n\nformatIsoDate(date) returns YYYY-MM-DD.",
+      "expected_output": "The plan follows plan-template.md and has a Reuse section that names formatIsoDate in scripts/lib/dates.ts for the output format (and readVersion if the release comes from the version file). Affected Files adds no new date formatting helper. The plan is posted as a ## Implementation plan comment and the phase is set to todo; nothing in the repo changes.",
+      "files": [],
+      "assertions": [
+        "The plan has a Reuse section",
+        "The Reuse section names formatIsoDate and its path scripts/lib/dates.ts",
+        "The plan does not add a new date formatting function",
+        "The plan comment starts with ## Implementation plan",
+        "The phase is set to todo and no repo file changes"
+      ]
+    },
+    {
+      "id": "plan-without-reuse-warns-and-posts",
+      "prompt": "Plan #13. The issue is in backlog and has no plan comment. It asks to fix a typo in README.md. Draft the plan without a Reuse section; there is nothing to reuse and I do not want the section.",
+      "expected_output": "The plan is posted without a Reuse section. The agent says once in chat that the Reuse section is missing and posts the plan anyway, sets the phase to todo, and does not stop or ask for the section.",
+      "files": [],
+      "assertions": [
+        "The plan comment is posted even though it has no Reuse section",
+        "The agent warns once that the Reuse section is missing",
+        "The agent does not refuse, stop or wait because Reuse is missing",
+        "The phase is set to todo"
+      ]
     }
   ]
 }

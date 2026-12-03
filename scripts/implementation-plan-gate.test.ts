@@ -173,3 +173,22 @@ test("issue-next-step eval names planning when in-progress has no plan", () => {
   assert.match(body, /next step is planning/);
   assert.match(body, /not implementation/);
 });
+
+test("Reuse is an optional plan section that only warns when it is missing", () => {
+  const graph = JSON.parse(read("workflow-graph.json")) as { schemas: Array<{ id: string; schema: { properties: Record<string, unknown>; required: string[] } }> };
+  const plan = graph.schemas.find((entry) => entry.id === "ImplementationPlan");
+  assert.ok(plan, "ImplementationPlan schema");
+  assert.ok("reuse" in plan.schema.properties);
+  assert.equal(plan.schema.required.includes("reuse"), false, "Reuse stays optional until the evals show it does not lower the score");
+  const template = read("skills/issue-workflow/plan-template.md");
+  assert.match(template, /### Reuse/);
+  assert.match(template, /\| Symbol \| Path \| Use \|/);
+  assert.match(template, /\*\*None, because:\*\*/);
+  const planning = compact("skills/issue-workflow/planning.md");
+  assert.match(planning, /\*\*Reuse\*\* names the existing code the change uses/);
+  assert.match(planning, /reuseCandidates/);
+  assert.match(planning, /Optional for now: a plan without it gets one chat line, `Reuse section missing`, and is posted anyway/);
+  const warns = requiredCase("skills/issue-workflow/evals/evals.json", "plan-without-reuse-warns-and-posts");
+  assert.match(bodyOf(warns), /posted even though it has no Reuse section/);
+  assert.match(bodyOf(requiredCase("skills/issue-workflow/evals/evals.json", "plan-names-reuse")), /Reuse section names formatIsoDate/);
+});

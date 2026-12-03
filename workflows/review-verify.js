@@ -164,6 +164,12 @@ const SCHEMA_ReviewFindings = {
           "title": "Confidence",
           "description": "How sure the verification pass is that the finding is real: high only when all 3 sceptics cast a vote and none refuted; medium when one refuted or a sceptic returned no vote.",
           "enum": ["high", "medium", "low"]
+        },
+        "kind": {
+          "type": "string",
+          "title": "Kind",
+          "description": "What the finding is: a defect (the default when absent), or new code that duplicates an existing helper, module or pattern the change could have used. A duplicates-existing finding is a warning: its severity is minor, never higher.",
+          "enum": ["defect", "duplicates-existing"]
         }
       },
       "required": ["axis", "file", "line", "claim", "evidence", "severity", "confidence"]

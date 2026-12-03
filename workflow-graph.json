@@ -464,6 +464,12 @@
             "description": "Test, build and validator commands the plan will cite.",
             "items": { "type": "string" }
           },
+          "reuseCandidates": {
+            "type": "array",
+            "title": "Reuse candidates",
+            "description": "Exported symbols already in the files the change will likely touch, one line per file (`path: name, name`), as `scripts/reuse-candidates.ts` lists them, capped at 2,000 characters in total. Optional: absent when nothing was listed.",
+            "items": { "type": "string" }
+          },
           "stats": {
             "type": "object",
             "title": "Fan-out stats",
@@ -571,6 +577,46 @@
                 }
               },
               "required": ["file", "change"]
+            }
+          },
+          "reuse": {
+            "type": "object",
+            "title": "Reuse",
+            "description": "What the change reuses from the existing code, so it does not write again what the repo already has. Optional for now: a plan without it gets a warning, never a block, until the evals show the section does not lower the score.",
+            "properties": {
+              "existing": {
+                "type": "array",
+                "title": "Existing code used",
+                "description": "Helpers, modules or patterns the change calls or follows instead of writing new ones.",
+                "items": {
+                  "type": "object",
+                  "title": "Reused symbol",
+                  "description": "One existing symbol and what the change uses it for.",
+                  "properties": {
+                    "symbol": {
+                      "type": "string",
+                      "title": "Symbol",
+                      "description": "The function, type, module or pattern, as named in the code."
+                    },
+                    "path": {
+                      "type": "string",
+                      "title": "Path",
+                      "description": "Repo-relative path where it lives."
+                    },
+                    "use": {
+                      "type": "string",
+                      "title": "Use",
+                      "description": "What the change uses it for."
+                    }
+                  },
+                  "required": ["symbol", "path", "use"]
+                }
+              },
+              "none": {
+                "type": "string",
+                "title": "None, because",
+                "description": "When nothing existing fits: why. Leave empty when the table has rows."
+              }
             }
           },
           "implementationSteps": {
@@ -733,6 +779,11 @@
             "type": "string",
             "title": "Change range",
             "description": "The diff range to read, e.g. `main...HEAD`."
+          },
+          "reuse": {
+            "type": "string",
+            "title": "Reuse",
+            "description": "The Reuse section of the implementation plan, verbatim, when the plan has one. The repo-standards axis checks the diff against it, and the sceptics of a duplicates-existing finding receive it with the diff."
           }
         },
         "required": ["range"]
@@ -884,6 +935,12 @@
                 "title": "Confidence",
                 "description": "How sure the verification pass is that the finding is real: high only when all 3 sceptics cast a vote and none refuted; medium when one refuted or a sceptic returned no vote.",
                 "enum": ["high", "medium", "low"]
+              },
+              "kind": {
+                "type": "string",
+                "title": "Kind",
+                "description": "What the finding is: a defect (the default when absent), or new code that duplicates an existing helper, module or pattern the change could have used. A duplicates-existing finding is a warning: its severity is minor, never higher.",
+                "enum": ["defect", "duplicates-existing"]
               }
             },
             "required": ["axis", "file", "line", "claim", "evidence", "severity", "confidence"]

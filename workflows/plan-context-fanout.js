@@ -43,6 +43,12 @@ const SCHEMA_PlanContext = {
       "description": "Test, build and validator commands the plan will cite.",
       "items": { "type": "string" }
     },
+    "reuseCandidates": {
+      "type": "array",
+      "title": "Reuse candidates",
+      "description": "Exported symbols already in the files the change will likely touch, one line per file (`path: name, name`), as `scripts/reuse-candidates.ts` lists them, capped at 2,000 characters in total. Optional: absent when nothing was listed.",
+      "items": { "type": "string" }
+    },
     "stats": {
       "type": "object",
       "title": "Fan-out stats",

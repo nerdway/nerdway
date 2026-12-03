@@ -106,6 +106,22 @@ the spec (the plan's, when the spec has none) and fill the
 evidence. Any `fail` blocks the move to review — fix it, or settle a spec
 change with the user. The table goes into the session summary.
 
+Then run the diff gate, which compares the diff with the approved plan. Save
+the `## Implementation plan` comment (with every comment that extends it, and
+the issue description when its criteria are the spec's) to `plan.md` and the
+table to `record.md`:
+
+```bash
+node ${CLAUDE_PLUGIN_ROOT}/scripts/diff-gate.ts <base> --plan plan.md --record record.md
+```
+
+It reports files outside **Affected Files**, branch, loop, parser or
+money/security code in a diff with no test file, and `— check:` commands the
+table does not show as run. It runs in warn mode and exits 0. Clear what you
+can (add the test, run the check); pass `--approve <path>` only for a file the
+user approved in chat. Its last line and every warning left go into the
+readiness description. Without a shell, compare the three by hand.
+
 ### 6b. Write the readiness description
 
 With every criterion at `pass`, rewrite the PR/MR description for a human
@@ -125,7 +141,8 @@ language, the marker — is defined once in the bundled
    `false` → the template's flat body (today's layout, no Summary). Exit 4
    or 5 → stop as `adapters/platform.md` says.
 2. **Write it to a file** from the chosen body of the template, the diff,
-   the table of 6a and, once a review has run, its results.
+   the table of 6a with the diff gate's result and, once a review has run,
+   its results.
 3. **Read the state of the current description.** Pipe the output of
    `pr.view` through the classifier:
 

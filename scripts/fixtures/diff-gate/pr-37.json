@@ -1,0 +1,226 @@
+{
+ "pr": 37,
+ "issue": 36,
+ "merge": "c86a0b5",
+ "plan": "## Implementation plan\n\n### Objective\n\nEstablish one shared clickable-Markdown-link formatting rule in [adapters/statuses.md](https://github.com/nerdway/nerdway/blob/main/adapters/statuses.md), wire all in-scope workflow and documentation skills to it, and back it with guard tests and updated evals.\n\n### Scope\n\n**In scope:**\n\n- Shared `## Clickable links` rule and updated `## Asking the human to move a phase` / `## A done issue without a trace of work` templates in [adapters/statuses.md](https://github.com/nerdway/nerdway/blob/main/adapters/statuses.md)\n- Handoff, report, menu, and comment updates across `issue-writer`, `issue-workflow`, `issue-start`, `issue-close`, `auto-issue-mode`, `project-continue`, `retro`, `nerd-orchestrate`, `nerd-personal-docs`, and `nerd-documentation-write`\n- Shared-rule pointer in `nerdway-setup` for tracker, VCS, repository, and host identifiers it emits\n- Guard helper `scripts/lib/clickable-links.ts`, test suite `scripts/clickable-links.test.ts`, updated `scripts/issue-writer-handoff.test.ts`, and eval updates\n- Architecture note in `docs/ARCHITECTURE.md` and manifest version bump to 0.89.0 on top of [0.88.0](https://github.com/nerdway/nerdway/releases/tag/v0.88.0) on `main` ([1dd9386](https://github.com/nerdway/nerdway/commit/1dd9386))\n\n**Out of scope:**\n\n- Changing client-repo `readiness-description-template.md` secrecy rules\n\n### Technical Approach\n\nDefine the canonical formatting table and literal-syntax exceptions once in [adapters/statuses.md](https://github.com/nerdway/nerdway/blob/main/adapters/statuses.md) under `## Clickable links` so every workflow and personal-docs skill references a single contract instead of duplicating ad-hoc wording. Because `nerd-documentation-write` is standalone and general-purpose, state the same `[label](url)` rule directly there alongside its existing external-reader tracker-ID boundary. `nerdway-setup` gets a short pointer to the same shared rule for any identifiers it emits in menus, summaries, and preflight output. Enforce the contract in CI with a pure validator (`findUnlinkedIdentifierViolations`) plus structural regression tests against bare-ID-beside-URL templates. Rebase the work onto current `main` after [PR #34](https://github.com/nerdway/nerdway/pull/34) and bump plugin manifests from 0.88.0 to 0.89.0.\n\n### Affected Files\n\n| File | Change |\n|------|--------|\n| `adapters/statuses.md` | Add `## Clickable links` and update phase-move and missing-trace link shapes |\n| `skills/issue-writer/SKILL.md` | Format step 5/7 issue links as `[DEMO-123](<url>)` while keeping `Wpisz DEMO-123` literal |\n| `skills/issue-workflow/SKILL.md` | Link issue, PR/MR, commit, branch, repo, file, and comment outputs via `adapters/statuses.md` |\n| `skills/issue-start/SKILL.md` | Format issue, branch, commit, and draft PR/MR links in reports |\n| `skills/issue-close/SKILL.md` | Replace `<child ID> (<phase>): <child url>` and bare IDs in stops and reports with clickable links |\n| `skills/auto-issue-mode/SKILL.md` | Format stage progress updates and final evidence as clickable links |\n| `skills/project-continue/SKILL.md` | Format checkpoint, git, tracker warning, open issues, suggested next, and hint line with clickable links |\n| `skills/retro/SKILL.md` | Format duplicate issue links, repo file pointers, and created-issue summaries as clickable links |\n| `skills/nerd-orchestrate/SKILL.md`, `reference.md` | Format unplanned list, questions, and final report with clickable links |\n| `skills/nerd-personal-docs/SKILL.md` | Expand link rules to all resource kinds and output channels |\n| `skills/nerd-documentation-write/SKILL.md` | Add clickable-link rule for docs and surrounding channels while preserving external-doc boundaries |\n| `skills/nerdway-setup/SKILL.md` | Point to the shared clickable-link rule for identifiers emitted in menus, summaries, and preflight output |\n| `scripts/lib/clickable-links.ts`, `scripts/clickable-links.test.ts` | Add bare-ID / bare-ID-beside-URL validator and contract guard tests |\n| `scripts/issue-writer-handoff.test.ts`, `skills/*/evals/evals.json` | Update handoff/children/report assertions and add clickable-link eval cases |\n| `docs/ARCHITECTURE.md` | Document `## Clickable links` in `adapters/statuses.md` |\n| `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.cursor-plugin/plugin.json` | Bump plugin version to 0.89.0 on top of latest `main` |\n\n### Implementation Steps\n\n1. Add `## Clickable links` and update link templates in `adapters/statuses.md`.\n2. Update workflow skills (`issue-writer`, `issue-workflow`, `issue-start`, `issue-close`, `auto-issue-mode`, `project-continue`, `retro`, `nerd-orchestrate`).\n3. Update documentation skills (`nerd-personal-docs`, `nerd-documentation-write`) and add the shared-rule pointer in `nerdway-setup`.\n4. Add `scripts/lib/clickable-links.ts`, `scripts/clickable-links.test.ts`, and update `scripts/issue-writer-handoff.test.ts` and evals.\n5. Update `docs/ARCHITECTURE.md` and bump manifest versions to 0.89.0 on top of latest `main`.\n\n### Test approach\n\n**Mode:** TDD\n\n**Seams:**\n\n- `findUnlinkedIdentifierViolations` in `scripts/lib/clickable-links.ts`\n- Skill and adapter contract assertions in `scripts/clickable-links.test.ts` and `scripts/issue-writer-handoff.test.ts`\n- Full suite `node --test 'scripts/**/*.test.ts' 'hooks/*.test.ts'` and all CI validators\n\n**Reason:** Validator logic and skill template regressions are directly unit-testable in Node; model evals are verified structurally via `scripts/validate-evals.ts`.\n\n### Acceptance Criteria\n\n- [ ] `adapters/statuses.md` defines `## Clickable links` across all 5 trackers, VCS hosts, resource kinds, and channels — check: `node --test scripts/clickable-links.test.ts`\n- [ ] In-scope workflow and documentation skills follow clickable Markdown link formatting without breaking copy-paste or magic-word syntax — check: `node --test scripts/clickable-links.test.ts scripts/issue-writer-handoff.test.ts`\n- [ ] `nerdway-setup` references the shared rule — check: `node --test scripts/clickable-links.test.ts`\n- [ ] All tests, eval schema checks, manifest checks, scrub checks, and `claude plugin validate` pass — check: `node --test 'scripts/**/*.test.ts' 'hooks/*.test.ts' && node scripts/validate-evals.ts && node scripts/scrub-check.ts && node scripts/validate-claude-plugin.ts`\n",
+ "record": "Fixes #36\n\n## Summary\n\nAdds a single shared `## Clickable links` contract in [adapters/statuses.md](https://github.com/nerdway/nerdway/blob/main/adapters/statuses.md) and updates the workflow and documentation skills so every linkable identifier (issue, PR/MR, repository, commit, branch, file, comment, host/service URL, vault page) is formatted as `[label](url)` rather than a bare ID beside a URL. Adds a bare-ID/separated-URL validator helper, guard tests, and updated eval cases. Points `nerdway-setup` at the same shared rule and bumps the plugin to 0.89.0 on top of [0.88.0](https://github.com/nerdway/nerdway/releases/tag/v0.88.0) ([1dd9386](https://github.com/nerdway/nerdway/commit/1dd9386)).\n\n<details>\n<summary>Details</summary>\n\n## Why\n\nSkill reports, handoffs, and tracker comments previously printed bare identifiers or placed bare IDs next to separate URLs (such as `Issue utworzone (DEMO-123) — w Backlogu: <link>` and `<child ID> (<phase>): <child url>`). Centralizing the rule in [adapters/statuses.md](https://github.com/nerdway/nerdway/blob/main/adapters/statuses.md) and wiring skills to it keeps outputs clickable and consistent across Linear, GitHub Issues, GitLab Issues, Azure DevOps Boards, and Jira Cloud.\n\n## What changed\n\n- [adapters/statuses.md](https://github.com/nerdway/nerdway/blob/main/adapters/statuses.md): added `## Clickable links` and updated `## Asking the human to move a phase` and `## A done issue without a trace of work` to format `[<ID>](<url>)`.\n- Workflow skills (`issue-writer`, `issue-workflow`, `issue-start`, `issue-close`, `auto-issue-mode`, `project-continue`, `retro`, `nerd-orchestrate`): referenced the shared rule and updated handoff/stop/report templates.\n- Documentation skills (`nerd-personal-docs`, `nerd-documentation-write`): extended clickable link coverage across all resource types and surrounding output channels while keeping external-reader docs free of internal tracker IDs.\n- `nerdway-setup`: pointed menus, summaries, and preflight output at the shared clickable-link rule for any identifiers it emits.\n- Tests and evals (`scripts/lib/clickable-links.ts`, `scripts/clickable-links.test.ts`, `scripts/issue-writer-handoff.test.ts`, `skills/*/evals/evals.json`): added validator + structural regression tests and updated eval assertions.\n- [docs/ARCHITECTURE.md](https://github.com/nerdway/nerdway/blob/main/docs/ARCHITECTURE.md) and plugin manifests: documented the shared rule and bumped the plugin version to 0.89.0.\n\n## Scope\n\nCovers the shared adapter contract, all listed workflow and documentation skills, the `nerdway-setup` pointer, guard tests, evals, architecture doc, and manifest version bump. Leaves external-repo `readiness-description-template.md` secrecy boundaries unchanged.\n\n## Evidence\n\n| Criterion | Check | Result | Evidence |\n|---|---|---|---|\n| Shared `## Clickable links` rule across 5 trackers, VCS hosts, resources, and channels | `node --test scripts/clickable-links.test.ts` | pass | 16/16 tests pass |\n| Workflow skills and handoff templates updated without breaking copy-paste/magic words | `node --test scripts/clickable-links.test.ts scripts/issue-writer-handoff.test.ts` | pass | 19/19 tests pass |\n| Documentation skills and `nerdway-setup` updated while preserving the external-doc boundary | `node --test scripts/clickable-links.test.ts` | pass | pass |\n| Full suite, eval schemas, scrub check, and manifest/plugin validation | `node --test 'scripts/**/*.test.ts' 'hooks/*.test.ts'` + CI validators | pass | 953/953 tests, manifests at 0.89.0, 0 scrub/eval/claude-plugin errors |\n\n## Merge risk\n\nTwo-way door: reverting the merge commit restores all skill prose, tests, and manifest versions cleanly.\n\n</details>\n\n<!-- nerdway:pr-body -->\n",
+ "files": [
+  {
+   "path": ".claude-plugin/marketplace.json",
+   "status": "M",
+   "added": []
+  },
+  {
+   "path": ".claude-plugin/plugin.json",
+   "status": "M",
+   "added": []
+  },
+  {
+   "path": ".cursor-plugin/plugin.json",
+   "status": "M",
+   "added": []
+  },
+  {
+   "path": "adapters/statuses.md",
+   "status": "M",
+   "added": []
+  },
+  {
+   "path": "docs/ARCHITECTURE.md",
+   "status": "M",
+   "added": []
+  },
+  {
+   "path": "scripts/clickable-links.test.ts",
+   "status": "A",
+   "added": []
+  },
+  {
+   "path": "scripts/issue-writer-handoff.test.ts",
+   "status": "M",
+   "added": []
+  },
+  {
+   "path": "scripts/lib/clickable-links.ts",
+   "status": "A",
+   "added": [
+    "export interface UnlinkedIdentifierViolation {",
+    "  line: number;",
+    "  kind: \"paired-id-and-url\" | \"bare-identifier\";",
+    "  match: string;",
+    "}",
+    "",
+    "const FENCE_RE = /^\\s*(```|~~~)/;",
+    "const MAGIC_LINE_RE = /^(?:Fixes|Refs)\\s+(?:[A-Z]{2,10}-\\d+|(?:[\\w.-]+\\/[\\w.-]+)?#\\d+|AB#\\d+)\\b/;",
+    "const CHECKPOINT_LINE_RE = /^-\\s+\\d{4}-\\d{2}-\\d{2}\\s+—\\s+\\S+\\s+·\\s+/;",
+    "const MARKDOWN_LINK_RE = /\\[[^\\]]+\\]\\([^)\\s]+\\)/g;",
+    "const INLINE_CODE_RE = /`[^`]+`/g;",
+    "const SKILL_COMMAND_ID_RE = /(?:\\/?nerdway:[a-z0-9-]+|Wpisz)\\s+(?:[A-Z]{2,10}-\\d+|AB#\\d+|(?:[\\w.-]+\\/[\\w.-]+)?#\\d+)/g;",
+    "",
+    "const PAIRED_PATTERNS: RegExp[] = [",
+    "  /(?:`?[A-Z]{2,10}-\\d+`?|`?AB#\\d+`?|`?(?:[\\w.-]+\\/[\\w.-]+)?#\\d+`?|`?PR\\s+#\\d+`?|`?MR\\s+!\\d+`?)(?:\\s*\\([^)\\n]+\\))?\\s*(?:[:—–-]\\s*|\\s+w\\s+\\S+\\s*:\\s*)\\s*`?https?:\\/\\/\\S+`?/g,",
+    "  /(?:`?[A-Z]{2,10}-\\d+`?|`?AB#\\d+`?|`?(?:[\\w.-]+\\/[\\w.-]+)?#\\d+`?|`?PR\\s+#\\d+`?|`?MR\\s+!\\d+`?)\\s*\\(`?https?:\\/\\/[^)\\s]+`?\\)/g,",
+    "];",
+    "",
+    "const BARE_ID_PATTERNS: RegExp[] = [",
+    "  /\\b[A-Z]{2,10}-\\d+\\b/g,",
+    "  /\\bAB#\\d+\\b/g,",
+    "  /\\b(?:PR\\s+#\\d+|MR\\s+!\\d+)\\b/g,",
+    "  /(?<![\\w/])(?:[\\w.-]+\\/[\\w.-]+)?#\\d+\\b/g,",
+    "];",
+    "",
+    "function stripMarkdownLinks(line: string): string {",
+    "  return line.replace(MARKDOWN_LINK_RE, \" \");",
+    "}",
+    "",
+    "function stripAllowedLiteralIds(line: string): string {",
+    "  return line.replace(SKILL_COMMAND_ID_RE, \" \").replace(INLINE_CODE_RE, \" \");",
+    "}",
+    "",
+    "export function findUnlinkedIdentifierViolations(text: string): UnlinkedIdentifierViolation[] {",
+    "  const violations: UnlinkedIdentifierViolation[] = [];",
+    "  const lines = text.replace(/\\r\\n/g, \"\\n\").split(\"\\n\");",
+    "  let fenced = false;",
+    "",
+    "  for (let i = 0; i < lines.length; i += 1) {",
+    "    const rawLine = lines[i];",
+    "    if (FENCE_RE.test(rawLine)) {",
+    "      fenced = !fenced;",
+    "      continue;",
+    "    }",
+    "    if (fenced) continue;",
+    "",
+    "    const trimmed = rawLine.trim();",
+    "    if (!trimmed || MAGIC_LINE_RE.test(trimmed) || CHECKPOINT_LINE_RE.test(trimmed)) continue;",
+    "",
+    "    const withoutLinks = stripMarkdownLinks(rawLine);",
+    "    let pairedMatched = false;",
+    "    for (const pattern of PAIRED_PATTERNS) {",
+    "      pattern.lastIndex = 0;",
+    "      let match: RegExpExecArray | null;",
+    "      while ((match = pattern.exec(withoutLinks)) !== null) {",
+    "        pairedMatched = true;",
+    "        violations.push({",
+    "          line: i + 1,",
+    "          kind: \"paired-id-and-url\",",
+    "          match: match[0].trim(),",
+    "        });",
+    "      }",
+    "    }",
+    "    if (pairedMatched) continue;",
+    "",
+    "    const prose = stripAllowedLiteralIds(withoutLinks);",
+    "    for (const pattern of BARE_ID_PATTERNS) {",
+    "      pattern.lastIndex = 0;",
+    "      let match: RegExpExecArray | null;",
+    "      while ((match = pattern.exec(prose)) !== null) {",
+    "        violations.push({",
+    "          line: i + 1,",
+    "          kind: \"bare-identifier\",",
+    "          match: match[0].trim(),",
+    "        });",
+    "      }",
+    "    }",
+    "  }",
+    "",
+    "  return violations;",
+    "}"
+   ]
+  },
+  {
+   "path": "skills/auto-issue-mode/SKILL.md",
+   "status": "M",
+   "added": []
+  },
+  {
+   "path": "skills/issue-close/SKILL.md",
+   "status": "M",
+   "added": []
+  },
+  {
+   "path": "skills/issue-close/evals/evals.json",
+   "status": "M",
+   "added": []
+  },
+  {
+   "path": "skills/issue-start/SKILL.md",
+   "status": "M",
+   "added": []
+  },
+  {
+   "path": "skills/issue-workflow/SKILL.md",
+   "status": "M",
+   "added": []
+  },
+  {
+   "path": "skills/issue-workflow/evals/evals.json",
+   "status": "M",
+   "added": []
+  },
+  {
+   "path": "skills/issue-writer/SKILL.md",
+   "status": "M",
+   "added": []
+  },
+  {
+   "path": "skills/issue-writer/evals/evals.json",
+   "status": "M",
+   "added": []
+  },
+  {
+   "path": "skills/nerd-documentation-write/SKILL.md",
+   "status": "M",
+   "added": []
+  },
+  {
+   "path": "skills/nerd-orchestrate/SKILL.md",
+   "status": "M",
+   "added": []
+  },
+  {
+   "path": "skills/nerd-orchestrate/evals/evals.json",
+   "status": "M",
+   "added": []
+  },
+  {
+   "path": "skills/nerd-orchestrate/reference.md",
+   "status": "M",
+   "added": []
+  },
+  {
+   "path": "skills/nerd-personal-docs/SKILL.md",
+   "status": "M",
+   "added": []
+  },
+  {
+   "path": "skills/nerd-personal-docs/evals/evals.json",
+   "status": "M",
+   "added": []
+  },
+  {
+   "path": "skills/nerdway-setup/SKILL.md",
+   "status": "M",
+   "added": []
+  },
+  {
+   "path": "skills/project-continue/SKILL.md",
+   "status": "M",
+   "added": []
+  },
+  {
+   "path": "skills/project-continue/evals/evals.json",
+   "status": "M",
+   "added": []
+  },
+  {
+   "path": "skills/retro/SKILL.md",
+   "status": "M",
+   "added": []
+  },
+  {
+   "path": "skills/retro/evals/evals.json",
+   "status": "M",
+   "added": []
+  }
+ ]
+}

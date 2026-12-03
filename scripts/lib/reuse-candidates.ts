@@ -36,14 +36,10 @@ export interface FileSymbols {
   symbols: string[];
 }
 
-// One `path: a, b` line per file with symbols, sorted by path, keeping whole
-// lines while the total (lines joined by newlines) stays within maxChars. When
-// lines are left out, the last line says how many, inside the same cap.
-export function formatCandidates(files: readonly FileSymbols[], maxChars: number = DEFAULT_MAX_CHARS): string[] {
-  const lines = files
-    .filter((file) => file.symbols.length > 0)
-    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
-    .map((file) => `${file.path}: ${file.symbols.join(", ")}`);
+// Keeps whole lines, in order, while the total (lines joined by newlines)
+// stays within maxChars. When lines are left out, the last line says how
+// many, inside the same cap.
+export function capLines(lines: readonly string[], maxChars: number = DEFAULT_MAX_CHARS): string[] {
   const size = (kept: string[]) => kept.reduce((total, line, index) => total + line.length + (index > 0 ? 1 : 0), 0);
   const kept: string[] = [];
   for (const line of lines) {
@@ -55,4 +51,13 @@ export function formatCandidates(files: readonly FileSymbols[], maxChars: number
   while (kept.length > 0 && size([...kept, note(lines.length - kept.length)]) > maxChars) kept.pop();
   const last = note(lines.length - kept.length);
   return size([last]) <= maxChars ? [...kept, last] : kept;
+}
+
+// One `path: a, b` line per file with symbols, sorted by path, capped by capLines.
+export function formatCandidates(files: readonly FileSymbols[], maxChars: number = DEFAULT_MAX_CHARS): string[] {
+  const lines = files
+    .filter((file) => file.symbols.length > 0)
+    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+    .map((file) => `${file.path}: ${file.symbols.join(", ")}`);
+  return capLines(lines, maxChars);
 }

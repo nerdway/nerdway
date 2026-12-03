@@ -41,13 +41,23 @@ commit or push.
 ## Platform and adapters
 
 Tracker and VCS commands live in adapter files at the plugin root, never in
-this skill. Read the tracker adapter when entering a phase, and run every
-operation by its ID from the adapter's `## Operations` table:
+this skill. Run every operation by its ID from the adapter's `## Operations`
+table:
 
 ```
 ${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md
 ${CLAUDE_PLUGIN_ROOT}/adapters/vcs/<vcs>.md
 ```
+
+With a shell, print only what a step needs instead of reading a whole
+adapter: `node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs>
+<name> <operation-id>` prints the operation's row, every recipe below the
+table it points to, the sections it names and the adapter's `## CLI` (add
+`--no-cli` once `## CLI` was printed in this session), and
+`--section "<heading>"` prints one section, such as `## Statuses`. It only
+prints; run the command it shows. Its exit 1 for a `—` row means the adapter
+lists the operation as `—`. Without a shell, or when the resolver cannot
+run, read the tracker adapter when entering a phase instead.
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
 directories up from this skill's base directory.

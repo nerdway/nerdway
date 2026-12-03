@@ -1,0 +1,168 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { AXES, parseAdapter, resolveOperation } from "./lib/adapter-op.ts";
+import { sectionBody } from "./types/workflow-graph.ts";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const cli = join(root, "scripts", "adapter-op.ts");
+const run = (...args: string[]) => spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
+
+function adapters(): { where: string; source: string }[] {
+  return AXES.flatMap((axis) =>
+    readdirSync(join(root, "adapters", axis))
+      .filter((file) => file.endsWith(".md"))
+      .map((file) => ({ where: `adapters/${axis}/${file}`, source: readFileSync(join(root, "adapters", axis, file), "utf8") })),
+  );
+}
+
+const SYNTHETIC = `# Example
+
+## CLI
+
+Use \`<REPO>\` from the config.
+
+## Operations
+
+| Operation | Command | Notes |
+|-----------|---------|-------|
+| \`issue.read\` | \`tool view <n>\` | plain row |
+| \`issue.read-branch\` | \`tool view <n>\`, then the branch-name recipe below | |
+| \`issue.resolve-from-branch\` | the loop below | |
+| \`issue.list-open\` | the open-list recipe below | |
+| \`issue.url\` | the recipe in \`## URL\` | |
+| \`team.list\` | — | no teams here |
+| \`issue.comment\` | the missing recipe below | |
+
+Branch-name recipe for \`issue.read-branch\`:
+
+\`\`\`bash
+slug <title>
+\`\`\`
+
+\`issue.resolve-from-branch\`:
+
+\`\`\`bash
+loop over branches
+\`\`\`
+
+Open-list recipe for \`issue.list-open\` — the active-list recipe with one filter less.
+
+Active-list recipe for \`issue.list-active\`:
+
+\`\`\`bash
+tool list --active
+\`\`\`
+
+## URL
+
+\`https://example.test/<n>\`
+`;
+
+const synthetic = () => parseAdapter(SYNTHETIC) as NonNullable<ReturnType<typeof parseAdapter>>;
+
+test("a plain row prints the table header, the row and ## CLI, and nothing else of the adapter", () => {
+  const result = resolveOperation(synthetic(), "issue.read", { withCli: true });
+  assert.ok(result.ok);
+  assert.match(result.text, /^\| Operation \| Command \| Notes \|\n\|---/);
+  assert.match(result.text, /\| `issue\.read` \| `tool view <n>` \| plain row \|/);
+  assert.match(result.text, /## CLI\n\nUse/);
+  assert.doesNotMatch(result.text, /Branch-name recipe|## URL/);
+  assert.deepEqual(result.sections, ["CLI"]);
+});
+
+test("--no-cli leaves ## CLI out", () => {
+  const result = resolveOperation(synthetic(), "issue.read", { withCli: false });
+  assert.ok(result.ok);
+  assert.doesNotMatch(result.text, /## CLI/);
+});
+
+test("a named recipe below, the loop below and a recipe that points to another are carried along", () => {
+  const branch = resolveOperation(synthetic(), "issue.read-branch", { withCli: false });
+  assert.ok(branch.ok);
+  assert.match(branch.text, /Branch-name recipe for `issue\.read-branch`:\n\n```bash\nslug <title>\n```/);
+  assert.doesNotMatch(branch.text, /loop over branches/);
+  const loop = resolveOperation(synthetic(), "issue.resolve-from-branch", { withCli: false });
+  assert.ok(loop.ok);
+  assert.match(loop.text, /loop over branches/);
+  const open = resolveOperation(synthetic(), "issue.list-open", { withCli: false });
+  assert.ok(open.ok);
+  assert.match(open.text, /Open-list recipe/);
+  assert.match(open.text, /tool list --active/);
+});
+
+test("a row naming a section prints that section", () => {
+  const result = resolveOperation(synthetic(), "issue.url", { withCli: false });
+  assert.ok(result.ok);
+  assert.match(result.text, /## URL\n\n`https:\/\/example\.test\/<n>`/);
+});
+
+test("an unknown operation, a — row and a recipe the adapter lacks are errors", () => {
+  const unknown = resolveOperation(synthetic(), "issue.nope", { withCli: false });
+  assert.ok(!unknown.ok && /unknown operation issue\.nope/.test(unknown.error));
+  const unsupported = resolveOperation(synthetic(), "team.list", { withCli: false });
+  assert.ok(!unsupported.ok && /not supported by this adapter \(—\): no teams here/.test(unsupported.error));
+  const missing = resolveOperation(synthetic(), "issue.comment", { withCli: false });
+  assert.ok(!missing.ok && /points to the missing recipe below/.test(missing.error));
+});
+
+test("every operation of every adapter resolves, and its output holds each recipe its row points to", () => {
+  for (const { where, source } of adapters()) {
+    const adapter = parseAdapter(source);
+    assert.ok(adapter !== undefined, `${where} has an Operations section`);
+    for (const [op, row] of adapter.rows) {
+      const result = resolveOperation(adapter, op, { withCli: false });
+      if (row.command === "—") {
+        assert.ok(!result.ok, `${where} ${op} is a — row`);
+        continue;
+      }
+      assert.ok(result.ok, `${where} ${op}: ${!result.ok ? result.error : ""}`);
+      const pointed = `${row.command} ${row.notes}`;
+      for (const match of pointed.matchAll(/\b([A-Za-z-]+(?: [a-z-]+)?) (recipe|probe) below/g)) {
+        const name = match[1].replace(/^(the|that) /i, "");
+        const found = adapter.blocks.some((block) => block.name.endsWith(`${name.split(" ").pop()} ${match[2]}`.toLowerCase()) && result.text.includes(block.text));
+        assert.ok(found, `${where} ${op}: the output lacks the ${name} ${match[2]} its row points to`);
+      }
+      if (/\bthe (?:loop|recipe|block) below\b/.test(pointed)) {
+        assert.ok(adapter.blocks.some((block) => block.ops.includes(op) && result.text.includes(block.text)), `${where} ${op}: the output lacks the block below the table`);
+      }
+      for (const match of pointed.matchAll(/`## ([A-Za-z ]+)`/g)) {
+        const body = sectionBody(source, match[1]);
+        if (body !== undefined && match[1] !== "CLI") assert.ok(result.text.includes(body.trimEnd()), `${where} ${op}: the output lacks ## ${match[1]}`);
+      }
+    }
+  }
+});
+
+test("the CLI prints one operation and exits 1 for an unknown axis, adapter or operation, or a — row", () => {
+  const ok = run("trackers", "github", "issue.comment");
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.match(ok.stdout, /^<!-- adapters\/trackers\/github\.md · issue\.comment -->/);
+  assert.match(ok.stdout, /## CLI/);
+  for (const args of [["nope", "github", "issue.read"], ["trackers", "nope", "issue.read"], ["trackers", "github", "issue.nope"], ["trackers", "github", "team.list"], ["trackers", "../trackers/github", "issue.read"]]) {
+    const failed = run(...args);
+    assert.equal(failed.status, 1, args.join(" "));
+    assert.match(failed.stderr, /^error: /);
+  }
+  assert.match(run("trackers", "github", "team.list").stderr, /the repo is the container/);
+});
+
+test("resolving one operation reads far less than the whole adapter", () => {
+  const source = readFileSync(join(root, "adapters", "trackers", "github.md"), "utf8");
+  const result = resolveOperation(parseAdapter(source) as NonNullable<ReturnType<typeof parseAdapter>>, "issue.comment", { withCli: true });
+  assert.ok(result.ok);
+  assert.ok(result.text.length * 3 < source.length, `${result.text.length} vs ${source.length}`);
+});
+
+test("--section prints one section of the adapter, and exits 1 for a heading it lacks", () => {
+  const ok = run("trackers", "github", "--section", "Children on close");
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.match(ok.stdout, /^<!-- adapters\/trackers\/github\.md · ## Children on close -->\n## Children on close\n/);
+  assert.doesNotMatch(ok.stdout, /## Operations/);
+  assert.equal(run("trackers", "github", "--section", "Nope").status, 1);
+  assert.equal(run("trackers", "github", "--section").status, 2);
+});

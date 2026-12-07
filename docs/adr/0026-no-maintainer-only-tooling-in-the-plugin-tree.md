@@ -2,7 +2,7 @@
 
 *2026-12-07.*
 
-#66. This repository shipped a check (`scripts/scrub-check.ts`) and a
+#66. This repository shipped a maintainer-only repository check and a
 contributor guide that only maintainers used. Neither is part of the
 plugin that users install, and neither helps a contributor change the
 plugin itself.

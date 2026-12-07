@@ -8,6 +8,7 @@
     "adapters/hosts/slack-thread.md": 681,
     "adapters/platform.md": 1312,
     "adapters/statuses.md": 2969,
+    "adapters/tracker-roles.md": 1040,
     "adapters/trackers/ado.md": 6497,
     "adapters/trackers/github.md": 5543,
     "adapters/trackers/gitlab.md": 4808,
@@ -18,24 +19,24 @@
     "adapters/vcs/ado.md": 1800,
     "adapters/vcs/github.md": 1212,
     "adapters/vcs/gitlab.md": 1192,
-    "skills/auto-issue-mode/SKILL.md": 4929,
+    "skills/auto-issue-mode/SKILL.md": 5097,
     "skills/bind-statuses/SKILL.md": 2551,
     "skills/board-setup/SKILL.md": 2860,
     "skills/bootstrap-clis/SKILL.md": 1544,
     "skills/debug/SKILL.md": 2090,
     "skills/determine-platform/SKILL.md": 2915,
     "skills/grill/SKILL.md": 2718,
-    "skills/issue-close/SKILL.md": 3030,
+    "skills/issue-close/SKILL.md": 3265,
     "skills/issue-next-step/SKILL.md": 1748,
     "skills/issue-start/SKILL.md": 1661,
-    "skills/issue-workflow/SKILL.md": 4715,
-    "skills/issue-workflow/close-out.md": 723,
+    "skills/issue-workflow/SKILL.md": 4964,
+    "skills/issue-workflow/close-out.md": 779,
     "skills/issue-workflow/implementation.md": 2252,
-    "skills/issue-workflow/planning.md": 3168,
+    "skills/issue-workflow/planning.md": 3321,
     "skills/issue-workflow/review-threads.md": 357,
     "skills/issue-workflow/review.md": 1794,
-    "skills/issue-workflow/session-summary.md": 888,
-    "skills/issue-writer/SKILL.md": 4140,
+    "skills/issue-workflow/session-summary.md": 923,
+    "skills/issue-writer/SKILL.md": 4230,
     "skills/nerd-documentation-write/SKILL.md": 2822,
     "skills/nerd-orchestrate/SKILL.md": 2399,
     "skills/nerd-personal-docs/SKILL.md": 3638,
@@ -61,7 +62,7 @@
         "adapters/trackers/github.md",
         "adapters/vcs/github.md"
       ],
-      "ceiling": 19339
+      "ceiling": 19619
     },
     {
       "id": "issue-workflow/linear+github",
@@ -75,7 +76,7 @@
         "adapters/trackers/linear.md",
         "adapters/vcs/github.md"
       ],
-      "ceiling": 16745
+      "ceiling": 17025
     },
     {
       "id": "issue-workflow/gitlab+gitlab",
@@ -89,7 +90,7 @@
         "adapters/trackers/gitlab.md",
         "adapters/vcs/gitlab.md"
       ],
-      "ceiling": 18584
+      "ceiling": 18864
     },
     {
       "id": "issue-workflow/jira+github",
@@ -103,7 +104,7 @@
         "adapters/trackers/jira.md",
         "adapters/vcs/github.md"
       ],
-      "ceiling": 19140
+      "ceiling": 19420
     },
     {
       "id": "issue-workflow/ado+ado",
@@ -117,7 +118,7 @@
         "adapters/trackers/ado.md",
         "adapters/vcs/ado.md"
       ],
-      "ceiling": 20881
+      "ceiling": 21161
     },
     {
       "id": "issue-workflow/github+github/planning",
@@ -133,7 +134,7 @@
         "skills/issue-workflow/planning.md",
         "skills/issue-workflow/session-summary.md"
       ],
-      "ceiling": 23395
+      "ceiling": 23863
     },
     {
       "id": "issue-workflow/github+github/implementation",
@@ -149,7 +150,7 @@
         "skills/issue-workflow/implementation.md",
         "skills/issue-workflow/session-summary.md"
       ],
-      "ceiling": 22271
+      "ceiling": 22794
     },
     {
       "id": "issue-workflow/github+github/review",
@@ -166,7 +167,7 @@
         "skills/issue-workflow/review-threads.md",
         "skills/issue-workflow/session-summary.md"
       ],
-      "ceiling": 22378
+      "ceiling": 22706
     },
     {
       "id": "issue-workflow/github+github/close-out",
@@ -182,7 +183,7 @@
         "skills/issue-workflow/close-out.md",
         "skills/issue-workflow/session-summary.md"
       ],
-      "ceiling": 20950
+      "ceiling": 21321
     }
   ]
 }

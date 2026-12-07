@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -210,3 +210,12 @@ test("single-mode layout keeps the marker heading first so the plan gate still f
   assert.equal(humanPart(composeCollapsed("Report.", "Spec.")), "Report.");
 });
 
+test("every skill with tracker writes points at the tracker-roles recipe", () => {
+  const recipe = readFileSync(join(pluginRoot, "adapters", "tracker-roles.md"), "utf8");
+  for (const command of ["roles", "guard"]) assert.match(recipe, new RegExp(`scripts/tracker-roles\\.ts" ${command} `), command);
+  assert.match(recipe, /written by people/);
+  for (const skill of [...Object.keys(SKILL_WRITES), "nerdway-setup", "determine-platform"]) {
+    const body = readFileSync(join(pluginRoot, "skills", skill, "SKILL.md"), "utf8");
+    assert.ok(body.includes("adapters/tracker-roles.md"), `${skill} must point at adapters/tracker-roles.md`);
+  }
+});

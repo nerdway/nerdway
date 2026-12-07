@@ -61,6 +61,13 @@ launched a CloudAgent without a posted plan; DEMO-473 (2026-10-28) posted a
 stub, set In Progress itself, and launched a CloudAgent — neither counts
 as this comment.
 
+**Tracker roles.** Route every write and the resolution comment as
+`${CLAUDE_PLUGIN_ROOT}/adapters/tracker-roles.md` says. In dual tracker
+mode this plan comment, its extensions, session summaries and guide markers
+live on the agent issue (create it in stage 2), the phase is read on the
+human issue and mirrored, and every nerdway comment on the human issue
+passes the guard. Before `issue-close`, post the resolution comment there.
+
 ## Platform and adapters
 
 Tracker and VCS commands live in adapter files at the plugin root, never in

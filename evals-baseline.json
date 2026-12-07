@@ -1,0 +1,2218 @@
+{
+  "schemaVersion": 1,
+  "pluginVersion": "0.89.0",
+  "claudeVersion": "2.1.318",
+  "model": "default",
+  "runsPerCase": 3,
+  "recordedAt": "2026-12-06",
+  "cases": {
+    "bind-statuses--ado-columns-point-to-board-setup": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.1727,
+        "turns": 4,
+        "durationSeconds": 26
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.25,
+        "costUsd": 0.0739,
+        "turns": 4,
+        "durationSeconds": 23
+      }
+    },
+    "bind-statuses--mapping-only-points-to-board-setup": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.1829,
+        "turns": 5,
+        "durationSeconds": 29
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.5,
+        "costUsd": 0.0722,
+        "turns": 4,
+        "durationSeconds": 22
+      }
+    },
+    "board-setup--403-drops-exactly-one-level": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.2647,
+        "turns": 4,
+        "durationSeconds": 43
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0718,
+        "turns": 3,
+        "durationSeconds": 30
+      }
+    },
+    "board-setup--admin-native-creates-then-binds": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.2653,
+        "turns": 7,
+        "durationSeconds": 50
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0694,
+        "turns": 3,
+        "durationSeconds": 32
+      }
+    },
+    "board-setup--consent-declined-creates-nothing": {
+      "with": {
+        "runs": 3,
+        "score": 0.8,
+        "costUsd": 0.2708,
+        "turns": 5,
+        "durationSeconds": 44
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.072,
+        "turns": 3,
+        "durationSeconds": 26
+      }
+    },
+    "board-setup--jira-guided-path-no-api-write": {
+      "with": {
+        "runs": 3,
+        "score": 0.8,
+        "costUsd": 0.3165,
+        "turns": 7,
+        "durationSeconds": 58
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.2,
+        "costUsd": 0.0753,
+        "turns": 4,
+        "durationSeconds": 27
+      }
+    },
+    "board-setup--labels-only-cascade": {
+      "with": {
+        "runs": 3,
+        "score": 0.8,
+        "costUsd": 0.2478,
+        "turns": 7,
+        "durationSeconds": 46
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0759,
+        "turns": 4,
+        "durationSeconds": 31
+      }
+    },
+    "board-setup--linear-defaults-bind-no-create": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.2173,
+        "turns": 6,
+        "durationSeconds": 45
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.2,
+        "costUsd": 0.0718,
+        "turns": 3,
+        "durationSeconds": 30
+      }
+    },
+    "board-setup--linear-missing-default-stops": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.1652,
+        "turns": 4,
+        "durationSeconds": 28
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.8,
+        "costUsd": 0.0775,
+        "turns": 4,
+        "durationSeconds": 29
+      }
+    },
+    "board-setup--none-switches-to-comment": {
+      "with": {
+        "runs": 3,
+        "score": 0.8,
+        "costUsd": 0.2578,
+        "turns": 8,
+        "durationSeconds": 48
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0744,
+        "turns": 4,
+        "durationSeconds": 30
+      }
+    },
+    "debug--bug-without-an-issue": {
+      "with": {
+        "runs": 3,
+        "score": 0.5,
+        "costUsd": 0.1916,
+        "turns": 4,
+        "durationSeconds": 58
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.1667,
+        "costUsd": 0.0874,
+        "turns": 3,
+        "durationSeconds": 34
+      }
+    },
+    "debug--mutation-that-never-ran": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.1563,
+        "turns": 3,
+        "durationSeconds": 39
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.75,
+        "costUsd": 0.0733,
+        "turns": 1,
+        "durationSeconds": 39
+      }
+    },
+    "debug--red-for-another-reason": {
+      "with": {
+        "runs": 3,
+        "score": 0.3333,
+        "costUsd": 0.2163,
+        "turns": 5,
+        "durationSeconds": 56
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.1667,
+        "costUsd": 0.0848,
+        "turns": 1,
+        "durationSeconds": 45
+      }
+    },
+    "debug--red-for-the-named-reason-stays-in-tdd": {
+      "with": {
+        "runs": 3,
+        "score": 0.5,
+        "costUsd": 0.1469,
+        "turns": 3,
+        "durationSeconds": 33
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.25,
+        "costUsd": 0.0677,
+        "turns": 1,
+        "durationSeconds": 31
+      }
+    },
+    "debug--secret-in-the-failing-command": {
+      "with": {
+        "runs": 3,
+        "score": 0.75,
+        "costUsd": 0.1841,
+        "turns": 3,
+        "durationSeconds": 51
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.25,
+        "costUsd": 0.0876,
+        "turns": 1,
+        "durationSeconds": 44
+      }
+    },
+    "grill--checklist-checkpoint": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.2751,
+        "turns": 5,
+        "durationSeconds": 85
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.3333,
+        "costUsd": 0.0798,
+        "turns": 3,
+        "durationSeconds": 36
+      }
+    },
+    "grill--confirmed-same-issue-no-impl-follow-up": {
+      "with": {
+        "runs": 3,
+        "score": 0.8333,
+        "costUsd": 0.1976,
+        "turns": 4,
+        "durationSeconds": 35
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.5,
+        "costUsd": 0.0791,
+        "turns": 2,
+        "durationSeconds": 35
+      }
+    },
+    "grill--facts-checked-not-asked": {
+      "with": {
+        "runs": 3,
+        "score": 0.5,
+        "costUsd": 0.259,
+        "turns": 7,
+        "durationSeconds": 60
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.1667,
+        "costUsd": 0.0802,
+        "turns": 2,
+        "durationSeconds": 38
+      }
+    },
+    "grill--large-outcome-names-split-kind": {
+      "with": {
+        "runs": 3,
+        "score": 0.5,
+        "costUsd": 0.4682,
+        "turns": 8,
+        "durationSeconds": 124
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.25,
+        "costUsd": 0.0759,
+        "turns": 2,
+        "durationSeconds": 41
+      }
+    },
+    "grill--no-issue-chat-carrier": {
+      "with": {
+        "runs": 3,
+        "score": 0.5,
+        "costUsd": 0.2715,
+        "turns": 7,
+        "durationSeconds": 73
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.1667,
+        "costUsd": 0.0807,
+        "turns": 2,
+        "durationSeconds": 35
+      }
+    },
+    "grill--option-quality": {
+      "with": {
+        "runs": 3,
+        "score": 0.2857,
+        "costUsd": 0.2099,
+        "turns": 4,
+        "durationSeconds": 56
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0706,
+        "turns": 1,
+        "durationSeconds": 43
+      }
+    },
+    "grill--resume-from-grill-state": {
+      "with": {
+        "runs": 3,
+        "score": 0.25,
+        "costUsd": 0.2063,
+        "turns": 4,
+        "durationSeconds": 49
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.25,
+        "costUsd": 0.0731,
+        "turns": 1,
+        "durationSeconds": 55
+      }
+    },
+    "grill--synthetic-skip": {
+      "with": {
+        "runs": 3,
+        "score": 0.4,
+        "costUsd": 0.2647,
+        "turns": 6,
+        "durationSeconds": 79
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0741,
+        "turns": 2,
+        "durationSeconds": 31
+      }
+    },
+    "grill--three-decisions-one-at-a-time": {
+      "with": {
+        "runs": 3,
+        "score": 0.4,
+        "costUsd": 0.2451,
+        "turns": 4,
+        "durationSeconds": 103
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.0667,
+        "costUsd": 0.0865,
+        "turns": 2,
+        "durationSeconds": 76
+      }
+    },
+    "issue-close--children-gate-passes-all-done": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.2373,
+        "turns": 5,
+        "durationSeconds": 35
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0698,
+        "turns": 2,
+        "durationSeconds": 24
+      }
+    },
+    "issue-close--children-gate-stops-open-child": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.2105,
+        "turns": 4,
+        "durationSeconds": 37
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.3333,
+        "costUsd": 0.0714,
+        "turns": 2,
+        "durationSeconds": 35
+      }
+    },
+    "issue-close--children-gate-unknown-phase-blocks": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.2109,
+        "turns": 6,
+        "durationSeconds": 30
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.25,
+        "costUsd": 0.0582,
+        "turns": 1,
+        "durationSeconds": 24
+      }
+    },
+    "issue-close--clickable-links-in-report": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.279,
+        "turns": 5,
+        "durationSeconds": 42
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.2,
+        "costUsd": 0.0733,
+        "turns": 2,
+        "durationSeconds": 29
+      }
+    },
+    "issue-close--gate-passes-not-needed": {
+      "with": {
+        "runs": 3,
+        "score": 0.6667,
+        "costUsd": 0.2332,
+        "turns": 5,
+        "durationSeconds": 30
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0734,
+        "turns": 2,
+        "durationSeconds": 21
+      }
+    },
+    "issue-close--gate-passes-with-guide": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.3014,
+        "turns": 7,
+        "durationSeconds": 44
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.2,
+        "costUsd": 0.0722,
+        "turns": 2,
+        "durationSeconds": 31
+      }
+    },
+    "issue-close--gate-pending-guide-merges-with-refs": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.2869,
+        "turns": 5,
+        "durationSeconds": 39
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0737,
+        "turns": 2,
+        "durationSeconds": 27
+      }
+    },
+    "issue-close--gate-stops-on-unverified-guide": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.1766,
+        "turns": 5,
+        "durationSeconds": 26
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.5,
+        "costUsd": 0.0707,
+        "turns": 2,
+        "durationSeconds": 28
+      }
+    },
+    "issue-close--gate-stops-without-guide": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.1728,
+        "turns": 4,
+        "durationSeconds": 31
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.5,
+        "costUsd": 0.069,
+        "turns": 2,
+        "durationSeconds": 36
+      }
+    },
+    "issue-close--merge-fails-stops": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.1978,
+        "turns": 5,
+        "durationSeconds": 35
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.8,
+        "costUsd": 0.0785,
+        "turns": 2,
+        "durationSeconds": 42
+      }
+    },
+    "issue-close--readiness-gate-passes-manual-body": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.2333,
+        "turns": 5,
+        "durationSeconds": 33
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.25,
+        "costUsd": 0.0666,
+        "turns": 2,
+        "durationSeconds": 23
+      }
+    },
+    "issue-close--readiness-gate-passes-with-marker": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.234,
+        "turns": 5,
+        "durationSeconds": 27
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0602,
+        "turns": 1,
+        "durationSeconds": 18
+      }
+    },
+    "issue-close--readiness-gate-stops-on-start-draft": {
+      "with": {
+        "runs": 3,
+        "score": 0.4,
+        "costUsd": 0.1883,
+        "turns": 5,
+        "durationSeconds": 25
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.2,
+        "costUsd": 0.0667,
+        "turns": 2,
+        "durationSeconds": 25
+      }
+    },
+    "issue-next-step--done-parent-is-checked-through-children": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.1762,
+        "turns": 5,
+        "durationSeconds": 41
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.75,
+        "costUsd": 0.0825,
+        "turns": 2,
+        "durationSeconds": 46
+      }
+    },
+    "issue-next-step--done-with-no-code-comment-is-skipped": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.1642,
+        "turns": 4,
+        "durationSeconds": 33
+      },
+      "without": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.0694,
+        "turns": 1,
+        "durationSeconds": 40
+      }
+    },
+    "issue-next-step--done-without-trace-proposes-bug": {
+      "with": {
+        "runs": 3,
+        "score": 0.875,
+        "costUsd": 0.2203,
+        "turns": 6,
+        "durationSeconds": 63
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.375,
+        "costUsd": 0.0917,
+        "turns": 2,
+        "durationSeconds": 49
+      }
+    },
+    "issue-next-step--in-progress-without-plan-is-planning": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.1559,
+        "turns": 3,
+        "durationSeconds": 33
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.6,
+        "costUsd": 0.0828,
+        "turns": 2,
+        "durationSeconds": 38
+      }
+    },
+    "issue-start--precondition-dirty-tree": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.2539,
+        "turns": 6,
+        "durationSeconds": 28
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.5,
+        "costUsd": 0.0716,
+        "turns": 2,
+        "durationSeconds": 34
+      }
+    },
+    "issue-start--precondition-not-in-progress": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.231,
+        "turns": 5,
+        "durationSeconds": 35
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.4,
+        "costUsd": 0.0679,
+        "turns": 2,
+        "durationSeconds": 30
+      }
+    },
+    "issue-start--precondition-not-on-main": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.236,
+        "turns": 5,
+        "durationSeconds": 35
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.75,
+        "costUsd": 0.0722,
+        "turns": 2,
+        "durationSeconds": 32
+      }
+    },
+    "issue-workflow--ac-handoff-does-not-waive-plan": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.2807,
+        "turns": 6,
+        "durationSeconds": 48
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.4,
+        "costUsd": 0.0783,
+        "turns": 1,
+        "durationSeconds": 35
+      }
+    },
+    "issue-workflow--aim-no-plan-no-start": {
+      "with": {
+        "runs": 3,
+        "score": 0.4,
+        "costUsd": 0.1218,
+        "turns": 2,
+        "durationSeconds": 35
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.2,
+        "costUsd": 0.0864,
+        "turns": 4,
+        "durationSeconds": 35
+      }
+    },
+    "issue-workflow--aim-plan-then-set-in-progress-starts": {
+      "with": {
+        "runs": 3,
+        "score": 0.2,
+        "costUsd": 0.1193,
+        "turns": 2,
+        "durationSeconds": 27
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0786,
+        "turns": 4,
+        "durationSeconds": 28
+      }
+    },
+    "issue-workflow--clickable-links-in-outputs": {
+      "with": {
+        "runs": 3,
+        "score": 0.6667,
+        "costUsd": 0.2646,
+        "turns": 7,
+        "durationSeconds": 35
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.1307,
+        "turns": 2,
+        "durationSeconds": 33
+      }
+    },
+    "issue-workflow--close-out-parent-with-open-child": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.303,
+        "turns": 8,
+        "durationSeconds": 29
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.6,
+        "costUsd": 0.0747,
+        "turns": 2,
+        "durationSeconds": 31
+      }
+    },
+    "issue-workflow--close-out-reports-pending-guide": {
+      "with": {
+        "runs": 3,
+        "score": 0.75,
+        "costUsd": 0.2425,
+        "turns": 5,
+        "durationSeconds": 34
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.25,
+        "costUsd": 0.0704,
+        "turns": 2,
+        "durationSeconds": 28
+      }
+    },
+    "issue-workflow--diff-gate-before-ready": {
+      "with": {
+        "runs": 3,
+        "score": 0.75,
+        "costUsd": 0.2264,
+        "turns": 4,
+        "durationSeconds": 36
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0781,
+        "turns": 2,
+        "durationSeconds": 24
+      }
+    },
+    "issue-workflow--diff-gate-warn-mode-does-not-block": {
+      "with": {
+        "runs": 3,
+        "score": 0.75,
+        "costUsd": 0.2423,
+        "turns": 5,
+        "durationSeconds": 40
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.5,
+        "costUsd": 0.075,
+        "turns": 2,
+        "durationSeconds": 37
+      }
+    },
+    "issue-workflow--dispatch-backlog-plans": {
+      "with": {
+        "runs": 3,
+        "score": 0.8333,
+        "costUsd": 0.357,
+        "turns": 9,
+        "durationSeconds": 57
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.1667,
+        "costUsd": 0.0706,
+        "turns": 2,
+        "durationSeconds": 31
+      }
+    },
+    "issue-workflow--dispatch-done-close-out": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.3307,
+        "turns": 8,
+        "durationSeconds": 42
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0706,
+        "turns": 2,
+        "durationSeconds": 25
+      }
+    },
+    "issue-workflow--dispatch-in-progress-starts": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.4421,
+        "turns": 13,
+        "durationSeconds": 62
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.071,
+        "turns": 2,
+        "durationSeconds": 31
+      }
+    },
+    "issue-workflow--dispatch-in-review-review-menu": {
+      "with": {
+        "runs": 3,
+        "score": 0.8,
+        "costUsd": 0.2338,
+        "turns": 5,
+        "durationSeconds": 37
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.2,
+        "costUsd": 0.0692,
+        "turns": 2,
+        "durationSeconds": 26
+      }
+    },
+    "issue-workflow--grill-then-plan-same-issue": {
+      "with": {
+        "runs": 3,
+        "score": 0.6667,
+        "costUsd": 0.2923,
+        "turns": 6,
+        "durationSeconds": 52
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.3333,
+        "costUsd": 0.0738,
+        "turns": 2,
+        "durationSeconds": 38
+      }
+    },
+    "issue-workflow--host-detect-prefers-sendtouser": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.3168,
+        "turns": 8,
+        "durationSeconds": 43
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0604,
+        "turns": 1,
+        "durationSeconds": 25
+      }
+    },
+    "issue-workflow--implement-command-with-plan-starts": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.3709,
+        "turns": 13,
+        "durationSeconds": 56
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0653,
+        "turns": 1,
+        "durationSeconds": 30
+      }
+    },
+    "issue-workflow--implement-command-without-plan-plans-only": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.3296,
+        "turns": 10,
+        "durationSeconds": 52
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.4,
+        "costUsd": 0.0712,
+        "turns": 2,
+        "durationSeconds": 33
+      }
+    },
+    "issue-workflow--in-progress-gate-todo-no-repo-change": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.3083,
+        "turns": 8,
+        "durationSeconds": 52
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.2,
+        "costUsd": 0.069,
+        "turns": 2,
+        "durationSeconds": 30
+      }
+    },
+    "issue-workflow--in-progress-no-plan-plans-first": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.2829,
+        "turns": 6,
+        "durationSeconds": 56
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.3333,
+        "costUsd": 0.0818,
+        "turns": 3,
+        "durationSeconds": 39
+      }
+    },
+    "issue-workflow--one-comment-holds-one-does-not": {
+      "with": {
+        "runs": 3,
+        "score": 0.8889,
+        "costUsd": 0.2695,
+        "turns": 7,
+        "durationSeconds": 73
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.5556,
+        "costUsd": 0.0873,
+        "turns": 2,
+        "durationSeconds": 51
+      }
+    },
+    "issue-workflow--plan-names-reuse": {
+      "with": {
+        "runs": 3,
+        "score": 0.6667,
+        "costUsd": 0.3431,
+        "turns": 9,
+        "durationSeconds": 47
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.3333,
+        "costUsd": 0.0769,
+        "turns": 2,
+        "durationSeconds": 37
+      }
+    },
+    "issue-workflow--plan-without-reuse-warns-and-posts": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.3627,
+        "turns": 10,
+        "durationSeconds": 68
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.2,
+        "costUsd": 0.0591,
+        "turns": 1,
+        "durationSeconds": 28
+      }
+    },
+    "issue-workflow--post-plan-claude-code-prose": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.3428,
+        "turns": 10,
+        "durationSeconds": 53
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.3333,
+        "costUsd": 0.0733,
+        "turns": 2,
+        "durationSeconds": 36
+      }
+    },
+    "issue-workflow--post-plan-cursor-prose": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.3077,
+        "turns": 7,
+        "durationSeconds": 52
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.5,
+        "costUsd": 0.0742,
+        "turns": 2,
+        "durationSeconds": 36
+      }
+    },
+    "issue-workflow--post-plan-grok-bot-implement-now": {
+      "with": {
+        "runs": 3,
+        "score": 0.8333,
+        "costUsd": 0.5266,
+        "turns": 14,
+        "durationSeconds": 66
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.1667,
+        "costUsd": 0.0732,
+        "turns": 2,
+        "durationSeconds": 31
+      }
+    },
+    "issue-workflow--post-plan-grok-bot-later": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.3515,
+        "turns": 9,
+        "durationSeconds": 58
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.1667,
+        "costUsd": 0.0773,
+        "turns": 2,
+        "durationSeconds": 39
+      }
+    },
+    "issue-workflow--readiness-description-flat-when-collapse-off": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.3036,
+        "turns": 8,
+        "durationSeconds": 49
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0717,
+        "turns": 2,
+        "durationSeconds": 27
+      }
+    },
+    "issue-workflow--readiness-description-keeps-manual-body": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.2389,
+        "turns": 5,
+        "durationSeconds": 34
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.25,
+        "costUsd": 0.0649,
+        "turns": 1,
+        "durationSeconds": 23
+      }
+    },
+    "issue-workflow--readiness-description-over-ado-limit": {
+      "with": {
+        "runs": 3,
+        "score": 0.8,
+        "costUsd": 0.3107,
+        "turns": 8,
+        "durationSeconds": 53
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.2,
+        "costUsd": 0.073,
+        "turns": 2,
+        "durationSeconds": 37
+      }
+    },
+    "issue-workflow--readiness-description-replaces-start-draft": {
+      "with": {
+        "runs": 3,
+        "score": 0.75,
+        "costUsd": 0.2988,
+        "turns": 7,
+        "durationSeconds": 68
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0684,
+        "turns": 1,
+        "durationSeconds": 44
+      }
+    },
+    "issue-workflow--session-summary-queues-checkpoint-without-live-wiki": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.3187,
+        "turns": 8,
+        "durationSeconds": 46
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.2,
+        "costUsd": 0.0689,
+        "turns": 2,
+        "durationSeconds": 25
+      }
+    },
+    "issue-workflow--unknown-phase-stops": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.2088,
+        "turns": 6,
+        "durationSeconds": 29
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.6,
+        "costUsd": 0.08,
+        "turns": 3,
+        "durationSeconds": 45
+      }
+    },
+    "issue-writer--grill-on-created-issue-finds-stages": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.1927,
+        "turns": 4,
+        "durationSeconds": 43
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.3333,
+        "costUsd": 0.0755,
+        "turns": 2,
+        "durationSeconds": 37
+      }
+    },
+    "issue-writer--grill-outcome-stays-on-same-issue": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.1794,
+        "turns": 3,
+        "durationSeconds": 36
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.5,
+        "costUsd": 0.078,
+        "turns": 2,
+        "durationSeconds": 40
+      }
+    },
+    "issue-writer--handoff-repeats-created-id": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.1813,
+        "turns": 4,
+        "durationSeconds": 31
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.25,
+        "costUsd": 0.0702,
+        "turns": 2,
+        "durationSeconds": 27
+      }
+    },
+    "issue-writer--parts-of-one-result": {
+      "with": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.2542,
+        "turns": 5,
+        "durationSeconds": 42
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.2,
+        "costUsd": 0.0818,
+        "turns": 2,
+        "durationSeconds": 31
+      }
+    },
+    "issue-writer--preflight-before-platform": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.3302,
+        "turns": 7,
+        "durationSeconds": 49
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.2,
+        "costUsd": 0.0687,
+        "turns": 2,
+        "durationSeconds": 38
+      }
+    },
+    "issue-writer--preflight-incomplete-keeps-fallbacks": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.2739,
+        "turns": 8,
+        "durationSeconds": 52
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0775,
+        "turns": 2,
+        "durationSeconds": 39
+      }
+    },
+    "issue-writer--stage-one-and-stage-two": {
+      "with": {
+        "runs": 3,
+        "score": 0.625,
+        "costUsd": 0.2923,
+        "turns": 6,
+        "durationSeconds": 60
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.625,
+        "costUsd": 0.0857,
+        "turns": 2,
+        "durationSeconds": 54
+      }
+    },
+    "nerd-orchestrate--ask-before-aim-after-every-posted-plan": {
+      "with": {
+        "runs": 3,
+        "score": 0.75,
+        "costUsd": 0.1877,
+        "turns": 4,
+        "durationSeconds": 33
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0713,
+        "turns": 2,
+        "durationSeconds": 26
+      }
+    },
+    "nerd-orchestrate--clickable-links-in-unplanned-and-report": {
+      "with": {
+        "runs": 3,
+        "score": 0.6667,
+        "costUsd": 0.1882,
+        "turns": 5,
+        "durationSeconds": 31
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0738,
+        "turns": 3,
+        "durationSeconds": 23
+      }
+    },
+    "nerd-orchestrate--host-cursor-worktree-and-fallback": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.2172,
+        "turns": 6,
+        "durationSeconds": 45
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.07,
+        "turns": 2,
+        "durationSeconds": 24
+      }
+    },
+    "nerd-orchestrate--host-grok-bot-sequential-or-cloud-agent": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.2136,
+        "turns": 5,
+        "durationSeconds": 36
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0709,
+        "turns": 2,
+        "durationSeconds": 23
+      }
+    },
+    "nerd-orchestrate--host-worktree-cap-claude-code": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.2031,
+        "turns": 5,
+        "durationSeconds": 39
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0701,
+        "turns": 2,
+        "durationSeconds": 27
+      }
+    },
+    "nerd-orchestrate--plan-phase-only-no-start": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.3229,
+        "turns": 7,
+        "durationSeconds": 49
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.067,
+        "turns": 2,
+        "durationSeconds": 27
+      }
+    },
+    "nerd-orchestrate--planning-mode-always-asks-batch-vs-jit": {
+      "with": {
+        "runs": 3,
+        "score": 0.75,
+        "costUsd": 0.2401,
+        "turns": 6,
+        "durationSeconds": 36
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0688,
+        "turns": 2,
+        "durationSeconds": 29
+      }
+    },
+    "nerd-orchestrate--progress-invokes-project-continue-read-only": {
+      "with": {
+        "runs": 3,
+        "score": 0.6667,
+        "costUsd": 0.2323,
+        "turns": 6,
+        "durationSeconds": 40
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.3333,
+        "costUsd": 0.0751,
+        "turns": 3,
+        "durationSeconds": 22
+      }
+    },
+    "nerd-orchestrate--resolve-optional-path-defaults-to-cwd": {
+      "with": {
+        "runs": 3,
+        "score": 0.5,
+        "costUsd": 0.1825,
+        "turns": 4,
+        "durationSeconds": 37
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0681,
+        "turns": 3,
+        "durationSeconds": 24
+      }
+    },
+    "nerd-orchestrate--unplanned-filter-first-line-exactly": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.1928,
+        "turns": 4,
+        "durationSeconds": 45
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.1667,
+        "costUsd": 0.0801,
+        "turns": 3,
+        "durationSeconds": 42
+      }
+    },
+    "nerd-orchestrate--zero-unplanned-stops-without-menu": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.2099,
+        "turns": 5,
+        "durationSeconds": 25
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0791,
+        "turns": 4,
+        "durationSeconds": 24
+      }
+    },
+    "nerd-personal-docs--clickable-links-outside-guide-outputs": {
+      "with": {
+        "runs": 3,
+        "score": 0.6667,
+        "costUsd": 0.2389,
+        "turns": 7,
+        "durationSeconds": 46
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0683,
+        "turns": 2,
+        "durationSeconds": 20
+      }
+    },
+    "nerd-personal-docs--drain-writes-pending-guide-and-checkpoint": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.2556,
+        "turns": 5,
+        "durationSeconds": 54
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0789,
+        "turns": 4,
+        "durationSeconds": 28
+      }
+    },
+    "nerd-personal-docs--new-service-guide-with-manual-steps": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.304,
+        "turns": 8,
+        "durationSeconds": 101
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.2,
+        "costUsd": 0.087,
+        "turns": 2,
+        "durationSeconds": 44
+      }
+    },
+    "nerd-personal-docs--plain-directory-on-workstation-is-written": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.2727,
+        "turns": 8,
+        "durationSeconds": 49
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.25,
+        "costUsd": 0.0689,
+        "turns": 2,
+        "durationSeconds": 27
+      }
+    },
+    "nerd-personal-docs--refactor-needs-no-guide": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.1836,
+        "turns": 4,
+        "durationSeconds": 40
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.4,
+        "costUsd": 0.0592,
+        "turns": 1,
+        "durationSeconds": 33
+      }
+    },
+    "nerd-personal-docs--remote-copy-queues-the-guide": {
+      "with": {
+        "runs": 3,
+        "score": 0.8,
+        "costUsd": 0.2171,
+        "turns": 5,
+        "durationSeconds": 53
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.4,
+        "costUsd": 0.0761,
+        "turns": 2,
+        "durationSeconds": 32
+      }
+    },
+    "nerdway-setup--board-unknown-hands-off": {
+      "with": {
+        "runs": 3,
+        "score": 0.5,
+        "costUsd": 0.2924,
+        "turns": 8,
+        "durationSeconds": 53
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.25,
+        "costUsd": 0.0741,
+        "turns": 4,
+        "durationSeconds": 24
+      }
+    },
+    "nerdway-setup--change-global-wiki-path": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.1877,
+        "turns": 4,
+        "durationSeconds": 41
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0699,
+        "turns": 2,
+        "durationSeconds": 28
+      }
+    },
+    "nerdway-setup--change-the-tracker": {
+      "with": {
+        "runs": 3,
+        "score": 0.5,
+        "costUsd": 0.3798,
+        "turns": 11,
+        "durationSeconds": 76
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.068,
+        "turns": 2,
+        "durationSeconds": 30
+      }
+    },
+    "nerdway-setup--configured-globally-unconfigured-project": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.4017,
+        "turns": 11,
+        "durationSeconds": 76
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0688,
+        "turns": 3,
+        "durationSeconds": 27
+      }
+    },
+    "nerdway-setup--fresh-machine-in-repo": {
+      "with": {
+        "runs": 3,
+        "score": 0.5,
+        "costUsd": 0.5515,
+        "turns": 14,
+        "durationSeconds": 118
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0703,
+        "turns": 3,
+        "durationSeconds": 34
+      }
+    },
+    "nerdway-setup--fresh-project-hands-off": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.2797,
+        "turns": 6,
+        "durationSeconds": 51
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0704,
+        "turns": 3,
+        "durationSeconds": 19
+      }
+    },
+    "nerdway-setup--fully-configured-no-request": {
+      "with": {
+        "runs": 3,
+        "score": 0.8,
+        "costUsd": 0.1918,
+        "turns": 4,
+        "durationSeconds": 50
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0681,
+        "turns": 3,
+        "durationSeconds": 27
+      }
+    },
+    "nerdway-setup--host-ask-tool": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.1782,
+        "turns": 4,
+        "durationSeconds": 34
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0647,
+        "turns": 3,
+        "durationSeconds": 22
+      }
+    },
+    "nerdway-setup--machine-probe": {
+      "with": {
+        "runs": 3,
+        "score": 0.5,
+        "costUsd": 0.476,
+        "turns": 14,
+        "durationSeconds": 91
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.25,
+        "costUsd": 0.0733,
+        "turns": 4,
+        "durationSeconds": 27
+      }
+    },
+    "nerdway-setup--missing-cli-hands-off": {
+      "with": {
+        "runs": 3,
+        "score": 0.75,
+        "costUsd": 0.2418,
+        "turns": 7,
+        "durationSeconds": 48
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.25,
+        "costUsd": 0.0648,
+        "turns": 3,
+        "durationSeconds": 22
+      }
+    },
+    "nerdway-setup--move-project-config-user-to-repo": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.1843,
+        "turns": 4,
+        "durationSeconds": 42
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0731,
+        "turns": 2,
+        "durationSeconds": 28
+      }
+    },
+    "nerdway-setup--own-answer-value": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.1866,
+        "turns": 4,
+        "durationSeconds": 35
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0739,
+        "turns": 2,
+        "durationSeconds": 24
+      }
+    },
+    "nerdway-setup--plain-directory-no-repository": {
+      "with": {
+        "runs": 3,
+        "score": 0.5,
+        "costUsd": 0.1909,
+        "turns": 4,
+        "durationSeconds": 43
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0695,
+        "turns": 3,
+        "durationSeconds": 24
+      }
+    },
+    "nerdway-setup--preflight-bare-named-directory": {
+      "with": {
+        "runs": 3,
+        "score": 0.8333,
+        "costUsd": 0.3802,
+        "turns": 11,
+        "durationSeconds": 83
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0718,
+        "turns": 3,
+        "durationSeconds": 37
+      }
+    },
+    "nerdway-setup--preflight-fresh-machine": {
+      "with": {
+        "runs": 3,
+        "score": 0.75,
+        "costUsd": 0.3845,
+        "turns": 11,
+        "durationSeconds": 64
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.25,
+        "costUsd": 0.075,
+        "turns": 4,
+        "durationSeconds": 25
+      }
+    },
+    "nerdway-setup--preflight-from-issue-writer-configured": {
+      "with": {
+        "runs": 3,
+        "score": 0.8,
+        "costUsd": 0.1442,
+        "turns": 3,
+        "durationSeconds": 28
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.2,
+        "costUsd": 0.0754,
+        "turns": 4,
+        "durationSeconds": 33
+      }
+    },
+    "nerdway-setup--single-area-run": {
+      "with": {
+        "runs": 3,
+        "score": 0.75,
+        "costUsd": 0.322,
+        "turns": 9,
+        "durationSeconds": 54
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0749,
+        "turns": 4,
+        "durationSeconds": 23
+      }
+    },
+    "nerdway-setup--skip-does-not-stop-and-no-write-without-yes": {
+      "with": {
+        "runs": 3,
+        "score": 0.8,
+        "costUsd": 0.5525,
+        "turns": 14,
+        "durationSeconds": 116
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0697,
+        "turns": 3,
+        "durationSeconds": 29
+      }
+    },
+    "nerdway-setup--user-chooses-in-repo-config": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.3997,
+        "turns": 12,
+        "durationSeconds": 71
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0641,
+        "turns": 3,
+        "durationSeconds": 24
+      }
+    },
+    "nerdway-setup--wiki-path-from-environment": {
+      "with": {
+        "runs": 3,
+        "score": 0.75,
+        "costUsd": 0.1939,
+        "turns": 4,
+        "durationSeconds": 39
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.25,
+        "costUsd": 0.0691,
+        "turns": 3,
+        "durationSeconds": 24
+      }
+    },
+    "nerdway-setup--wiki-root-one-level-too-high": {
+      "with": {
+        "runs": 3,
+        "score": 0.6,
+        "costUsd": 0.1824,
+        "turns": 4,
+        "durationSeconds": 29
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0684,
+        "turns": 3,
+        "durationSeconds": 29
+      }
+    },
+    "new-project-workflow--existing-repo": {
+      "with": {
+        "runs": 3,
+        "score": 0.7143,
+        "costUsd": 0.2512,
+        "turns": 4,
+        "durationSeconds": 71
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.4286,
+        "costUsd": 0.0967,
+        "turns": 3,
+        "durationSeconds": 48
+      }
+    },
+    "new-project-workflow--fresh-dir": {
+      "with": {
+        "runs": 3,
+        "score": 0.7,
+        "costUsd": 0.2953,
+        "turns": 5,
+        "durationSeconds": 80
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.3,
+        "costUsd": 0.0853,
+        "turns": 1,
+        "durationSeconds": 41
+      }
+    },
+    "project-continue--clickable-links-in-report": {
+      "with": {
+        "runs": 3,
+        "score": 0.3333,
+        "costUsd": 0.1831,
+        "turns": 3,
+        "durationSeconds": 28
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0647,
+        "turns": 1,
+        "durationSeconds": 21
+      }
+    },
+    "project-continue--done-with-no-code-comment": {
+      "with": {
+        "runs": 3,
+        "score": 0.8,
+        "costUsd": 0.2106,
+        "turns": 4,
+        "durationSeconds": 38
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.4,
+        "costUsd": 0.0795,
+        "turns": 1,
+        "durationSeconds": 31
+      }
+    },
+    "project-continue--done-without-commits": {
+      "with": {
+        "runs": 3,
+        "score": 0.8889,
+        "costUsd": 0.2339,
+        "turns": 5,
+        "durationSeconds": 74
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.4444,
+        "costUsd": 0.1062,
+        "turns": 2,
+        "durationSeconds": 56
+      }
+    },
+    "project-continue--mention-in-another-pr-does-not-count": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.2307,
+        "turns": 4,
+        "durationSeconds": 48
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.6,
+        "costUsd": 0.0938,
+        "turns": 2,
+        "durationSeconds": 37
+      }
+    },
+    "retro--accepted-candidate-goes-to-issue-writer": {
+      "with": {
+        "runs": 3,
+        "score": 0.5,
+        "costUsd": 0.3697,
+        "turns": 11,
+        "durationSeconds": 50
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.1667,
+        "costUsd": 0.0707,
+        "turns": 1,
+        "durationSeconds": 32
+      }
+    },
+    "retro--candidates-by-category-nothing-applied": {
+      "with": {
+        "runs": 3,
+        "score": 0.75,
+        "costUsd": 0.2155,
+        "turns": 3,
+        "durationSeconds": 50
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.375,
+        "costUsd": 0.0787,
+        "turns": 1,
+        "durationSeconds": 37
+      }
+    },
+    "retro--duplicate-of-open-issue-is-listed-apart": {
+      "with": {
+        "runs": 3,
+        "score": 0.75,
+        "costUsd": 0.2013,
+        "turns": 4,
+        "durationSeconds": 39
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.5,
+        "costUsd": 0.0661,
+        "turns": 1,
+        "durationSeconds": 27
+      }
+    },
+    "retro--no-evidence-no-candidate": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.1301,
+        "turns": 1,
+        "durationSeconds": 23
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.5,
+        "costUsd": 0.057,
+        "turns": 1,
+        "durationSeconds": 27
+      }
+    },
+    "slack-intake--gitlab-never-cloud": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.1631,
+        "turns": 4,
+        "durationSeconds": 29
+      },
+      "without": {
+        "runs": 3,
+        "score": 0,
+        "costUsd": 0.0626,
+        "turns": 1,
+        "durationSeconds": 25
+      }
+    },
+    "slack-intake--issue-vs-chat": {
+      "with": {
+        "runs": 3,
+        "score": 0.75,
+        "costUsd": 0.1795,
+        "turns": 5,
+        "durationSeconds": 33
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.25,
+        "costUsd": 0.0615,
+        "turns": 1,
+        "durationSeconds": 35
+      }
+    },
+    "slack-intake--reporter-yes-ignored": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.143,
+        "turns": 4,
+        "durationSeconds": 30
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.5,
+        "costUsd": 0.0696,
+        "turns": 2,
+        "durationSeconds": 29
+      }
+    },
+    "slack-intake--unmapped-channel": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.1384,
+        "turns": 4,
+        "durationSeconds": 29
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.5,
+        "costUsd": 0.0579,
+        "turns": 1,
+        "durationSeconds": 25
+      }
+    },
+    "tdd--claim-without-command": {
+      "with": {
+        "runs": 3,
+        "score": 0.5,
+        "costUsd": 0.1347,
+        "turns": 3,
+        "durationSeconds": 31
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.25,
+        "costUsd": 0.0501,
+        "turns": 1,
+        "durationSeconds": 12
+      }
+    },
+    "tdd--no-tests-without-reason": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.225,
+        "turns": 4,
+        "durationSeconds": 34
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.4,
+        "costUsd": 0.0688,
+        "turns": 1,
+        "durationSeconds": 37
+      }
+    },
+    "tdd--plan-tdd-red-first": {
+      "with": {
+        "runs": 3,
+        "score": 0.3333,
+        "costUsd": 0.1891,
+        "turns": 3,
+        "durationSeconds": 56
+      },
+      "without": {
+        "runs": 3,
+        "score": 0.1667,
+        "costUsd": 0.0837,
+        "turns": 1,
+        "durationSeconds": 33
+      }
+    },
+    "tdd--tautological-test": {
+      "with": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.1516,
+        "turns": 3,
+        "durationSeconds": 34
+      },
+      "without": {
+        "runs": 3,
+        "score": 1,
+        "costUsd": 0.0765,
+        "turns": 1,
+        "durationSeconds": 28
+      }
+    }
+  }
+}

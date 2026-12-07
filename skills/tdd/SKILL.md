@@ -6,8 +6,8 @@ description: >-
   when implementing an issue whose plan sets the test approach to TDD (invoked
   from issue-workflow and auto-issue-mode), or when the user asks to fix a bug
   or build a behaviour test-first ("napisz najpierw test", "TDD", "test
-  first"). Not for a plan whose test approach is "no tests", and not for
-  documentation-only changes.
+  first"). For a plan whose test approach is "no tests", load it to check the
+  reason before any code. Not for documentation-only changes.
 ---
 
 # TDD
@@ -46,12 +46,14 @@ pass.
    change to the code that would turn it red. A test with no nameable break is
    not worth writing.
 2. **Verify red.** Run it and read the failure. It must fail, and for the
-   reason you named — a missing behaviour, not a typo, an import error or a
-   broken fixture. A test that passes on first run either tests nothing new or
-   tests the wrong thing; fix the test, never move on. A test that is red for
-   a reason you cannot explain is not a red step: invoke `nerdway:debug`
-   with the issue line, let it find the cause (its regression test comes back
-   through this loop), then return here.
+   reason you named — a missing behaviour, not a typo, a broken fixture or an
+   import error elsewhere. On the first cycle, "module not found" or "not a
+   function" for the seam this cycle creates is that missing behaviour: write
+   no stub before the test to get a nicer failure. A test that passes on first
+   run either tests nothing new or tests the wrong thing; fix the test, never
+   move on. A test that is red for a reason you cannot explain is not a red
+   step: invoke `nerdway:debug` with the issue line, let it find the cause
+   (its regression test comes back through this loop), then return here.
 3. **Green.** Write the minimum production code that makes this test pass. No
    code for the next test, no options nobody asked for. Run it and see it
    pass.
@@ -93,10 +95,9 @@ pass" is said only after running the test command in this session and reading
 its result, quoted with the counts. A subagent's report is a claim too, not
 evidence — re-run its check, or read the diff, before repeating what it said.
 
-Before leaving implementation, `issue-workflow` step 6a requires the
-**Criteria verification** table: every acceptance criterion with its check,
-`pass` or `fail`, and the evidence. The check beats of this loop are where that
-evidence comes from.
+The check beats of this loop supply the evidence column of the **Criteria
+verification** table that `issue-workflow` step 6a requires before leaving
+implementation.
 
 ## Leaving TDD
 

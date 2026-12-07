@@ -211,6 +211,18 @@ Check that tracked files other than the dual-track guide and the scrub checker d
 node scripts/scrub-check.ts
 ```
 
+Check text before it is posted. Issues, pull request descriptions and comments are public and stay in the edit history after a fix, so review that text for leaks before posting it, and run the text check on it. Write the title and the body to a file (or pipe them) and run:
+
+```bash
+node scripts/scrub-check.ts --text body.md
+```
+
+`--text -` reads stdin. The command exits 0 when nothing was found, 1 with the offending lines (`<source>:<line>: [<rule>] <reason>: <line>`) and 2 on a usage error or an unreadable file. A hit is rewritten, never excepted: post the text only after the check passes. The rules are generic: private and shared-address-space IPv4 addresses and internal host suffixes, absolute paths in a home directory, issue-tracker keys and URLs, email addresses, tokens and secret references, wording that ties an action to one person's go-ahead, mentions of one's own machines and assistants as actors, AI attribution, and non-English letters. Placeholders such as `/home/user`, `/Users/<name>`, `noreply@github.com` and `example.com` addresses pass. The rules read prose, so a clean result does not replace reading the text once more for anything personal or internal that no pattern can see.
+
+CI runs the same check on the title and body of every pull request, and again when the description is edited. It cannot see issues or comments, so those rely on running the check first.
+
+Terms that are specific to you, such as the name of a machine, a person, a private project or a client, are not in the public pattern list. Put them in `.scrub-local.txt` at the repository root, which git ignores, or in the file named by the `NERDWAY_SCRUB_LOCAL` environment variable. One term per line, matched case-insensitively anywhere in a line; a line that starts with `re:` is a regular expression; a line that starts with `#` is a comment. A missing `.scrub-local.txt` is not an error. Both modes read the list, so `node scripts/scrub-check.ts` also scans tracked files for your terms.
+
 Check that the vendored `yaml` library matches the recorded checksums, so the copy is not edited by hand. Refresh it with `node scripts/vendor-yaml.ts <version>`:
 
 ```bash

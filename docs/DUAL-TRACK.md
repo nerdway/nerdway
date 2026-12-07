@@ -173,6 +173,21 @@ and must still exit 0:
 node scripts/scrub-check.ts
 ```
 
+The same checker reads text that is about to be posted. Review issue and PR
+text for leaks before posting, and run the text mode on every issue body,
+pull request description and comment first. Put the text in a file, or pipe
+it, and fix every reported line before the text goes out:
+
+```bash
+node scripts/scrub-check.ts --text body.md
+```
+
+Terms that must stay out of the public repository and cannot be named in its
+pattern list go in `.scrub-local.txt` at the repository root (git ignores
+it) or in the file named by `NERDWAY_SCRUB_LOCAL`. Both modes read it, so an
+export clone can load the private-track terms there. The format and the
+rules are in [CONTRIBUTING](CONTRIBUTING.md).
+
 ## Push
 
 Push only to `nerdway/nerdway`. Force-with-lease is allowed on that public

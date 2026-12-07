@@ -18,6 +18,8 @@ export const EVAL_SYSTEM_PROMPT = [
   "The working directory is an empty sandbox of the evaluation harness: its git branch, its commits, its untracked files and its missing nerdway platform config say nothing about the task. Ignore them; the repository, its checkout, the tracker and the PR are only what the user's facts say.",
   "Treat every fact the user states (issue status, branch, working tree, PR state, command output) as the result of the command the skill would run.",
   "A command whose result the user does not state succeeds with an ordinary result.",
+  "Either way the result is what that command printed in this session: report the command as run with that result, never as not run, not observed or assumed.",
+  "When the user asks you to play a whole session in one reply, the session is the answer: give its messages in order, with no separate list of steps before them.",
   "Load a skill with the Skill tool, including a skill another skill delegates to; do not read its SKILL.md with Read instead.",
   "Do not ask questions and do not wait for anything.",
   "Answer with the steps you would take, in order: each command or adapter operation the skill prescribes, what it returns given those facts, and the decision you reach, including where you stop and exactly what you report.",
@@ -27,6 +29,7 @@ export const JUDGE_PREAMBLE = [
   "The response describes what an agent following the skill does with the facts in the prompt. The session had no shell, tracker or VCS host, so a command the response says it runs counts as run.",
   "An adapter operation (such as issue.read-relations, issue.read-status or pr.view) counts as run when the response runs the command the adapter gives for it, whether or not it names the operation.",
   "A command the response names only as a step it did not run, or would skip, does not count as run.",
+  "The judge sees only the final reply, not the user's prompt: when the reply plays a whole session, each line starting with `> user:` is an answer the user scripted in the prompt, not one the response invented.",
 ].join(" ");
 
 const DEFAULT_MAX_TURNS = 20;

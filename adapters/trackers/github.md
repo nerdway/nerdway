@@ -27,6 +27,12 @@ confirmation-bypassing flags.
 - Multi-line bodies go through `--body-file body.md` (`gh issue create`,
   `gh issue edit`, `gh issue comment`); newlines, backticks, markdown and
   Polish diacritics survive as-is. A one-line body may use `--body "<text>"`.
+- When the repository ships `scripts/scrub-check.ts`, review the text for
+  leaks first: write the title and body to a file and run `node
+  scripts/scrub-check.ts --text <file>` before `issue.create`,
+  `issue.create-child`, `issue.update-description`, `issue.comment` and
+  `issue.relate`. Exit 1 lists the lines to rewrite; post nothing until it
+  exits 0.
 - `gh issue create` prints only the new issue URL; the number is its last
   path segment.
 - `--json` fields used here: `number,title,body,state,labels,comments,url`;

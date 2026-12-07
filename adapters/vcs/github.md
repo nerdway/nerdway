@@ -22,6 +22,10 @@ Used only when no platform config exists: read `git remote get-url origin`.
 
 ## Operations
 
+Where `scripts/scrub-check.ts` exists, run `node scripts/scrub-check.ts --text
+<file>` on the text of `pr.create-draft`, `pr.edit-body`, `pr.comment` and
+`pr.review-reply` first; post only after exit 0.
+
 | Operation | Command | Notes |
 |-----------|---------|-------|
 | `auth.check` | `gh auth status` | not authenticated → stop with "Run `gh auth login` and re-run." |

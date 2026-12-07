@@ -19,6 +19,7 @@ export const PROBE_IDS = [
   "platform-read",
   "status-map",
   "tracker-board",
+  "agent-tracker",
 ] as const;
 export type ProbeId = (typeof PROBE_IDS)[number];
 

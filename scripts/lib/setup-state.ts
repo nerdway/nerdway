@@ -117,7 +117,7 @@ function clis(context: SetupContext): ProbeResult {
   const read = context.platform();
   const wanted = new Set(["git", "node"]);
   if (read.status === "found") {
-    for (const key of ["tracker", "vcs"]) {
+    for (const key of ["tracker", "agent_tracker", "vcs"]) {
       const cli = PLATFORM_CLIS[String(read.value[key])];
       if (cli !== undefined) wanted.add(cli);
     }
@@ -160,6 +160,17 @@ function board(context: SetupContext): ProbeResult {
   return { status: "unknown", findings: ["needs the tracker; board-setup reads it"] };
 }
 
+function trackerMode(context: SetupContext): ProbeResult {
+  if (!context.inRepo) return { status: "missing", findings: ["no project to configure here"] };
+  const read = context.platform();
+  if (read.status !== "found") return { status: "missing", findings: ["needs the platform first"] };
+  const { tracker, agent_tracker: agent } = read.value;
+  if (tracker === "none") return { status: "ok", findings: ["no tracker; dual tracker mode does not apply"] };
+  if (agent === "none") return { status: "ok", findings: ["single-tracker mode (chosen)"] };
+  if (typeof agent === "string") return { status: "ok", findings: [`dual tracker mode: human tracker ${String(tracker)}, agent tracker ${agent}`] };
+  return { status: "warn", findings: ["single-tracker mode; dual tracker mode has not been offered yet"] };
+}
+
 export const PROBES: Record<ProbeId, Probe> = {
   "wiki-dir": wikiRoot,
   "defaults-file": globalConfig,
@@ -170,6 +181,7 @@ export const PROBES: Record<ProbeId, Probe> = {
   "platform-read": platformConfig,
   "status-map": statusesBound,
   "tracker-board": board,
+  "agent-tracker": trackerMode,
 };
 
 function memo<T>(read: () => T): () => T {

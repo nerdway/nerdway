@@ -117,7 +117,7 @@
   "schemas": [
     {
       "id": "PlatformConfig",
-      "description": "The project's platform: which tracker holds its issues, which VCS host holds its code, and the identifiers each needs. Kept in the user-owned nerdway store (`<config dir>/config.yml` defaults merged with `<config dir>/<project-slug>/config.yml`; config dir is `NERDWAY_CONFIG_DIR`, else `$XDG_CONFIG_HOME/nerdway`, else `~/.config/nerdway` on Linux and macOS, else `%APPDATA%\\nerdway` on Windows) and mirrored as `platform:` on the entity page; the tracker and vcs values name the adapter files core skills read. Optional `pr.collapse_details` selects the readiness PR layout. Optional `wiki.path` is the vault directory (`resolveVault` in `scripts/lib/nerdway-config.ts`).",
+      "description": "The project's platform: which tracker holds its issues, which VCS host holds its code, and the identifiers each needs. Kept in the user-owned nerdway store (`<config dir>/config.yml` defaults merged with `<config dir>/<project-slug>/config.yml`; config dir is `NERDWAY_CONFIG_DIR`, else `$XDG_CONFIG_HOME/nerdway`, else `~/.config/nerdway` on Linux and macOS, else `%APPDATA%\\nerdway` on Windows) and mirrored as `platform:` on the entity page; the tracker and vcs values name the adapter files core skills read. Optional `pr.collapse_details` selects the readiness PR layout. Optional `agent_tracker` turns on dual tracker mode. Optional `wiki.path` is the vault directory (`resolveVault` in `scripts/lib/nerdway-config.ts`).",
       "schema": {
         "type": "object",
         "title": "Platform config",
@@ -126,6 +126,12 @@
             "type": "string",
             "title": "Tracker",
             "description": "Where the project's issues live; `none` when the project has no tracker. Names the file under `adapters/trackers/`.",
+            "enum": ["linear", "github", "gitlab", "ado", "jira", "none"]
+          },
+          "agent_tracker": {
+            "type": "string",
+            "title": "Agent tracker",
+            "description": "Optional. Turns on dual tracker mode: `tracker` becomes the human tracker (reports and the conversation around them) and this tracker gets the agent issue with the working record (plan, grill decisions, session summaries, checkpoints). Must differ from `tracker`; reuses the identifier block of the same platform. Absent or `none` is single-tracker mode. See `adapters/tracker-roles.md`.",
             "enum": ["linear", "github", "gitlab", "ado", "jira", "none"]
           },
           "vcs": {

@@ -166,6 +166,25 @@ export function prCollapseDetails(raw: Record<string, unknown>): boolean {
   return raw.pr.collapse_details === true;
 }
 
+function validateAgentTracker(raw: Record<string, unknown>, vocabulary: PlatformVocabulary): string[] {
+  const agent = raw.agent_tracker;
+  if (typeof agent !== "string" || !vocabulary.trackers.includes(agent)) {
+    return [`agent_tracker ${String(agent)} is not one of ${vocabulary.trackers.join(", ")}`];
+  }
+  if (agent === "none") return [];
+  const errors: string[] = [];
+  if (raw.tracker === "none") errors.push("agent_tracker is set, but tracker is none — dual tracker mode needs a human tracker");
+  if (agent === raw.tracker) errors.push(`agent_tracker ${agent} is the same as tracker — omit agent_tracker for single-tracker mode`);
+  if (isRecord(raw.statuses) && raw.statuses.strategy === "comment") {
+    errors.push("agent_tracker is set, but statuses.strategy is comment — phase marker comments would put workflow text on the human issue");
+  }
+  const blockOnly = { ...raw, statuses: undefined };
+  if (agent === "ado" && raw.tracker !== "ado") errors.push(...validateAdoBlock(blockOnly, undefined));
+  if (agent === "jira") errors.push(...validateJiraBlock(raw).map((error) => error.replace("when the tracker is jira", "when agent_tracker is jira")));
+  if (agent === "github" && raw.tracker !== "github") errors.push(...validateGithubBlock(blockOnly, undefined));
+  return errors;
+}
+
 export function validatePlatformConfig(raw: unknown, vocabulary: PlatformVocabulary, trackerAdapter: string | undefined): string[] {
   if (!isRecord(raw)) return ["platform config must be a YAML map"];
   const errors: string[] = [];
@@ -178,6 +197,7 @@ export function validatePlatformConfig(raw: unknown, vocabulary: PlatformVocabul
   if (raw.tracker === "ado") errors.push(...validateAdoBlock(raw, trackerAdapter));
   if (raw.tracker === "jira") errors.push(...validateJiraBlock(raw));
   if (raw.tracker === "github") errors.push(...validateGithubBlock(raw, trackerAdapter));
+  if (raw.agent_tracker !== undefined) errors.push(...validateAgentTracker(raw, vocabulary));
   if (raw.statuses === undefined) return errors;
   if (raw.tracker === "none") {
     errors.push("statuses is set, but tracker is none — there is no tracker to bind phases to");

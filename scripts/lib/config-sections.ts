@@ -185,6 +185,7 @@ const PLATFORM_SCHEMA: SectionSchema = {
   type: "object",
   properties: {
     tracker: { type: "string", description: "Tracker adapter id" },
+    agent_tracker: { type: "string", description: "Optional agent tracker adapter id for dual tracker mode" },
     vcs: { type: "string", description: "VCS host adapter id" },
     statuses: {
       type: "object",
@@ -246,7 +247,7 @@ const BUILTIN_SECTIONS: readonly SectionDefinition[] = [
   defineSection({
     id: "platform",
     scope: "core",
-    keys: ["tracker", "vcs", "statuses", "linear", "github", "gitlab", "ado", "jira"],
+    keys: ["tracker", "agent_tracker", "vcs", "statuses", "linear", "github", "gitlab", "ado", "jira"],
     schema: PLATFORM_SCHEMA,
     description: "Tracker, VCS host, adapter blocks and status bindings",
     validate: (value, context) =>

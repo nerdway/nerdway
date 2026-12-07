@@ -137,6 +137,32 @@ pr:
 
 A non-boolean value fails validation. The project file's `pr` key replaces the defaults' `pr` key whole, like every other top-level key. A defaults file that holds only this key is not a platform setup.
 
+### Single and dual tracker mode
+
+Many teams share their tracker with people who want a readable report and a clear answer, not the agent's working record. The plugin can keep the two apart.
+
+In **single-tracker mode**, the default, everything stays on one issue. Whatever the agent writes there opens with a short paragraph a person can follow, and the working record (the plan, decisions from the interview, session summaries) sits below it in a collapsed Details block, the same way readiness PR descriptions work.
+
+In **dual tracker mode**, `tracker` is the human tracker and a second tracker holds the working record:
+
+```yaml
+tracker: github
+agent_tracker: linear
+vcs: github
+github:
+  owner: acme
+  repo: widgets
+linear:
+  team: PROJ
+  project: 72aa8034-9c1f-4206-bd68-38af2eb9c87e
+```
+
+The human issue stays a normal conversation between the people who report a problem and the team that solves it. Anyone can write it as a plain report, like a support ticket. When work starts, the agent opens its own issue in the agent tracker, which names the human issue, and keeps the plan, decisions, session summaries and checkpoints there. The human issue never links to it. You steer on the human tracker as usual; the agent issue follows the same status.
+
+On the human issue the agent writes the way a support engineer did before AI tools: short replies, a question when something is unclear, a brief note when there is real news, and a closing comment that says what was fixed and how. Each comment makes sense on its own, to a person or to another agent without access to the agent tracker. Before posting, the agent runs its own text through a check that blocks plans, checklists, long structured dumps, tool or model names and workflow vocabulary. That check never looks at what people write: their issues and comments are never edited, rejected or answered about their form.
+
+The agent tracker must be a different tracker from `tracker` and uses the identifier block of its platform. Dual mode does not work with the `comment` status strategy on the human tracker, because the phase markers would be workflow text on the human issue. To switch, ask `nerdway-setup` to change the tracker mode, or run `determine-platform`. `agent_tracker: none` records that you chose single-tracker mode. Removing the key keeps that behaviour too, but `nerdway-setup` will offer the choice again.
+
 ### Where the project config lives
 
 Each project has one project config file, in one of two locations:

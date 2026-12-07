@@ -92,6 +92,11 @@ Call it `<ID>` below.
 
 ## Step 0 — Guide check (gate)
 
+In dual tracker mode (`${CLAUDE_PLUGIN_ROOT}/adapters/tracker-roles.md`),
+read the `## Personal guide` comment on the agent issue; merge and phase
+writes still target the human issue. This skill posts no comment on the
+human issue; the caller already posted the resolution.
+
 This skill never writes the guide. The caller writes it beforehand with
 `nerdway:nerd-personal-docs` on the session model (`issue-workflow`'s
 close-out, `auto-issue-mode`'s close-out stage) and records the outcome as a
@@ -264,6 +269,8 @@ on Jira Cloud by default, `closed` on GitHub Issues and GitLab Issues under
 `Closed` board column on Azure DevOps Boards by default). On GitHub
 `native` the write sets that Done option and closes the issue, so a merged
 `Fixes #<n>` and this step agree.
+
+In dual tracker mode, write the same phase on the agent issue afterwards.
 
 This is idempotent and deterministic: it closes the issue independently of
 magic-word timing and covers hosts with no tracker auto-close. An issue the

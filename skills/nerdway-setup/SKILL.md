@@ -132,6 +132,10 @@ hand-off the same way.
 When a step changes something that a later check depends on (a platform
 recorded, a CLI installed), rerun the state before the next question.
 
+Single or dual tracker mode is one of the project checks; its hand-off asks
+once and `determine-platform` records the answer. The modes are described in
+`<plugin root>/adapters/tracker-roles.md`.
+
 ## Reconfiguration
 
 A request names an area or a key ("change the tracker", "move this project's
@@ -144,7 +148,7 @@ and comment stays. End with a before/after.
 ## Key menu (fully configured, no request)
 
 One menu lists every project key as its own option with its current value:
-the tracker and VCS with their identifiers, the status binding, the wiki
+the tracker and VCS with their identifiers, the tracker mode, the status binding, the wiki
 path when the project config sets it, and the project-config location. The
 next option is "global configuration", and the own answer comes last.
 "Global configuration" opens a second menu with the global keys and their

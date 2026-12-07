@@ -209,3 +209,17 @@ test("preflight on a fresh machine: no global config and no wiki is incomplete, 
     assert.ok(summary.warnings.some((check) => check.probe === "defaults-file"));
   });
 });
+
+test("tracker-mode: warns until single or dual mode is chosen, ok once it is", () => {
+  withFixture({}, (f) => {
+    assert.equal(probe(f, "agent-tracker").status, "missing");
+    mkdirSync(join(f.configDir, "demo"));
+    const file = join(f.configDir, "demo", "config.yml");
+    writeFileSync(file, GITHUB);
+    assert.equal(probe(f, "agent-tracker").status, "warn");
+    writeFileSync(file, `${GITHUB}agent_tracker: none\n`);
+    assert.deepEqual(probe(f, "agent-tracker"), { status: "ok", findings: ["single-tracker mode (chosen)"] });
+    writeFileSync(file, `${GITHUB}agent_tracker: linear\nlinear:\n  team: PROJ\n  project: uuid\n`);
+    assert.deepEqual(probe(f, "agent-tracker"), { status: "ok", findings: ["dual tracker mode: human tracker github, agent tracker linear"] });
+  });
+});

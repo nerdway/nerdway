@@ -163,6 +163,13 @@ Read the spec from the description and its history from the `## Spec change`
 comments. Every write uses existing adapter operations only:
 `issue.update-description`, `issue.comment`, `issue.set-status`.
 
+**Tracker roles.** Read the roles once per session and route every write as
+`${CLAUDE_PLUGIN_ROOT}/adapters/tracker-roles.md` says. In dual tracker mode
+the plan, spec changes, grill state, session summaries and guide markers go
+to the agent issue, the phase is read on the human issue, and every nerdway
+comment on the human issue passes the guard first. Text written by people is
+never edited or judged.
+
 ## When this skill applies
 
 The user gave an **issue identifier** — `TEAM-123` on Linear; `#123` or

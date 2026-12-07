@@ -59,6 +59,7 @@ github:
 |-----|--------|------------------|
 | `tracker` | `linear`, `github`, `gitlab`, `ado`, `jira`, `none` | `linear: {team, project}` (project = UUID); `jira: {site, project, issueType?}` (site = Cloud hostname, project = key, optional localized work-item type); GitHub/GitLab/ADO trackers reuse the VCS block of the same platform; an ADO tracker's `ado.team`, `ado.board` and `ado.workItemType` are written by `bind-statuses`; optional `github.project` is the GitHub Project (v2) number for the `native` strategy |
 | `vcs` | `github`, `gitlab`, `ado` | `github: {owner, repo, project?}`, `gitlab: {group, project}`, `ado: {org, project}` |
+| `agent_tracker` | optional; a tracker other than `tracker`, or `none` | Dual tracker mode (`${CLAUDE_PLUGIN_ROOT}/adapters/tracker-roles.md`); reuses the identifier block of its platform. Carry it over when it is already in the project file. |
 | `pr` | optional `{collapse_details}` | Readiness PR/MR description layout. Carry it over when it is already in the project file. |
 | `wiki` | optional `{path}` | Vault directory for `resolveVault`. Do not write this key here; carry it over when it is already in the project file. Absent, the implicit default is `<config dir>/wiki`. |
 
@@ -152,6 +153,13 @@ labels until `/board-setup` records a project. `--keys github` replaces
 the whole `github` object, so write `owner`, `repo` and `project` together
 when the number is known.
 
+**Tracker mode** (when the tracker is not `none` and `agent_tracker` is
+unset, or the user asks to change it): ask one question, single-tracker mode
+recommended, "dual tracker mode, with the working record in another
+tracker", or an own answer. Dual → ask which tracker and its identifiers,
+as above, then record `agent_tracker`; single → record `agent_tracker:
+none`.
+
 A combination with no adapter file yet is still recorded — the core skill
 that needs it will stop with "adapter not available yet". Never substitute
 Linear for it.
@@ -159,7 +167,7 @@ Linear for it.
 ## Step 4 — Write both places
 
 **User nerdway config** — write through the script, never by editing a repo
-file. Carry over existing top-level `statuses`, `pr` and `wiki` keys. Pipe
+file. Carry over existing top-level `agent_tracker`, `statuses`, `pr` and `wiki` keys. Pipe
 the YAML object to:
 
 ```bash

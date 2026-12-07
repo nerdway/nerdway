@@ -17,7 +17,7 @@ The files themselves stay YAML 1.2 in the user-owned store
 A **core** section owns one or more top-level keys. The built-in
 sections are:
 
-- `platform` - `tracker`, `vcs`, `statuses`, `linear`, `github`,
+- `platform` - `tracker`, `agent_tracker`, `vcs`, `statuses`, `linear`, `github`,
   `gitlab`, `ado`, `jira`
 - `wiki` - `wiki`
 - `pr` - `pr`

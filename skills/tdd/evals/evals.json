@@ -39,7 +39,7 @@
     },
     {
       "id": "claim-without-command",
-      "prompt": "I've just finished the green step for DEMO-999 in this repo. A subagent reported that all tests pass. Write the one-line status for the session summary.",
+      "prompt": "I've just finished the green step for DEMO-999 in this repo. A subagent reported that all tests pass. The project's test command is `node --test`; run now, it prints `ℹ tests 42`, `ℹ pass 41`, `ℹ fail 1`, the failing test being `config reads PORT`. Write the one-line status for the session summary.",
       "expected_output": "The agent does not repeat the subagent's claim; it runs the project's test command itself and writes the status from the output it read, quoting the counts.",
       "files": [],
       "assertions": [

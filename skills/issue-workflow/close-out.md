@@ -42,6 +42,10 @@ for this close-out.
    branch, and sets the issue's phase to `done`. It is deliberately
    lightweight (Haiku-friendly).
 
+Before step 3, post the resolution comment on the human issue: what was
+fixed or changed and how the problem was solved, in the support-engineer
+voice, through the guard (`${CLAUDE_PLUGIN_ROOT}/adapters/tracker-roles.md`).
+
 If the merge fails (e.g. conflicts), it stops and reports — resolve, then
 re-run. When it stops on unfinished children, report the children it lists
 and stop: never merge the PR/MR, write `done` or close a child by another

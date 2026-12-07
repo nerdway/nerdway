@@ -90,6 +90,16 @@
       "preflight": false,
       "explain": "A binding can only point at statuses that exist on the board. Checking that needs the tracker, so the board skill does it.",
       "handoff": "board-setup"
+    },
+    {
+      "id": "tracker-mode",
+      "title": "Single or dual tracker mode is chosen",
+      "area": "platform",
+      "scope": "project",
+      "probe": "agent-tracker",
+      "preflight": false,
+      "explain": "In dual tracker mode people talk on the project's tracker in plain words while the working record (plan, decisions, session summaries) goes to a second tracker. In single-tracker mode both share one issue, with the working record collapsed under the human part.",
+      "handoff": "determine-platform"
     }
   ]
 }

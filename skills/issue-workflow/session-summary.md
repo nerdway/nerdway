@@ -7,7 +7,9 @@ platform and adapters, phases, hard gates, dispatch) still applies here;
 
 ## Session summary (mandatory)
 
-After each session (including partial work), post it with `issue.comment`.
+After each session (including partial work), post it with `issue.comment`:
+on the agent issue in dual tracker mode, in the collapsed layout in
+single-tracker mode (`${CLAUDE_PLUGIN_ROOT}/adapters/tracker-roles.md`).
 
 The bundled `session-summary-template.md` has these sections ready. Body **must**
 start with `## Session summary` and include:

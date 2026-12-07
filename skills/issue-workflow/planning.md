@@ -201,6 +201,10 @@ Save the plan to a temp file, then:
 Run `issue.comment` with the plan file as the body, then `issue.set-status`
 with the phase `todo`.
 
+In dual tracker mode, create or find the agent issue first and post the plan
+there; in single-tracker mode use the collapsed layout
+(`${CLAUDE_PLUGIN_ROOT}/adapters/tracker-roles.md`).
+
 The posted body **must** start with `## Implementation plan` (no status line).
 If step 0 found relevant decisions, note which ones the plan is consistent
 with, and mark any deviation as `Odstępstwo od decyzji YYYY-MM-DD — powód`.

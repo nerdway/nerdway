@@ -82,6 +82,8 @@ test("the system prompt sets the sandbox aside, fills unstated results with succ
   assert.match(EVAL_SYSTEM_PROMPT, /does not state succeeds/);
   assert.match(EVAL_SYSTEM_PROMPT, /Skill tool/);
   assert.match(EVAL_SYSTEM_PROMPT, /missing nerdway platform config/);
+  assert.match(EVAL_SYSTEM_PROMPT, /report the command as run/);
+  assert.match(EVAL_SYSTEM_PROMPT, /play a whole session in one reply, the session is the answer/);
   assert.equal(EVAL_SYSTEM_PROMPT.includes("CLAUDE.md"), false);
 });
 
@@ -91,6 +93,8 @@ test("every llm grader opens with the judge preamble on adapter operations and s
   for (const item of files) assert.ok(parseFrontmatter(item.content).body.startsWith(JUDGE_PREAMBLE), item.path);
   assert.match(JUDGE_PREAMBLE, /whether or not it names the operation/);
   assert.match(JUDGE_PREAMBLE, /did not run, or would skip, does not count as run/);
+  assert.match(JUDGE_PREAMBLE, /sees only the final reply/);
+  assert.match(JUDGE_PREAMBLE, /`> user:`/);
 });
 
 test("the expected output becomes an llm grader on the described outcome", () => {

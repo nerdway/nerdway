@@ -110,27 +110,29 @@ a defect.
 ## 3. One question per turn
 
 Ask exactly one question and wait. Pick the next only after the answer.
-Ask first the decision the others depend on, and stay on that branch
-until it is resolved before opening a sibling.
+Decisions the topic leaves open come before any you found yourself.
+Ask first the one the others depend on, and stay on that branch until
+it is resolved before opening a sibling.
 
 **Shape.** Header ≤12 characters, one-sentence question, two or three
 options. Each option: one line, what speaks for it and what it costs.
-Recommended first, marked "(recommended)", with why. No yes/no: rephrase
-as a choice between concrete options.
+Recommended first, marked "(recommended)", with why. No yes/no: name
+the choice ("Which format?"), not "Should it be CSV?".
 
 **Option quality.** Two options are enough; do not add a third to fill the
 count — a third that is not a real alternative is a defect. Every option
 is grounded in the topic or a checked fact. Single-select options are
 mutually exclusive. Recommended is option 1: "tak", "yes" or "1" always
-picks it; word the question so yes accepts it. When only one path is sensible,
-say so and why the others do not fit, then a short confirm menu (that path /
-a path the user names) — do not invent a rival.
-When you have no preference, say so and still mark a default as
+picks it. When only one path is sensible, say so and why the others do not
+fit, then a short confirm menu (that path / a path the user names) — do not
+invent a rival.
+A choice the user left open ("any name is fine") is still asked. When
+you or the user have no preference, say so and still mark a default as
 recommended so "tak" has a target.
 
 **Rendering.** Use the first ask tool actually in this session's tool
-list, same content (one question, header ≤12 characters, two or three
-options, recommended first, its label ending "(Recommended)"):
+list, with the shape above and the recommended label ending
+"(Recommended)":
 
 1. Claude Code `AskUserQuestion`
 2. Cursor `AskQuestion` / the ask-question tool
@@ -220,8 +222,9 @@ On the first option, write the final record with
 `Confirmed shared understanding: yes` and return to the caller. With
 `issue: <ID>`, that caller keeps spec, plan and implementation on
 `<ID>` — never a new issue only to implement this grill (`reference.md`
-Callers). The second and third open a new question (section 3) and
-come back here.
+Callers). With no caller, stop there: start no other skill, create
+nothing. The second and third open a new question (section 3) and come
+back here.
 Do not act, and do not let the caller act, before the first option.
 
 No preamble of what was checked, and no footer beyond the one line

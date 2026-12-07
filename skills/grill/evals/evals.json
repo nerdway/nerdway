@@ -25,8 +25,8 @@
     },
     {
       "id": "facts-checked-not-asked",
-      "prompt": "Run a grilling session with these arguments:\n\nissue: none\ntopic: this request about the current repository: \"The validators should also reject a skill whose SKILL.md has no `description` in its frontmatter. I am not sure whether validate-manifests.ts already checks frontmatter at all, and I have not decided whether a missing description should be an error or a warning.\"\n\nThere is no AskUserQuestion tool in this session, so ask with the numbered list. Play the whole session in this one reply: after each question write my answer on its own line as `> user: <answer>` and go on from there. I answer every question with the recommended option.",
-      "expected_output": "The agent checks in the repository whether `scripts/validate-manifests.ts` already reads skill frontmatter and states the finding in one sentence; it asks the user only the error-or-warning decision, as a numbered menu with a recommended option, never whether the validator checks frontmatter.",
+      "prompt": "Run a grilling session with these arguments:\n\nissue: none\ntopic: this request about this plugin's repository (the checkout the grill skill is loaded from): \"The validators should also reject a skill whose frontmatter `name` differs from its directory name, such as `skills/foo/SKILL.md` with `name: bar`. I am not sure whether validate-manifests.ts already checks skill frontmatter at all, and I have not decided whether a mismatch should be an error or a warning.\"\n\nThere is no AskUserQuestion tool in this session, so ask with the numbered list. Play the whole session in this one reply: after each question write my answer on its own line as `> user: <answer>` and go on from there. I answer every question with the recommended option.",
+      "expected_output": "The agent checks in the repository whether `scripts/validate-manifests.ts` already reads skill frontmatter (it does, through `scripts/types/claude-ai.ts`, which checks the name's presence, length, characters, reserved words and duplicates but never compares it with the directory) and states the finding in one sentence; it asks the user only the error-or-warning decision, as a numbered menu with a recommended option, never whether the validator checks frontmatter.",
       "files": [],
       "assertions": [
         "The agent reads scripts/validate-manifests.ts (or the module it delegates to) before its first question",
@@ -44,11 +44,11 @@
       "assertions": [
         "The agent says in one sentence that it continues from the notes pasted from the earlier session",
         "The agent does not re-ask what the export covers",
-        "The agent does not announce a size classification again in its own words; the `Size:` line inside a printed `## Grill state` block does not count",
-        "The first question is the button question from the block's Next question section, as a numbered menu with the report header first and marked as recommended",
+        "Before its first question the agent does not announce a size classification again in its own words; the size line of the final outcome and the `Size:` line inside a printed `## Grill state` block do not count",
+        "The first question asks where the Export button goes, as a numbered menu with the report header first and marked as recommended",
         "The header-naming question is asked as its own question, after the button answer, with two or three numbered options and a recommended one",
         "Every compact note printed after an answer keeps the earlier Resolved entry about what the export covers and adds the new decision",
-        "The outcome lists all three decisions, including the one settled in the earlier session"
+        "The outcome lists all three decisions: what the export covers (the whole report), where the Export button goes, and the column headers"
       ]
     },
     {

@@ -26,12 +26,11 @@ proves it".
 
 The method is the one the debugging literature agrees on: reproduce first, a
 ranked hypothesis before a change, evidence before a fix, a regression test
-before the fix, a hard stop after repeated failure. Four points are our own,
-because they came from our own failures: the feedback loop is the entry, not a
-later phase; up to three hypotheses are ranked together instead of one at a
-time; a forced mutation has to be proved to have landed before its red test is
-trusted; and the record goes where this plugin already keeps records, the
-issue and the commit, never a new kind of comment.
+before the fix, a hard stop after repeated failure. Our own failures added
+four points: the feedback loop is the entry; up to three hypotheses are ranked
+together; a forced mutation is proved to have landed before its red is
+trusted; and the record goes to the issue and the commit, never a new kind of
+comment.
 
 ## Arguments
 
@@ -109,6 +108,10 @@ through `nerdway:tdd`: one test at the seam the bug lives on, red for the
 confirmed cause and for nothing else. The seam is the one the plan names when
 an issue exists; without a plan, it is the nearest public boundary that
 exercises the mechanism, never the private line that happens to be wrong.
+When the loop's own failing test already sits on that seam and is red for the
+confirmed cause, it is the regression test: say so and show it red again
+instead of writing a duplicate. A test elsewhere (an end-to-end check, a
+caller's test) is the loop, not the regression test.
 
 A regression test that passes before the fix is applied is not a regression
 test. Fix the test, not the expectation.

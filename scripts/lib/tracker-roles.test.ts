@@ -1,0 +1,212 @@
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import { checkHumanVoice } from "./human-voice.ts";
+import { pluginVocabulary, readPlatformFile, trackerAdapterSources } from "./platform-read.ts";
+import {
+  AGENT_WRITES,
+  composeCollapsed,
+  guardTarget,
+  HUMAN_WRITES,
+  humanPart,
+  routeWrite,
+  SKILL_WRITES,
+  statusTargets,
+  trackerRoles,
+  type WriteKind,
+} from "./tracker-roles.ts";
+import { validatePlatformConfig } from "../types/platform-config.ts";
+
+const pluginRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const vocabulary = pluginVocabulary(pluginRoot);
+const adapters = trackerAdapterSources(pluginRoot);
+
+const PAIRS = [
+  {
+    name: "github human, linear agent",
+    config: { tracker: "github", agent_tracker: "linear", vcs: "github", github: { owner: "acme", repo: "widgets" }, linear: { team: "PROJ", project: "uuid" } },
+  },
+  {
+    name: "jira human, github agent",
+    config: { tracker: "jira", agent_tracker: "github", vcs: "github", jira: { site: "example.atlassian.net", project: "PROJ" }, github: { owner: "acme", repo: "widgets" } },
+  },
+] as const;
+
+function errorsOf(config: Record<string, unknown>): string[] {
+  return validatePlatformConfig(config, vocabulary, adapters.get(String(config.tracker)));
+}
+
+function withConfig(yaml: string, body: (repo: string, env: NodeJS.ProcessEnv) => void): void {
+  const root = mkdtempSync(join(tmpdir(), "nerdway-roles-"));
+  try {
+    const repo = join(root, "repo");
+    const configDir = join(root, "config");
+    mkdirSync(repo);
+    mkdirSync(join(configDir, "demo"), { recursive: true });
+    writeFileSync(join(repo, ".nerdbrain-slug"), "demo\n");
+    writeFileSync(join(configDir, "demo", "config.yml"), yaml);
+    body(repo, { NERDWAY_CONFIG_DIR: configDir });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+test("config: both dual pairs validate against the real tracker adapters", () => {
+  for (const pair of PAIRS) assert.deepEqual(errorsOf({ ...pair.config }), [], pair.name);
+});
+
+test("config: agent_tracker must be a known tracker, differ from tracker and need a human tracker", () => {
+  const base = { tracker: "github", vcs: "github", github: { owner: "acme", repo: "widgets" } };
+  assert.match(errorsOf({ ...base, agent_tracker: "trello" }).join("\n"), /agent_tracker trello is not one of/);
+  assert.match(errorsOf({ ...base, agent_tracker: "github" }).join("\n"), /same as tracker/);
+  assert.match(errorsOf({ tracker: "none", vcs: "github", agent_tracker: "linear" }).join("\n"), /tracker is none/);
+  assert.match(errorsOf({ ...base, agent_tracker: "jira" }).join("\n"), /jira\.site is required when agent_tracker is jira/);
+  assert.match(
+    errorsOf({ ...base, agent_tracker: "linear", statuses: { strategy: "comment" } }).join("\n"),
+    /statuses\.strategy is comment/,
+  );
+  assert.deepEqual(errorsOf({ ...base, agent_tracker: "none" }), []);
+});
+
+test("config: without agent_tracker the read value and the validation are exactly today's", () => {
+  withConfig("tracker: github\nvcs: github\ngithub:\n  owner: acme\n  repo: widgets\n", (repo, env) => {
+    const read = readPlatformFile(pluginRoot, repo, env);
+    assert.equal(read.status, "found");
+    if (read.status !== "found") return;
+    assert.deepEqual(read.value, { tracker: "github", vcs: "github", github: { owner: "acme", repo: "widgets" } });
+    assert.deepEqual(read.notices, []);
+    assert.deepEqual(trackerRoles(read.value), { mode: "single", human: "github", agent: "github" });
+  });
+});
+
+test("config: a dual config reads back with agent_tracker and no notice", () => {
+  withConfig("tracker: github\nagent_tracker: linear\nvcs: github\ngithub:\n  owner: acme\n  repo: widgets\nlinear:\n  team: PROJ\n  project: uuid\n", (repo, env) => {
+    const read = readPlatformFile(pluginRoot, repo, env);
+    assert.equal(read.status, "found");
+    if (read.status !== "found") return;
+    assert.deepEqual(read.notices, []);
+    assert.deepEqual(trackerRoles(read.value), { mode: "dual", human: "github", agent: "linear" });
+  });
+  withConfig("tracker: github\nagent_tracker: github\nvcs: github\ngithub:\n  owner: acme\n  repo: widgets\n", (repo, env) => {
+    assert.equal(readPlatformFile(pluginRoot, repo, env).status, "invalid");
+  });
+});
+
+test("roles: none, same tracker or no human tracker fall back to single mode", () => {
+  assert.equal(trackerRoles({ tracker: "github", agent_tracker: "none" }).mode, "single");
+  assert.equal(trackerRoles({ tracker: "github", agent_tracker: "github" }).mode, "single");
+  assert.equal(trackerRoles({ tracker: "none", agent_tracker: "linear" }).mode, "single");
+  assert.equal(trackerRoles(undefined).mode, "single");
+});
+
+test("routing: every write of every skill in single mode stays on the one issue, working record collapsed", () => {
+  for (const pair of PAIRS) {
+    const roles = trackerRoles({ tracker: pair.config.tracker });
+    for (const [skill, writes] of Object.entries(SKILL_WRITES)) {
+      for (const kind of writes) {
+        const route = routeWrite(kind, roles);
+        assert.equal(route.issue, "human", `${skill} ${kind}`);
+        assert.equal(route.tracker, pair.config.tracker, `${skill} ${kind}`);
+        const collapsed = kind === "report" || (AGENT_WRITES as readonly string[]).includes(kind);
+        assert.equal(route.layout, collapsed ? "collapsed" : "plain", `${skill} ${kind}`);
+        assert.equal(route.guard, collapsed ? "human-part" : "whole", `${skill} ${kind}`);
+      }
+    }
+  }
+});
+
+test("routing: every write of every skill in dual mode splits between the human and the agent tracker", () => {
+  for (const pair of PAIRS) {
+    const roles = trackerRoles(pair.config);
+    for (const [skill, writes] of Object.entries(SKILL_WRITES)) {
+      for (const kind of writes) {
+        const route = routeWrite(kind, roles);
+        if ((HUMAN_WRITES as readonly string[]).includes(kind)) {
+          assert.deepEqual(route, { issue: "human", tracker: pair.config.tracker, layout: "plain", guard: "whole" }, `${pair.name} ${skill} ${kind}`);
+        } else {
+          assert.deepEqual(route, { issue: "agent", tracker: pair.config.agent_tracker, layout: "plain", guard: "none" }, `${pair.name} ${skill} ${kind}`);
+        }
+      }
+    }
+    assert.deepEqual(statusTargets(roles), { source: pair.config.tracker, mirror: pair.config.agent_tracker });
+  }
+  assert.deepEqual(statusTargets(trackerRoles({ tracker: "github" })), { source: "github", mirror: null });
+});
+
+test("routing: the resolution comes from the close-out callers, and no skill writes an agent record to the human tracker in dual mode", () => {
+  assert.deepEqual(SKILL_WRITES["issue-close"], []);
+  for (const skill of ["issue-workflow", "auto-issue-mode"]) assert.ok(SKILL_WRITES[skill].includes("resolution"), skill);
+  const roles = trackerRoles(PAIRS[0].config);
+  for (const writes of Object.values(SKILL_WRITES)) {
+    for (const kind of writes.filter((write): write is WriteKind => (AGENT_WRITES as readonly string[]).includes(write))) {
+      assert.notEqual(routeWrite(kind, roles).tracker, roles.human, kind);
+    }
+  }
+});
+
+const ALLOWED = [
+  "Thanks for the report. I can reproduce it on 2.3 with a German locale. Could you tell me which browser you were using?",
+  "Quick update: the date parser was reading the day and month the wrong way round. I have a fix up for review and expect it in the next release.",
+  "Fixed in 2.4. The export now formats dates with the user's locale instead of a hard-coded US format, so 03/04 stays 3 April for you. Please reopen if you still see it after updating.",
+  "Short answer: yes, it is safe to delete the cache folder. It is rebuilt on the next start.\n\n```\nrm -rf ~/.cache/widgets\n```",
+];
+
+const BLOCKED: [string, string][] = [
+  ["## Implementation plan\n\nWe will change the parser.", "heading"],
+  ["Done:\n- [x] parser\n- [ ] docs", "checklist"],
+  ["| Step | Result |\n|---|---|\n| parse | ok |", "table"],
+  ["I asked Claude to look at the parser and it found the bug.", "tool-name"],
+  ["The grill decisions and the session summary are recorded.", "workflow-term"],
+  ["Phase 1: planning done. Phase 2: implementation started.", "phase-log"],
+  ["Fixed, see PROJ-88 for the details.", "agent-reference"],
+  [`Changes:\n${Array.from({ length: 8 }, (_, i) => `- item ${i + 1}`).join("\n")}`, "long-list"],
+  [`Fixed. ${"The parser now does the right thing. ".repeat(60)}`, "too-long"],
+];
+
+test("guard: plain support-style replies pass", () => {
+  for (const text of ALLOWED) assert.deepEqual(checkHumanVoice(text, { agentRefs: ["PROJ-88"] }), [], text);
+});
+
+test("guard: plans, checklists, dumps, tool names, workflow words and agent references are blocked with a reason", () => {
+  for (const [text, rule] of BLOCKED) {
+    const findings = checkHumanVoice(text, { agentRefs: ["PROJ-88"] });
+    assert.ok(findings.some((item) => item.rule === rule), `${rule}: ${JSON.stringify(findings)}`);
+    assert.ok(findings.every((item) => item.reason.length > 0));
+  }
+});
+
+test("guard: text written by people is never a guard target, whatever it looks like", () => {
+  const agentStyle = "## Summary\n\n- [ ] Generated with an AI assistant\n- [x] Implementation plan attached\n\n<details><summary>Details</summary>\n\nlong dump\n</details>";
+  for (const pair of PAIRS) {
+    for (const roles of [trackerRoles(pair.config), trackerRoles({ tracker: pair.config.tracker })]) {
+      for (const kind of [...HUMAN_WRITES, ...AGENT_WRITES]) {
+        assert.equal(guardTarget({ author: "person", text: agentStyle, route: routeWrite(kind, roles) }), null, kind);
+      }
+    }
+  }
+  assert.equal(guardTarget({ author: "person", text: agentStyle }), null);
+});
+
+test("guard: nerdway's own writes are checked whole, by human part, or not at all on the agent tracker", () => {
+  const dual = trackerRoles(PAIRS[0].config);
+  const single = trackerRoles({ tracker: "github" });
+  const plan = composeCollapsed("I will fix the date parser and add a test for the German locale.", "## Approach\n\n- [ ] parser", "## Implementation plan");
+  assert.equal(guardTarget({ author: "nerdway", text: "Fixed in 2.4.", route: routeWrite("resolution", dual) }), "Fixed in 2.4.");
+  assert.equal(guardTarget({ author: "nerdway", text: plan, route: routeWrite("plan", dual) }), null);
+  const part = guardTarget({ author: "nerdway", text: plan, route: routeWrite("plan", single) });
+  assert.equal(part, "I will fix the date parser and add a test for the German locale.");
+  assert.deepEqual(checkHumanVoice(part ?? ""), []);
+});
+
+test("single-mode layout keeps the marker heading first so the plan gate still finds it", () => {
+  const body = composeCollapsed("Short human paragraph.", "Full record.", "## Implementation plan");
+  assert.equal(body.split("\n")[0], "## Implementation plan");
+  assert.match(body, /\n<details>\n<summary>Details<\/summary>\n\nFull record\.\n\n<\/details>\n$/);
+  assert.equal(humanPart(body), "Short human paragraph.");
+  assert.equal(humanPart(composeCollapsed("Report.", "Spec.")), "Report.");
+});
+

@@ -49,10 +49,9 @@ a rule that cannot be verified from the diff does not belong here.
 ## Language
 
 **nerdway**:
-The public name of the open-source cut of this plugin: the `nerdway/nerdway`
-repository, and the package and marketplace id (`nerdway`). Dual-track with the
-private plugin.
-_Avoid_: the private plugin name, nerdway-plugin
+The public name of this plugin: the `nerdway/nerdway` repository, and the
+package and marketplace id (`nerdway`).
+_Avoid_: nerdway-plugin
 
 **Vault**:
 The wiki directory `resolveVault` returns (`<WIKI>`): the directory that

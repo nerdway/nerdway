@@ -12,11 +12,9 @@ report zero hits on the rewritten clone.** A light pass that left private
 ticket ids or host names in place was rejected. Secrets and personal data
 are included in the same pass; they are not the only target.
 
-The public tree may still describe the dual-track procedure and name the
-private plugin as the source of an export. That is a present-tense
-maintainer document, not a leak of homelab inventory. The patterns the
-search looks for, and the files allowed to mention them, live in
-`docs/DUAL-TRACK.md` and `scripts/scrub-check.ts`.
+The public tree once described that procedure in a maintainer guide and
+repeated the search in `scripts/scrub-check.ts`. Those files no longer
+ship here (ADR-0026).
 
 ## Considered Options
 
@@ -35,13 +33,11 @@ search looks for, and the files allowed to mention them, live in
 ## Consequences
 
 - Maintainers keep a replace-text file next to the export clone (not in
-  this repository's required path) and re-run it on every export. The
-  public tree documents the patterns and the dry-run; it does not require
-  a particular machine layout.
+  this repository) and re-run it on every export. The patterns themselves
+  no longer ship here (ADR-0026).
 - After a rewrite, `git grep` / `rg` over the export clone must print
-  nothing for those patterns. `node scripts/scrub-check.ts` is the same
-  search for this repository, with the dual-track guide and the checker
-  itself exempt so they can name the patterns.
+  nothing for those patterns. A later check in this repository repeated
+  that search. It no longer ships here (ADR-0026).
 - Finding a hit after a rewrite means the replace-text file is incomplete.
   The fix is another rewrite of the export clone, then a push to
   `nerdway/nerdway` only (ADR-0014), not an edit that leaves the string in

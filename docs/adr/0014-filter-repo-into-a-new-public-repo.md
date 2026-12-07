@@ -15,7 +15,8 @@ and the private marketplace keep cloning the private remote, unchanged.
 
 Repeating an export uses the same path: a fresh mirror, a fresh rewrite,
 push to the public remote only. The private working tree is not a rewrite
-workspace. How to run that path is in `docs/DUAL-TRACK.md`.
+workspace. How to run that path is no longer documented in this
+repository (ADR-0026).
 
 ## Considered Options
 
@@ -38,8 +39,8 @@ workspace. How to run that path is in `docs/DUAL-TRACK.md`.
 - `nerdway/nerdway` is a distinct GitHub repository. Its `main` is the
   public product; GitHub Issues on that repository is the public tracker
   (ADR-0015).
-- Maintainers export and update from the private source with the procedure
-  in `docs/DUAL-TRACK.md`. `git filter-repo` drops `origin` after a rewrite;
+- Maintainers export and update from the private source with a procedure
+  that no longer ships in this repository (ADR-0026). `git filter-repo` drops `origin` after a rewrite;
   the only remote added afterwards is `nerdway/nerdway`.
 - A force-with-lease of rewritten history is allowed only on that public
   remote. The private remote is fast-forward only, from its own working

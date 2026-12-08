@@ -1084,7 +1084,7 @@
           "verification": {
             "type": "string",
             "title": "Verification",
-            "description": "The line `verify-vault-file.ts` printed on the workstation (`verified <path> <bytes> bytes sha256:<hash> on <machine> <date>`); present when the outcome is written or updated, which count only with it."
+            "description": "The line `verify-vault-file.ts` printed on the workstation (`verified <path> <bytes> bytes sha256:<hash> <date>`); present when the outcome is written or updated, which count only with it."
           },
           "reason": {
             "type": "string",

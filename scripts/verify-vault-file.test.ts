@@ -26,7 +26,7 @@ test("a non-empty file holding the URL on a workstation is verified", () => {
     writeFileSync(join(dir, "guides", "app.md"), `# App\n\nSource: ${URL}\n`);
     const result = run([dir, "guides/app.md", "--contains", URL]);
     assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /^verified guides\/app\.md \d+ bytes sha256:[0-9a-f]{12} on \S+ \d{4}-\d{2}-\d{2}\n$/);
+    assert.match(result.stdout, /^verified guides\/app\.md \d+ bytes sha256:[0-9a-f]{12} \d{4}-\d{2}-\d{2}\n$/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

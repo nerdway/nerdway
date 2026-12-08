@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { hostname } from "node:os";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 
 import { HOST_IDS, type HostId } from "./lib/host-detect.ts";
@@ -8,7 +7,7 @@ import { detectMachine } from "./lib/workstation.ts";
 
 // verify-vault-file.ts <wiki> <path> --contains <url> [--host <id>]
 // Exit 0: the file is in the live wiki, non-empty and contains <url>; prints
-//   `verified <path> <bytes> bytes sha256:<12 hex> on <machine> <YYYY-MM-DD>`.
+//   `verified <path> <bytes> bytes sha256:<12 hex> <YYYY-MM-DD>`.
 // Exit 1: the file is missing, empty or lacks <url>.
 // Exit 2: usage error or a path outside <wiki>.
 // Exit 3: this session is not on a workstation, so <wiki> is not the live wiki.
@@ -57,4 +56,4 @@ if (!bytes.toString("utf8").includes(contains)) fail(EXIT_NOT_VERIFIED, `${label
 
 const digest = createHash("sha256").update(bytes).digest("hex").slice(0, 12);
 const date = new Date().toLocaleDateString("sv-SE");
-console.log(`verified ${label} ${bytes.length} bytes sha256:${digest} on ${hostname()} ${date}`);
+console.log(`verified ${label} ${bytes.length} bytes sha256:${digest} ${date}`);

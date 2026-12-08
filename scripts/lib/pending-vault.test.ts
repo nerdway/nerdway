@@ -67,7 +67,7 @@ test("other comments and malformed queue comments are ignored", () => {
 });
 
 test("guide outcomes format and parse: verified, pending, not needed", () => {
-  const verified = { kind: "verified", path: "guides/acme-app.md", verification: "verified guides/acme-app.md 120 bytes sha256:0123456789ab on desk 2026-11-23" } as const;
+  const verified = { kind: "verified", path: "guides/acme-app.md", verification: "verified guides/acme-app.md 120 bytes sha256:0123456789ab 2026-11-23" } as const;
   const pending = { kind: "pending", path: "guides/acme-app.md" } as const;
   const notNeeded = { kind: "not-needed", reason: "internal refactor, nothing for a person to do" } as const;
   assert.equal(formatGuideOutcome(verified), `## Personal guide\n\nGuide: ${verified.path}\nVerified: ${verified.verification}\n`);
@@ -84,7 +84,7 @@ test("the newest Personal guide comment decides, so a drained guide reads verifi
   const comments = [
     formatGuideOutcome({ kind: "pending", path: "guides/a.md" }),
     "## Review\n\nok",
-    formatGuideOutcome({ kind: "verified", path: "guides/a.md", verification: "verified guides/a.md 1 bytes sha256:000000000000 on desk 2026-11-23" }),
+    formatGuideOutcome({ kind: "verified", path: "guides/a.md", verification: "verified guides/a.md 1 bytes sha256:000000000000 2026-11-23" }),
   ];
   assert.equal(latestGuideOutcome(comments).kind, "verified");
   assert.equal(latestGuideOutcome(["## Review\n\nok"]).kind, "none");
@@ -98,7 +98,7 @@ test("commentBodies reads strings, objects with body, and the gh issue view shap
 });
 
 test("openPending keeps a guide until a verified outcome follows and a checkpoint until a verified Checkpoint comment follows", () => {
-  const verifiedLine = "verified guides/acme-app.md 1 bytes sha256:000000000000 on desk 2026-11-23";
+  const verifiedLine = "verified guides/acme-app.md 1 bytes sha256:000000000000 2026-11-23";
   const queuedGuide = [...formatPending(guide), formatGuideOutcome({ kind: "pending", path: guide.path })];
   const queuedCheckpoint = formatPending(checkpoint);
   assert.deepEqual(openPending([...queuedGuide, ...queuedCheckpoint]), [guide, checkpoint]);
@@ -106,8 +106,28 @@ test("openPending keeps a guide until a verified outcome follows and a checkpoin
   const drainedGuide = [...queuedGuide, formatGuideOutcome({ kind: "verified", path: guide.path, verification: verifiedLine })];
   assert.deepEqual(openPending([...drainedGuide, ...queuedCheckpoint]), [checkpoint]);
 
-  const answered = formatCheckpointOutcome({ page: checkpoint.page, verification: "verified entities/projects/github-com-acme-app.md 9 bytes sha256:111111111111 on desk 2026-11-23" });
+  const answered = formatCheckpointOutcome({ page: checkpoint.page, verification: "verified entities/projects/github-com-acme-app.md 9 bytes sha256:111111111111 2026-11-23" });
   assert.match(answered, /^## Checkpoint\n\nPage: entities\/projects\/github-com-acme-app\.md\nVerified: verified /);
   assert.deepEqual(openPending([...drainedGuide, ...queuedCheckpoint, answered]), []);
   assert.deepEqual(openPending([answered, ...queuedCheckpoint]), [checkpoint]);
+});
+
+test("the guide and checkpoint gates accept Verified lines in both the old format with a machine and the new format without one", () => {
+  const oldGuideLine = "verified guides/acme-app.md 120 bytes sha256:0123456789ab on desk 2026-11-23";
+  const newGuideLine = "verified guides/acme-app.md 120 bytes sha256:0123456789ab 2026-11-23";
+  for (const verification of [oldGuideLine, newGuideLine]) {
+    assert.deepEqual(parseGuideOutcome(formatGuideOutcome({ kind: "verified", path: guide.path, verification })), {
+      kind: "verified",
+      path: guide.path,
+      verification,
+    });
+  }
+
+  const queuedCheckpoint = formatPending(checkpoint);
+  const oldPageLine = "verified entities/projects/github-com-acme-app.md 9 bytes sha256:111111111111 on desk 2026-11-23";
+  const newPageLine = "verified entities/projects/github-com-acme-app.md 9 bytes sha256:111111111111 2026-11-23";
+  for (const verification of [oldPageLine, newPageLine]) {
+    const answered = formatCheckpointOutcome({ page: checkpoint.page, verification });
+    assert.deepEqual(openPending([...queuedCheckpoint, answered]), []);
+  }
 });

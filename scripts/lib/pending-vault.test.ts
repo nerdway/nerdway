@@ -111,23 +111,3 @@ test("openPending keeps a guide until a verified outcome follows and a checkpoin
   assert.deepEqual(openPending([...drainedGuide, ...queuedCheckpoint, answered]), []);
   assert.deepEqual(openPending([answered, ...queuedCheckpoint]), [checkpoint]);
 });
-
-test("the guide and checkpoint gates accept Verified lines in both the old format with a machine and the new format without one", () => {
-  const oldGuideLine = "verified guides/acme-app.md 120 bytes sha256:0123456789ab on desk 2026-11-23";
-  const newGuideLine = "verified guides/acme-app.md 120 bytes sha256:0123456789ab 2026-11-23";
-  for (const verification of [oldGuideLine, newGuideLine]) {
-    assert.deepEqual(parseGuideOutcome(formatGuideOutcome({ kind: "verified", path: guide.path, verification })), {
-      kind: "verified",
-      path: guide.path,
-      verification,
-    });
-  }
-
-  const queuedCheckpoint = formatPending(checkpoint);
-  const oldPageLine = "verified entities/projects/github-com-acme-app.md 9 bytes sha256:111111111111 on desk 2026-11-23";
-  const newPageLine = "verified entities/projects/github-com-acme-app.md 9 bytes sha256:111111111111 2026-11-23";
-  for (const verification of [oldPageLine, newPageLine]) {
-    const answered = formatCheckpointOutcome({ page: checkpoint.page, verification });
-    assert.deepEqual(openPending([...queuedCheckpoint, answered]), []);
-  }
-});

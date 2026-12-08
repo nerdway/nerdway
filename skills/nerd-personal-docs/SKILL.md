@@ -90,7 +90,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/verify-vault-file.ts" <WIKI> guides/{topic}.
 ```
 
 Exit 0 prints one line, `verified guides/{topic}.md <bytes> bytes
-sha256:<hash> on <machine> <date>`; that line is the evidence for the
+sha256:<hash> <date>`; that line is the evidence for the
 `Verified:` line of [Finishing](#finishing). Any other exit means the guide
 does not count: exit 1 (missing, empty, no issue URL) is fixed and verified
 once more; exit 3 (not the live wiki) means queue instead. "Written" without
@@ -205,7 +205,7 @@ Reversed, because the reader is the user inside their own stack:
 
    ```
    Guide: guides/{topic}.md
-   Verified: verified guides/{topic}.md <bytes> bytes sha256:<hash> on <machine> <date>
+   Verified: verified guides/{topic}.md <bytes> bytes sha256:<hash> <date>
    ```
 
    ```

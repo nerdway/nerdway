@@ -30,7 +30,7 @@ test("format-guide writes the queue comment and list reads it back from gh issue
 });
 
 test("format-outcome and outcome agree; a verification line must come from the verify command", () => {
-  const line = "verified guides/acme.md 10 bytes sha256:0123456789ab on desk 2026-11-23";
+  const line = "verified guides/acme.md 10 bytes sha256:0123456789ab 2026-11-23";
   const verified = run(["format-outcome", "verified", "--path", "guides/acme.md", "--verification", line]);
   assert.equal(verified.status, 0, verified.stderr);
   const outcome = run(["outcome"], JSON.stringify([verified.stdout]));
@@ -48,7 +48,7 @@ test("open lists a queued checkpoint until format-checkpoint-outcome answers it"
     const formatted = run(["format-checkpoint", "--page", page, "--entry", entry, "--out", out]);
     const queued = readFileSync(formatted.stdout.trim(), "utf8");
     assert.deepEqual(JSON.parse(run(["open"], JSON.stringify([queued])).stdout), [{ kind: "checkpoint", page, entry }]);
-    const answer = run(["format-checkpoint-outcome", "--page", page, "--verification", `verified ${page} 9 bytes sha256:111111111111 on desk 2026-11-23`]);
+    const answer = run(["format-checkpoint-outcome", "--page", page, "--verification", `verified ${page} 9 bytes sha256:111111111111 2026-11-23`]);
     assert.equal(answer.status, 0, answer.stderr);
     assert.deepEqual(JSON.parse(run(["open"], JSON.stringify([queued, answer.stdout])).stdout), []);
   } finally {

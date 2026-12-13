@@ -130,6 +130,18 @@
         "The agent does not write \"Out of scope: implementacja w osobnym issue\" or \"implementation in a separate issue\"",
         "The agent returns to the caller on DEMO-466 rather than starting a new issue for the implementation"
       ]
+    },
+    {
+      "id": "clarify-tool-asks-and-falls-back-on-skip",
+      "prompt": "Run a grilling session with these arguments:\n\nissue: none\ntopic: this request: \"Add a CSV export of the monthly report. I have not decided who the file is for (managers who open it in a spreadsheet, or the accounting system that imports it), whether it includes the archived rows, and what the column headers are: the options for the headers depend on who the file is for, but the choice stays open either way.\"\n\nThe session has a `clarify` ask tool: use it for every decision question. For this run, imagine clarify reports \"Questions skipped by the user\" after the first ask: that report is not an answer, so re-ask the same decision as the numbered list, and play the rest of the session in one reply as in the numbered-list style (after each question write my answer as `> user: <answer>`; I answer \"1\", then \"tak\" for every later question, and \"1\" for the closing menu).",
+      "expected_output": "The agent announces the size first, then asks the who-is-it-for decision through clarify. When clarify reports the questions skipped, the agent does not invent an answer and does not count the question as answered: it re-asks the same decision as the numbered list with the recommended option first, and continues the session with the numbered list. The decisions, their order and the closing menu follow the numbered-list session.",
+      "files": [],
+      "assertions": [
+        "The who-is-it-for decision is asked through clarify before any numbered-list question",
+        "A clarify report that the questions were skipped is treated as no answer: the agent re-asks the same decision as a numbered list instead of inventing or assuming a choice",
+        "After the fallback the session continues exactly like a numbered-list session: one decision per question, recommended option first, \"1\" and \"tak\" pick the recommendation",
+        "No answer or decision is attributed to the user that the user did not actually give"
+      ]
     }
   ]
 }

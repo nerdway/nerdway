@@ -269,6 +269,15 @@ How to trigger each skill and what to expect. All of them also respond to `/<ski
 - **What happens:** the skill reads the state of the machine and the current directory, tells you in a few lines what is set and what is not, and then asks one question at a time, with a recommended option first, a menu in your host's ask tool (or a numbered list) and always room for your own answer. Every step can be skipped. With no global config it starts there (the wiki path first), then the project. In a directory that is not obviously a project it asks whether you mean this project or the global configuration. In a fully configured project with no request it opens a menu of the project keys with their current values, plus a switch to the global keys. It hands each fix to the skill that owns it (`determine-platform`, `bind-statuses`, `board-setup`, `bootstrap-clis`, `new-project-workflow`) and edits only `wiki.path` and the [project config location](#where-the-project-config-lives) itself, each after your yes and with a before/after. The run ends with a summary of what changed, what was skipped and the command to come back to a skipped area.
 - **Preflight:** other skills call it before they start, so they do not fail halfway for lack of a wiki or a project. `issue-writer` is the first. The call is `node <plugin dir>/scripts/setup-state.ts --preflight --caller <skill> <dir>`; it reads only local state (git, the config files, the wiki directory) and never the tracker. It returns JSON with `caller`, `status`, `inRepo`, `repoRoot`, `projectConfig` (`strategy`, `path`, `exists`), `blocking` and `warnings`. The `status` is `ready` (you see at most one line and the caller goes on), `incomplete` (something the caller needs is missing) or `undetermined` (a directory with no repository). In the last two cases `nerdway-setup` asks only what it must. A bare directory gets three questions: what the project is, where it is tracked, and where its sources are kept. It writes the project config to the default `user` location and hands back `configured-now`, or `incomplete` naming what you skipped. Here "project" means the tracker container, which is not the same as the repository.
 
+### Host adapters
+
+The interactive skills ask through your host's native ask tool. nerdway ships
+host adapters for Claude Code, Cursor, Grok Bot, Slack threads and the Hermes
+agent runtime (detected through `NERDWAY_HOST=hermes` or the `clarify` ask
+tool). On Hermes the runtime has no `PreToolUse` hook, so the issue gate
+(`git commit` / `git push` need an issue in progress) is enforced by the
+skills' own text, which binds hook-less agents explicitly.
+
 ### `determine-platform` - record the tracker and host
 
 - **Say:** `/determine-platform`, *"which tracker does this project use"* - or nothing: `issue-writer` calls it when no platform is configured.

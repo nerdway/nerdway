@@ -137,6 +137,7 @@ list, with the shape above and the recommended label ending
 1. Claude Code `AskUserQuestion`
 2. Cursor `AskQuestion` / the ask-question tool
 3. Codex `request_user_input`
+4. Hermes `clarify`
 4. Otherwise a numbered list (shape in `reference.md`). "tak", "yes" or "1"
    picks the recommendation, another number that option, any other text
    the user's own answer. On the first question only, one short line

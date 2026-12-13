@@ -41,6 +41,18 @@ test("CURSOR_TRACE_ID selects cursor", () => {
   assert.equal(detectHost({ env: { CURSOR_TRACE_ID: "abc" } }), "cursor");
 });
 
+test("clarify selects hermes", () => {
+  assert.equal(detectHost({ tools: ["clarify"] }), "hermes");
+});
+
+test("HERMES_AGENT env selects hermes", () => {
+  assert.equal(detectHost({ env: { HERMES_AGENT: "1" }, tools: ["AskUserQuestion"] }), "hermes");
+});
+
+test("slack-thread still outranks hermes on a channel event", () => {
+  assert.equal(detectHost({ slackThread: true, tools: ["clarify"] }), "slack-thread");
+});
+
 test("empty session falls back to claude-code prose path", () => {
   assert.equal(detectHost({}), "claude-code");
   assert.equal(detectHost({ env: {}, tools: [] }), "claude-code");

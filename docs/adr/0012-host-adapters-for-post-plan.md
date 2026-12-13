@@ -1,4 +1,11 @@
 # Host adapters as a fourth axis for post-plan behaviour
+## Addendum (2026-12-13)
+
+Added the `hermes` host adapter (`adapters/hosts/hermes.md`): detection
+through `NERDWAY_HOST=hermes` or the `clarify` ask tool; the post-plan ask
+through `clarify` with a numbered-list fallback on a synthetic skip;
+workstation writes through the agent's own shell. The issue gate stays
+prose-enforced — the Hermes runtime has no `PreToolUse` hook.
 
 *Amended by ADR-0013 (DEMO-481): `nerd-orchestrate` reuses `host.detect` for AIM dispatch and does not add an `orchestrate.parallel` operation; see ADR-0013.*
 

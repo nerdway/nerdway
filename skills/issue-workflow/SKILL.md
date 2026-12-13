@@ -114,17 +114,18 @@ anything. `nerdway:auto-issue-mode` does not read this axis.
 First match wins, same spirit as grill's ask-tool list. Look at this
 session's environment and tool list; do not read the platform config.
 
-1. `NERDWAY_HOST` or `AGENT_HOST` if it is `grok-bot`, `claude-code`,
-   `cursor` or `slack-thread`
+1. `NERDWAY_HOST` or `AGENT_HOST` if it is `grok-bot`, `hermes`,
+   `claude-code`, `cursor` or `slack-thread`
 2. `slack-thread` — `slackThread` from `slack-intake` when the session
    was woken from a channel event
 3. `grok-bot` — `SendToUser` (or `send_to_user`) in the tool list, or
    `GROK_BOT` set
-4. `claude-code` — `AskUserQuestion` in the tool list, or `CLAUDE_CODE` /
+4. `hermes` — the `clarify` tool in the tool list, or `HERMES_AGENT` set
+5. `claude-code` — `AskUserQuestion` in the tool list, or `CLAUDE_CODE` /
    `CLAUDECODE` set
-5. `cursor` — `AskQuestion` / ask-question in the tool list, or
+6. `cursor` — `AskQuestion` / ask-question in the tool list, or
    `CURSOR_TRACE_ID` / `CURSOR_AGENT` set
-6. else `claude-code` (the prose fallback)
+7. else `claude-code` (the prose fallback)
 
 No adapter file → the prose path in `adapters/statuses.md` *Asking the
 human to move a phase*. The ordered probe is also `scripts/lib/host-detect.ts`.

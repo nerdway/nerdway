@@ -4,7 +4,10 @@ Every project records its platform (tracker, VCS, their identifiers, the
 optional `statuses` block and the optional `pr` layout flag) in a user-owned
 store outside the repository.
 Defaults live in `<config dir>/config.yml`; the project overlay lives at the
-project-config location: `<config dir>/<project-slug>/config.yml` (`user`, the
+project-config location: `<config dir>/projects/<project-slug>/config.yml`
+(pre-0.90 installs keep the legacy `<config dir>/<project-slug>/config.yml`
+until a SessionStart migration moves it; `wiki` and `projects` are reserved
+names and a project resolving to them reports an error instead of writing) (`user`, the
 default) or `.nerdway/config.yml` in the repository (`repo`, chosen when that
 file exists). A key present in the project file
 replaces the default's key whole; missing keys come from defaults. This file

@@ -27,7 +27,7 @@ test("write-platform-config writes a validated project config", () => {
     const yaml = "tracker: github\nvcs: github\ngithub:\n  owner: nerdway\n  repo: nerdway\n";
     const run = write(["--repo", repo], yaml, { NERDWAY_CONFIG_DIR: join(root, "config") });
     assert.equal(run.status, 0, run.stderr);
-    const written = readFileSync(join(root, "config", "repo", "config.yml"), "utf8");
+    const written = readFileSync(join(root, "config", "projects", "repo", "config.yml"), "utf8");
     assert.deepEqual(parseConfig(written).value, {
       tracker: "github",
       vcs: "github",
@@ -61,9 +61,9 @@ test("write-platform-config --keys merges only those keys into the project confi
     const repo = join(root, "repo");
     mkdirSync(repo);
     const configDir = join(root, "config");
-    mkdirSync(join(configDir, "repo"), { recursive: true });
+    mkdirSync(join(configDir, "projects", "repo"), { recursive: true });
     writeFileSync(
-      join(configDir, "repo", "config.yml"),
+      join(configDir, "projects", "repo", "config.yml"),
       "tracker: github\nvcs: github\ngithub:\n  owner: nerdway\n  repo: nerdway\nado:\n  org: acme\n  project: Shop\n",
     );
     const run = write(
@@ -86,7 +86,7 @@ test("write-platform-config --keys merges only those keys into the project confi
       { NERDWAY_CONFIG_DIR: configDir },
     );
     assert.equal(run.status, 0, run.stderr);
-    const written = parseConfig(readFileSync(join(configDir, "repo", "config.yml"), "utf8")).value;
+    const written = parseConfig(readFileSync(join(configDir, "projects", "repo", "config.yml"), "utf8")).value;
     assert.equal(written?.tracker, "github");
     assert.deepEqual(written?.github, { owner: "nerdway", repo: "nerdway" });
     assert.deepEqual(written?.ado, { org: "acme", project: "Shop", team: "Shop Team", board: "Stories" });

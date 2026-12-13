@@ -9,8 +9,13 @@ import type { HostId } from "./host-detect.ts";
 import {
   configPaths,
   hasProjectConfigPath,
+  legacyUserProjectConfigPath,
+  migrateLegacyProjectConfig,
+  migrateLegacyProjectConfigs,
   projectConfigLabel,
+  isReservedConfigSlug,
   projectConfigLocation,
+  projectsDir,
   userProjectConfigPath,
   REPO_CONFIG_FILE,
   resolveConfigDir,
@@ -32,7 +37,14 @@ import {
 import { parseConfig, patchSections } from "./yaml.ts";
 import { detectMachine, type MachineKind } from "./workstation.ts";
 
-export { resolveConfigDir, resolveSlug, type ConfigLocationOptions, type ResolveSlugOptions };
+export {
+  migrateLegacyProjectConfig,
+  migrateLegacyProjectConfigs,
+  resolveConfigDir,
+  resolveSlug,
+  type ConfigLocationOptions,
+  type ResolveSlugOptions,
+};
 
 export interface ReadPlatformOptions extends ConfigLocationOptions {
   vocabulary: PlatformVocabulary;
@@ -217,7 +229,9 @@ export function resolveVault(repoRoot: string, env: NodeJS.ProcessEnv, options: 
   const fromProject = wikiPathFromSection(repoRoot, env, { ...options, home }, "project");
   if (fromProject.kind === "invalid") return { status: "invalid", errors: fromProject.errors };
   if (fromProject.kind === "ok") {
-    const projectBase = projectConfigLocation(repoRoot, env, { ...options, home }).strategy === "repo" ? repoRoot : configDir;
+    const wikiLocation = projectConfigLocation(repoRoot, env, { ...options, home });
+  const projectBase =
+    wikiLocation.strategy === "repo" ? repoRoot : join(projectsDir(configDir), wikiLocation.slug);
     return located(absoluteWikiPath(fromProject.path, home, projectBase), "project");
   }
 
@@ -257,6 +271,14 @@ export function writePlatformConfig(
   }
 
   const location = projectConfigLocation(repoRoot, env, options);
+  if (location.reserved === true) {
+    return {
+      status: "invalid",
+      errors: [
+        `project slug "${location.slug}" is reserved (wiki, projects); use the repo strategy (.nerdway/config.yml) or a .nerdbrain-slug override`,
+      ],
+    };
+  }
   const { configDir } = location;
   const defaultsPath = join(configDir, "config.yml");
   const projectPath = location.path;
@@ -445,7 +467,7 @@ export function migrateLegacyPlatform(
   }
 
   const projectPath = userProjectConfigPath(configDir, slug);
-  const sidecar = join(configDir, slug, RESOLVED_SIDECAR);
+  const sidecar = join(projectsDir(configDir), slug, RESOLVED_SIDECAR);
   const existing = readYamlFile(projectPath);
   if (existing.kind === "invalid") {
     return { status: "conflict", errors: existing.errors.map((error) => `${slug}/config.yml: ${error}`) };

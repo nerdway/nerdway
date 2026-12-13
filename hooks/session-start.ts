@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 
 import { renderContextOutput, type Runtime } from "../scripts/lib/install-check.ts";
 import { hasProjectConfigPath, projectConfigLocation } from "../scripts/lib/config-location.ts";
-import { resolveConfigDir, resolveSlug, resolveVault } from "../scripts/lib/nerdway-config.ts";
+import { migrateLegacyProjectConfigs, resolveConfigDir, resolveSlug, resolveVault } from "../scripts/lib/nerdway-config.ts";
 import { detectMachine } from "../scripts/lib/workstation.ts";
 
 const ALWAYS = new Set(["Purpose", "Stack", "Commands", "Conventions", "Active context"]);
@@ -269,6 +269,8 @@ if (invoked !== undefined && import.meta.url === pathToFileURL(resolve(invoked))
   const args = process.argv.slice(2);
   const runtime: Runtime = args[args.indexOf("--runtime") + 1] === "cursor" ? "cursor" : "claude";
   const projectDir = projectDirectory(raw, process.cwd());
+  const configDir = resolveConfigDir(process.env, process.platform, home);
+  const legacyMoved = migrateLegacyProjectConfigs(configDir);
   const aliasesPath = process.env.NERDBRAIN_ALIASES ?? join(home, ".claude", "nerdbrain.aliases");
   const options: SessionOptions = {
     vault: sessionVault(projectDir, process.env, home),

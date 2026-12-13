@@ -12,9 +12,9 @@ a rule that cannot be verified from the diff does not belong here.
 1. **No code comments**, except to state a constraint the code itself cannot
    express. A comment explaining what the next line does, where code came
    from, or why a change is correct is a violation.
-2. **Repo content is English-only** (docs, code, skill bodies); **commit
-   messages are Polish**, starting with a declarative noun form
-   (e.g. `Dodanie`, `Poprawa`).
+2. **All repository content is English-only** — docs, code, skill bodies and
+   commit messages alike. Commit summary lines use a plain imperative form
+   (`Fix ...`, `Add ...`, `Remove ...`).
 3. **Commits are atomic** — one logical change per commit; a commit mixing
    unrelated concerns is a violation.
 4. **Generated templates are never hand-edited** — `plan-template.md`,

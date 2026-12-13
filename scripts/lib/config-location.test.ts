@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { REPO_CONFIG_FILE, projectConfigLocation } from "./config-location.ts";
+import { REPO_CONFIG_FILE, legacyUserProjectConfigPath, migrateLegacyProjectConfigs, projectConfigLocation } from "./config-location.ts";
 
 function fixture(): { root: string; repo: string; configDir: string; env: NodeJS.ProcessEnv } {
   const root = mkdtempSync(join(tmpdir(), "nerdway-location-"));
@@ -20,7 +20,7 @@ test("the project config defaults to the user strategy under the config dir", ()
   try {
     assert.deepEqual(projectConfigLocation(repo, env, { home: root }), {
       strategy: "user",
-      path: join(configDir, "demo", "config.yml"),
+      path: join(configDir, "projects", "demo", "config.yml"),
       configDir,
       slug: "demo",
     });

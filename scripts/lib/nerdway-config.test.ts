@@ -166,9 +166,9 @@ test("resolves from user config", () => {
   const root = mkdtempSync(join(tmpdir(), "nerdway-read-"));
   try {
     const { env, repo, configDir } = configEnv(root);
-    mkdirSync(join(configDir, "repo"));
+    mkdirSync(join(configDir, "projects", "repo"), { recursive: true });
     writeFileSync(join(configDir, "config.yml"), "tracker: linear\nvcs: github\nlinear:\n  team: DEMO\n");
-    writeFileSync(join(configDir, "repo", "config.yml"), "tracker: github\nvcs: github\ngithub:\n  owner: nerdway\n  repo: nerdway\n");
+    writeFileSync(join(configDir, "projects", "repo", "config.yml"), "tracker: github\nvcs: github\ngithub:\n  owner: nerdway\n  repo: nerdway\n");
     const read = readOf(repo, env);
     assert.equal(read.status, "found");
     if (read.status !== "found") return;
@@ -198,8 +198,8 @@ test("readPlatformConfig: a broken project file is invalid", () => {
   const root = mkdtempSync(join(tmpdir(), "nerdway-invalid-"));
   try {
     const { env, repo, configDir } = configEnv(root);
-    mkdirSync(join(configDir, "repo"));
-    writeFileSync(join(configDir, "repo", "config.yml"), "tracker: basecamp\nvcs: github\n");
+    mkdirSync(join(configDir, "projects", "repo"), { recursive: true });
+    writeFileSync(join(configDir, "projects", "repo", "config.yml"), "tracker: basecamp\nvcs: github\n");
     const read = readOf(repo, env);
     assert.equal(read.status, "invalid");
     assert.match(read.errors[0], /basecamp/);
@@ -209,7 +209,7 @@ test("readPlatformConfig: a broken project file is invalid", () => {
 });
 
 function resolvedSidecar(configDir: string, slug = "repo"): string {
-  return join(configDir, slug, "legacy-platform.resolved");
+  return join(configDir, "projects", slug, "legacy-platform.resolved");
 }
 
 test("clear-case migration writes, reads back, and leaves CLAUDE.md byte-identical", () => {
@@ -221,7 +221,7 @@ test("clear-case migration writes, reads back, and leaves CLAUDE.md byte-identic
     const result = migrateLegacyPlatform(repo, env, optionsOf(repo));
     assert.equal(result.status, "migrated");
     if (result.status !== "migrated") return;
-    assert.equal(existsSync(join(configDir, "repo", "config.yml")), true);
+    assert.equal(existsSync(join(configDir, "projects", "repo", "config.yml")), true);
     assert.equal(readFileSync(join(repo, "CLAUDE.md"), "utf8"), original);
     const read = readOf(repo, env);
     assert.equal(read.status, "found");
@@ -246,7 +246,7 @@ test("clear-case migration leaves a section-only CLAUDE.md byte-identical", () =
     const result = migrateLegacyPlatform(repo, env, optionsOf(repo));
     assert.equal(result.status, "migrated");
     assert.equal(readFileSync(join(repo, "CLAUDE.md"), "utf8"), LEGACY);
-    assert.equal(existsSync(join(configDir, "repo", "config.yml")), true);
+    assert.equal(existsSync(join(configDir, "projects", "repo", "config.yml")), true);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -256,8 +256,8 @@ test("conflict when the project config differs writes nothing and reports", () =
   const root = mkdtempSync(join(tmpdir(), "nerdway-migrate-conflict-"));
   try {
     const { env, repo, configDir } = configEnv(root);
-    mkdirSync(join(configDir, "repo"));
-    writeFileSync(join(configDir, "repo", "config.yml"), "tracker: github\nvcs: github\ngithub:\n  owner: acme\n  repo: app\n");
+    mkdirSync(join(configDir, "projects", "repo"), { recursive: true });
+    writeFileSync(join(configDir, "projects", "repo", "config.yml"), "tracker: github\nvcs: github\ngithub:\n  owner: acme\n  repo: app\n");
     writeFileSync(join(repo, "CLAUDE.md"), LEGACY);
     const result = migrateLegacyPlatform(repo, env, optionsOf(repo));
     assert.equal(result.status, "conflict");
@@ -319,9 +319,9 @@ test("--resolve keep-user, take-repo and merge write a fingerprint and leave CLA
     const root = mkdtempSync(join(tmpdir(), `nerdway-resolve-${item.choice}-`));
     try {
       const { env, repo, configDir } = configEnv(root);
-      mkdirSync(join(configDir, "repo"));
+      mkdirSync(join(configDir, "projects", "repo"), { recursive: true });
       const userConfig = "tracker: github\nvcs: github\ngithub:\n  owner: acme\n  repo: app\n";
-      writeFileSync(join(configDir, "repo", "config.yml"), userConfig);
+      writeFileSync(join(configDir, "projects", "repo", "config.yml"), userConfig);
       writeFileSync(join(repo, "CLAUDE.md"), LEGACY);
       const result = migrateLegacyPlatform(repo, env, { ...optionsOf(repo), resolve: item.choice });
       assert.equal(result.status, item.next, item.choice);
@@ -345,8 +345,8 @@ test("editing the leftover section after --resolve asks again", () => {
   const root = mkdtempSync(join(tmpdir(), "nerdway-resolve-reedit-"));
   try {
     const { env, repo, configDir } = configEnv(root);
-    mkdirSync(join(configDir, "repo"));
-    writeFileSync(join(configDir, "repo", "config.yml"), "tracker: github\nvcs: github\ngithub:\n  owner: acme\n  repo: app\n");
+    mkdirSync(join(configDir, "projects", "repo"), { recursive: true });
+    writeFileSync(join(configDir, "projects", "repo", "config.yml"), "tracker: github\nvcs: github\ngithub:\n  owner: acme\n  repo: app\n");
     writeFileSync(join(repo, "CLAUDE.md"), LEGACY);
     const resolved = migrateLegacyPlatform(repo, env, { ...optionsOf(repo), resolve: "keep-user" });
     assert.equal(resolved.status, "stale-differs");
@@ -364,8 +364,8 @@ test("an unreadable resolution fingerprint treats a difference as unresolved", (
   const root = mkdtempSync(join(tmpdir(), "nerdway-resolve-bad-fp-"));
   try {
     const { env, repo, configDir } = configEnv(root);
-    mkdirSync(join(configDir, "repo"));
-    writeFileSync(join(configDir, "repo", "config.yml"), "tracker: github\nvcs: github\ngithub:\n  owner: acme\n  repo: app\n");
+    mkdirSync(join(configDir, "projects", "repo"), { recursive: true });
+    writeFileSync(join(configDir, "projects", "repo", "config.yml"), "tracker: github\nvcs: github\ngithub:\n  owner: acme\n  repo: app\n");
     writeFileSync(join(repo, "CLAUDE.md"), LEGACY);
     writeFileSync(resolvedSidecar(configDir), "not-a-fingerprint\n");
     const result = migrateLegacyPlatform(repo, env, optionsOf(repo));
@@ -380,9 +380,9 @@ test("readPlatformConfig: defaults apply when the project file omits a key", () 
   const root = mkdtempSync(join(tmpdir(), "nerdway-defaults-"));
   try {
     const { env, repo, configDir } = configEnv(root);
-    mkdirSync(join(configDir, "repo"));
+    mkdirSync(join(configDir, "projects", "repo"), { recursive: true });
     writeFileSync(join(configDir, "config.yml"), "tracker: github\nvcs: github\ngithub:\n  owner: acme\n  repo: app\n");
-    writeFileSync(join(configDir, "repo", "config.yml"), "vcs: gitlab\n");
+    writeFileSync(join(configDir, "projects", "repo", "config.yml"), "vcs: gitlab\n");
     const read = readOf(repo, env);
     assert.equal(read.status, "found");
     if (read.status !== "found") return;
@@ -402,9 +402,9 @@ test("resolveVault: NERDWAY_WIKI wins over NERDBRAIN_VAULT, config and the defau
   const root = mkdtempSync(join(tmpdir(), "nerdway-vault-env-"));
   try {
     const { env, repo, configDir } = configEnv(root);
-    mkdirSync(join(configDir, "repo"));
+    mkdirSync(join(configDir, "projects", "repo"), { recursive: true });
     writeFileSync(join(configDir, "config.yml"), "wiki:\n  path: /from-defaults\n");
-    writeFileSync(join(configDir, "repo", "config.yml"), "wiki:\n  path: /from-project\n");
+    writeFileSync(join(configDir, "projects", "repo", "config.yml"), "wiki:\n  path: /from-project\n");
     const wiki = join(root, "from-env");
     mkdirSync(wiki);
     const result = vaultOf(repo, { ...env, NERDWAY_WIKI: wiki, NERDBRAIN_VAULT: join(root, "legacy") });
@@ -439,9 +439,9 @@ test("resolveVault: project wiki.path wins over defaults and the implicit defaul
   const root = mkdtempSync(join(tmpdir(), "nerdway-vault-project-"));
   try {
     const { env, repo, configDir } = configEnv(root);
-    mkdirSync(join(configDir, "repo"));
+    mkdirSync(join(configDir, "projects", "repo"), { recursive: true });
     writeFileSync(join(configDir, "config.yml"), "wiki:\n  path: /from-defaults\n");
-    writeFileSync(join(configDir, "repo", "config.yml"), "wiki:\n  path: /from-project\n");
+    writeFileSync(join(configDir, "projects", "repo", "config.yml"), "wiki:\n  path: /from-project\n");
     const result = vaultOf(repo, env);
     assert.equal(result.status, "ok");
     if (result.status !== "ok") return;
@@ -612,10 +612,10 @@ test("readPlatformConfig: wiki and pr defaults plus a valid overlay are found an
   const root = mkdtempSync(join(tmpdir(), "nerdway-wiki-pr-overlay-"));
   try {
     const { env, repo, configDir } = configEnv(root);
-    mkdirSync(join(configDir, "repo"));
+    mkdirSync(join(configDir, "projects", "repo"), { recursive: true });
     writeFileSync(join(configDir, "config.yml"), "wiki:\n  path: /from-defaults\npr:\n  collapse_details: false\n");
     writeFileSync(
-      join(configDir, "repo", "config.yml"),
+      join(configDir, "projects", "repo", "config.yml"),
       "tracker: github\nvcs: github\ngithub:\n  owner: nerdway\n  repo: nerdway\n",
     );
     const read = readOf(repo, env);
@@ -668,11 +668,11 @@ test("writePlatformConfig: rewriting a project overlay keeps wiki.path", () => {
   const root = mkdtempSync(join(tmpdir(), "nerdway-write-keep-wiki-project-"));
   try {
     const { env, repo, configDir } = configEnv(root);
-    mkdirSync(join(configDir, "repo"));
-    writeFileSync(join(configDir, "repo", "config.yml"), "wiki:\n  path: /from-project\n");
+    mkdirSync(join(configDir, "projects", "repo"), { recursive: true });
+    writeFileSync(join(configDir, "projects", "repo", "config.yml"), "wiki:\n  path: /from-project\n");
     const written = writeOf(repo, env, PLATFORM);
     assert.equal(written.status, "ok");
-    const value = parseConfig(readFileSync(join(configDir, "repo", "config.yml"), "utf8")).value;
+    const value = parseConfig(readFileSync(join(configDir, "projects", "repo", "config.yml"), "utf8")).value;
     assert.deepEqual(value?.wiki, { path: "/from-project" });
     assert.equal(value?.tracker, "github");
     assert.equal(value?.vcs, "github");
@@ -698,9 +698,9 @@ test("readPlatformConfig: unknown sections on a valid platform are notices, neve
   const root = mkdtempSync(join(tmpdir(), "nerdway-unknown-found-"));
   try {
     const { env, repo, configDir } = configEnv(root);
-    mkdirSync(join(configDir, "repo"));
+    mkdirSync(join(configDir, "projects", "repo"), { recursive: true });
     writeFileSync(
-      join(configDir, "repo", "config.yml"),
+      join(configDir, "projects", "repo", "config.yml"),
       "tracker: github\nvcs: github\ngithub:\n  owner: nerdway\n  repo: nerdway\ncustom:\n  token: x\n",
     );
     const read = readOf(repo, env);
@@ -718,9 +718,9 @@ test("readPlatformConfig: unregistered extensions.id is preserved with a notice"
   const root = mkdtempSync(join(tmpdir(), "nerdway-ext-unreg-"));
   try {
     const { env, repo, configDir } = configEnv(root);
-    mkdirSync(join(configDir, "repo"));
+    mkdirSync(join(configDir, "projects", "repo"), { recursive: true });
     writeFileSync(
-      join(configDir, "repo", "config.yml"),
+      join(configDir, "projects", "repo", "config.yml"),
       "tracker: github\nvcs: github\ngithub:\n  owner: nerdway\n  repo: nerdway\nextensions:\n  demo:\n    enabled: true\n",
     );
     const read = readOf(repo, env);
@@ -769,12 +769,12 @@ test("writePlatformConfig: rewriting platform keys keeps comments and unknown se
   const root = mkdtempSync(join(tmpdir(), "nerdway-write-keep-unknown-"));
   try {
     const { env, repo, configDir } = configEnv(root);
-    mkdirSync(join(configDir, "repo"));
+    mkdirSync(join(configDir, "projects", "repo"), { recursive: true });
     const original = "# keep me\ntracker: github\nvcs: github\ngithub:\n  owner: acme\n  repo: app\ncustom:\n  token: x\n";
-    writeFileSync(join(configDir, "repo", "config.yml"), original);
+    writeFileSync(join(configDir, "projects", "repo", "config.yml"), original);
     const written = writeOf(repo, env, PLATFORM);
     assert.equal(written.status, "ok");
-    const text = readFileSync(join(configDir, "repo", "config.yml"), "utf8");
+    const text = readFileSync(join(configDir, "projects", "repo", "config.yml"), "utf8");
     assert.match(text, /# keep me/);
     assert.match(text, /custom:\n  token: x/);
     const value = parseConfig(text).value;
@@ -854,8 +854,8 @@ test("a repo-located project config is read through the same loader and merged o
   try {
     const { env, repo, configDir } = configEnv(root);
     writeFileSync(join(configDir, "config.yml"), "tracker: linear\nvcs: github\nlinear:\n  team: DEMO\n");
-    mkdirSync(join(configDir, "repo"));
-    writeFileSync(join(configDir, "repo", "config.yml"), "tracker: linear\n");
+    mkdirSync(join(configDir, "projects", "repo"), { recursive: true });
+    writeFileSync(join(configDir, "projects", "repo", "config.yml"), "tracker: linear\n");
     repoConfigured(repo, GITHUB_PROJECT);
     const read = readOf(repo, env);
     assert.equal(read.status, "found");
@@ -890,7 +890,7 @@ test("writePlatformConfig writes into the repo-located file when that strategy i
     if (written.status !== "ok") return;
     assert.equal(written.path, path);
     assert.match(readFileSync(path, "utf8"), /# team file/);
-    assert.equal(existsSync(join(configDir, "repo", "config.yml")), false);
+    assert.equal(existsSync(join(configDir, "projects", "repo", "config.yml")), false);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -929,8 +929,8 @@ test("moveProjectConfig switches user to repo and back, keeping the text byte fo
   const root = mkdtempSync(join(tmpdir(), "nerdway-move-"));
   try {
     const { env, repo, configDir } = configEnv(root);
-    const userPath = join(configDir, "repo", "config.yml");
-    mkdirSync(join(configDir, "repo"));
+    const userPath = join(configDir, "projects", "repo", "config.yml");
+    mkdirSync(join(configDir, "projects", "repo"), { recursive: true });
     const text = `# mine\n${GITHUB_PROJECT}`;
     writeFileSync(userPath, text);
     const repoPath = join(repo, ".nerdway", "config.yml");
@@ -955,18 +955,18 @@ test("moveProjectConfig refuses an existing target and a broken file", () => {
     const { env, repo, configDir } = configEnv(root);
     const opts = { home: repo, platform: "linux" as const, gitRemote: () => "" };
 
-    mkdirSync(join(configDir, "repo"));
-    writeFileSync(join(configDir, "repo", "config.yml"), "tracker: none\n");
+    mkdirSync(join(configDir, "projects", "repo"), { recursive: true });
+    writeFileSync(join(configDir, "projects", "repo", "config.yml"), "tracker: none\n");
     repoConfigured(repo, GITHUB_PROJECT);
     const clash = moveProjectConfig(repo, env, "user", opts);
     assert.equal(clash.status, "refused");
-    assert.equal(readFileSync(join(configDir, "repo", "config.yml"), "utf8"), "tracker: none\n");
+    assert.equal(readFileSync(join(configDir, "projects", "repo", "config.yml"), "utf8"), "tracker: none\n");
     assert.equal(readFileSync(join(repo, ".nerdway", "config.yml"), "utf8"), GITHUB_PROJECT);
 
-    rmSync(join(configDir, "repo", "config.yml"));
+    rmSync(join(configDir, "projects", "repo", "config.yml"));
     writeFileSync(join(repo, ".nerdway", "config.yml"), "tracker: [\n");
     assert.equal(moveProjectConfig(repo, env, "user", opts).status, "refused");
-    assert.equal(existsSync(join(configDir, "repo", "config.yml")), false);
+    assert.equal(existsSync(join(configDir, "projects", "repo", "config.yml")), false);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -977,7 +977,7 @@ test("moveProjectConfig with no config yet: repo creates the repo-located file, 
   try {
     const { env, repo, configDir } = configEnv(root);
     const opts = { home: repo, platform: "linux" as const, gitRemote: () => "" };
-    assert.deepEqual(moveProjectConfig(repo, env, "user", opts), { status: "unchanged", path: join(configDir, "repo", "config.yml") });
+    assert.deepEqual(moveProjectConfig(repo, env, "user", opts), { status: "unchanged", path: join(configDir, "projects", "repo", "config.yml") });
     assert.equal(existsSync(join(configDir, "repo")), false);
     const repoPath = join(repo, ".nerdway", "config.yml");
     assert.deepEqual(moveProjectConfig(repo, env, "repo", opts), { status: "created", path: repoPath });
@@ -995,12 +995,14 @@ test("a relative wiki.path resolves from the repo root under the repo strategy a
     const { env, repo, configDir } = configEnv(root);
     const opts = { home: join(root, "home"), platform: "linux" as const, gitRemote: () => "" };
 
-    mkdirSync(join(configDir, "repo"));
-    writeFileSync(join(configDir, "repo", "config.yml"), "wiki:\n  path: docs/wiki\n");
+    mkdirSync(join(configDir, "projects", "repo"), { recursive: true });
+    writeFileSync(join(configDir, "projects", "repo", "config.yml"), "wiki:\n  path: docs/wiki\n");
     const user = resolveVault(repo, env, opts);
-    assert.equal(user.status === "ok" && user.path, join(configDir, "docs", "wiki"));
+    assert.equal(
+      user.status === "ok" && user.path,
+      join(configDir, "projects", "repo", "docs", "wiki"),
+    );
 
-    rmSync(join(configDir, "repo"), { recursive: true });
     repoConfigured(repo, "wiki:\n  path: docs/wiki\n");
     const inRepo = resolveVault(repo, env, opts);
     assert.equal(inRepo.status === "ok" && inRepo.path, join(repo, "docs", "wiki"));

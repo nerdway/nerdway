@@ -10,7 +10,8 @@ const read = (path: string) => readFileSync(join(root, path), "utf8");
 
 const SKILL = "skills/grill/SKILL.md";
 const REFERENCE = "skills/grill/reference.md";
-const SKILL_BUDGET_BYTES = 11_000;
+// 0.90.0: +1 line for the hermes host entry in the ask-tool list (11_013 bytes on disk).
+const SKILL_BUDGET_BYTES = 11_024;
 const VOICE_HEADING = "Voice: developer to developer";
 const INTERNAL_PHRASES = [
   ["frontier"],

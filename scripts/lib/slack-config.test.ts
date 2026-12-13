@@ -24,9 +24,9 @@ test("the project channel and the default owner merge", () => {
   const { root, repo, configDir, env } = layout("nerdway-slack-merge-");
   try {
     writeFileSync(join(repo, ".nerdbrain-slug"), "demo\n");
-    mkdirSync(join(configDir, "demo"));
+    mkdirSync(join(configDir, "projects", "demo"), { recursive: true });
     writeFileSync(join(configDir, "config.yml"), "slack:\n  owner: U0123456789\n  autonomous: true\n");
-    writeFileSync(join(configDir, "demo", "config.yml"), "slack:\n  channel: C0123456789\n");
+    writeFileSync(join(configDir, "projects", "demo", "config.yml"), "slack:\n  channel: C0123456789\n");
     const read = readSlackConfig("demo", io(repo, env));
     assert.equal(read.status, "found");
     assert.deepEqual(read.value, {
@@ -57,8 +57,8 @@ test("an ambiguous channel is an error", () => {
 test("an unknown channel is absent", () => {
   const { root, configDir } = layout("nerdway-slack-absent-");
   try {
-    mkdirSync(join(configDir, "demo"));
-    writeFileSync(join(configDir, "demo", "config.yml"), "slack:\n  channel: C0123456789\n");
+    mkdirSync(join(configDir, "projects", "demo"), { recursive: true });
+    writeFileSync(join(configDir, "projects", "demo", "config.yml"), "slack:\n  channel: C0123456789\n");
     assert.deepEqual(findProjectByChannel(configDir, "C9999999999"), { status: "absent" });
     assert.deepEqual(findProjectByChannel(join(configDir, "missing"), "C0123456789"), { status: "absent" });
   } finally {
@@ -70,12 +70,12 @@ test("bad IDs fail the schema pattern", () => {
   const { root, repo, configDir, env } = layout("nerdway-slack-bad-id-");
   try {
     writeFileSync(join(repo, ".nerdbrain-slug"), "demo\n");
-    mkdirSync(join(configDir, "demo"));
-    writeFileSync(join(configDir, "demo", "config.yml"), "slack:\n  owner: user-name\n");
+    mkdirSync(join(configDir, "projects", "demo"), { recursive: true });
+    writeFileSync(join(configDir, "projects", "demo", "config.yml"), "slack:\n  owner: user-name\n");
     const owner = readSlackConfig("demo", io(repo, env));
     assert.equal(owner.status, "invalid");
     assert.match(owner.errors[0] ?? "", /slack\.owner/);
-    writeFileSync(join(configDir, "demo", "config.yml"), "slack:\n  channel: general\n");
+    writeFileSync(join(configDir, "projects", "demo", "config.yml"), "slack:\n  channel: general\n");
     const channel = readSlackConfig("demo", io(repo, env));
     assert.equal(channel.status, "invalid");
     assert.match(channel.errors[0] ?? "", /slack\.channel/);
@@ -88,9 +88,9 @@ test("`autonomous` defaults to false", () => {
   const { root, repo, configDir, env } = layout("nerdway-slack-auto-");
   try {
     writeFileSync(join(repo, ".nerdbrain-slug"), "demo\n");
-    mkdirSync(join(configDir, "demo"));
+    mkdirSync(join(configDir, "projects", "demo"), { recursive: true });
     writeFileSync(join(configDir, "config.yml"), "slack:\n  owner: U0123456789\n");
-    writeFileSync(join(configDir, "demo", "config.yml"), "slack:\n  channel: C0123456789\n");
+    writeFileSync(join(configDir, "projects", "demo", "config.yml"), "slack:\n  channel: C0123456789\n");
     const read = readSlackConfig("demo", io(repo, env));
     assert.equal(read.status, "found");
     assert.equal(read.value?.autonomous, false);

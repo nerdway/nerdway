@@ -26,7 +26,7 @@ test("where reports the strategy, the path and whether the file exists", () => {
   try {
     const result = run(["where", repo], configDir);
     assert.equal(result.status, 0);
-    assert.deepEqual(JSON.parse(result.stdout), { strategy: "user", path: join(configDir, "demo", "config.yml"), exists: false });
+    assert.deepEqual(JSON.parse(result.stdout), { strategy: "user", path: join(configDir, "projects", "demo", "config.yml"), exists: false });
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -35,18 +35,18 @@ test("where reports the strategy, the path and whether the file exists", () => {
 test("move prints before and after, and refuses with exit 4 instead of overwriting", () => {
   const { root, repo, configDir } = fixture();
   try {
-    mkdirSync(join(configDir, "demo"), { recursive: true });
-    writeFileSync(join(configDir, "demo", "config.yml"), "tracker: none\n");
+    mkdirSync(join(configDir, "projects", "demo"), { recursive: true });
+    writeFileSync(join(configDir, "projects", "demo", "config.yml"), "tracker: none\n");
     const moved = run(["move", "--to", "repo", repo], configDir);
     assert.equal(moved.status, 0);
     assert.deepEqual(JSON.parse(moved.stdout), {
       status: "moved",
       strategy: "repo",
-      before: join(configDir, "demo", "config.yml"),
+      before: join(configDir, "projects", "demo", "config.yml"),
       after: join(repo, ".nerdway", "config.yml"),
     });
     assert.equal(existsSync(join(repo, ".nerdway", "config.yml")), true);
-    writeFileSync(join(configDir, "demo", "config.yml"), "tracker: none\n");
+    writeFileSync(join(configDir, "projects", "demo", "config.yml"), "tracker: none\n");
     assert.equal(run(["move", "--to", "user", repo], configDir).status, 4);
   } finally {
     rmSync(root, { recursive: true, force: true });

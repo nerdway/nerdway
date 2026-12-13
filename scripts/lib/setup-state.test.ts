@@ -126,8 +126,8 @@ test("project-config and platform-config report the strategy and the recorded pl
 
 test("clis: names the CLIs the platform needs that do not run", () => {
   withFixture({}, (f) => {
-    mkdirSync(join(f.configDir, "demo"));
-    writeFileSync(join(f.configDir, "demo", "config.yml"), GITHUB);
+    mkdirSync(join(f.configDir, "projects", "demo"), { recursive: true });
+    writeFileSync(join(f.configDir, "projects", "demo", "config.yml"), GITHUB);
     const asked: string[] = [];
     const result = probe(f, "cli-path", (command) => {
       asked.push(command);
@@ -163,12 +163,12 @@ test("preflight: undetermined outside a repo, incomplete without a platform, rea
     assert.ok(before.blocking.length > 0);
     assert.ok(before.blocking.every((check) => check.preflight && check.status === "missing"));
 
-    mkdirSync(join(f.configDir, "demo"));
-    writeFileSync(join(f.configDir, "demo", "config.yml"), GITHUB);
+    mkdirSync(join(f.configDir, "projects", "demo"), { recursive: true });
+    writeFileSync(join(f.configDir, "projects", "demo", "config.yml"), GITHUB);
     const after = preflightSummary(buildSetupState(context(f), core), "issue-writer");
     assert.equal(after.status, "ready");
     assert.deepEqual(after.blocking, []);
-    assert.deepEqual(after.projectConfig, { strategy: "user", path: join(f.configDir, "demo", "config.yml"), exists: true });
+    assert.deepEqual(after.projectConfig, { strategy: "user", path: join(f.configDir, "projects", "demo", "config.yml"), exists: true });
   });
 });
 
@@ -213,8 +213,8 @@ test("preflight on a fresh machine: no global config and no wiki is incomplete, 
 test("tracker-mode: warns until single or dual mode is chosen, ok once it is", () => {
   withFixture({}, (f) => {
     assert.equal(probe(f, "agent-tracker").status, "missing");
-    mkdirSync(join(f.configDir, "demo"));
-    const file = join(f.configDir, "demo", "config.yml");
+    mkdirSync(join(f.configDir, "projects", "demo"), { recursive: true });
+    const file = join(f.configDir, "projects", "demo", "config.yml");
     writeFileSync(file, GITHUB);
     assert.equal(probe(f, "agent-tracker").status, "warn");
     writeFileSync(file, `${GITHUB}agent_tracker: none\n`);

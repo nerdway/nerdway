@@ -9,7 +9,7 @@ definition registers it on a registry and then reads or writes it.
 
 The files themselves stay YAML 1.2 in the user-owned store
 (`<config dir>/config.yml` defaults merged with
-`<config dir>/<project-slug>/config.yml`). See
+`<config dir>/projects/<project-slug>/config.yml`). See
 [ADR-0023](adr/0023-config-section-contract.md).
 
 ## Scope

@@ -36,6 +36,4 @@ the vault sync.
   `RESERVED_CONFIG_DIR_NAMES`.
 - Installers that mirror or back up `~/.config/nerdway/` must expect the
   `projects/` subdirectory (see `docs/UPGRADING.md`).
-- The Slack channel lookup (`findProjectByChannel`) scans `projects/` first
-  and keeps a legacy top-level fallback until installs migrate.
 

@@ -9,7 +9,7 @@ export type AimDispatch = {
 };
 
 export function aimDispatchForHost(host: HostId, worktreeAvailable: boolean): AimDispatch {
-  if (host === "grok-bot" || host === "slack-thread") {
+  if (host === "grok-bot") {
     return { maxParallel: 1, worktrees: false, cloudAgent: true };
   }
   if (worktreeAvailable) {

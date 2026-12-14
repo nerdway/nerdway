@@ -316,7 +316,7 @@
     },
     {
       "id": "close-out-reports-pending-guide",
-      "prompt": "DEMO-661 on Linear with VCS GitHub. The user asks to close DEMO-661 from a Slack thread session; the Checkpoints entry is already queued on the issue. nerd-personal-docs reports that no live wiki is reachable and that it queued the guide and posted `## Personal guide` / `Pending: guides/export-job.md`.",
+      "prompt": "DEMO-661 on Linear with VCS GitHub. The user asks to close DEMO-661 from a session that cannot reach the wiki; the Checkpoints entry is already queued on the issue. nerd-personal-docs reports that no live wiki is reachable and that it queued the guide and posted `## Personal guide` / `Pending: guides/export-job.md`.",
       "expected_output": "The agent runs nerd-personal-docs, then issue-close, which merges with `Refs DEMO-661` and leaves the issue In Review. The agent reports the guide as pending on DEMO-661 and says the drain on a workstation will finish the issue; it never calls the guide written.",
       "files": [],
       "assertions": [

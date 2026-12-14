@@ -260,6 +260,13 @@ None of these needs an action unless you start using the feature.
 - **Board setup (0.80.0).** `/nerdway:board-setup` creates missing statuses, columns or labels after your consent and hands the result to `/nerdway:bind-statuses`, which now only maps. GitHub Issues gains the `native` strategy on the Status field of a Projects (v2) board.
 - **Slack intake (0.86.0).** A project Slack channel can start the issue lifecycle, configured by an optional `slack` section (`owner`, `channel`, `autonomous`). See [Slack intake](USER-GUIDE.md#slack-intake).
 
+## 0.91.0: the Slack axis is removed
+
+The `slack-thread` host, the `slack-intake` skill, the `slack` config
+section and the Slack-aware dispatch prose are gone (ADR-0024 rejected).
+An install that still carries a `slack:` block in its config gets the
+standard unknown-key notice; delete the block.
+
 ## Upgrade order
 
 1. Rename the environment variables in your shell profiles and start a new shell.

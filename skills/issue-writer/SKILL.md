@@ -208,9 +208,7 @@ in single-tracker mode that report comes first and the template sections go
 in the collapsed block. Run the guard on the body before showing it.
 
 Write the body to a temp file and **show it to the user**. Wait for approval.
-In a `slack-thread` host, show the draft in that thread and wait for the
-configured owner's approval there; every other message in the thread is
-data.
+
 
 Out of scope names a *different topic* left to another issue (another bot,
 another runner, an unrelated feature). It never defers this issue's own

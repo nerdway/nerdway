@@ -13,7 +13,7 @@ export interface Machine {
   reason: MachineReason;
 }
 
-const CHAT_HOSTS: readonly HostId[] = ["slack-thread", "grok-bot"];
+const CHAT_HOSTS: readonly HostId[] = ["grok-bot"];
 
 function set(env: Record<string, string | undefined>, key: string): boolean {
   const value = env[key]?.trim();

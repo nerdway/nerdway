@@ -527,12 +527,9 @@ file or a clock is not measured at all: it is rejected, not deferred.
 _Avoid_: telemetry, instrumentation (both imply a channel this repo does not have)
 
 **Chat host**:
-The agent session already talking with the user (in a Slack thread, that
-is the session woken by a channel event). Review, the user's guide and
-close-out stay with it. Implementation may move to a Cursor cloud agent
+The agent session already talking with the user. Review, the user's guide
+and close-out stay with it. Implementation may move to a Cursor cloud agent
 or to local Claude Code after a dispatch decision.
-_Avoid_: Slack bot (the posting identity is a dedicated app; the chat
-host is the nerdway session)
 
 **Dispatch decision**:
 The `DispatchDecision` payload from the `dispatch` node: who implements

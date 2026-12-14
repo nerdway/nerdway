@@ -1,4 +1,4 @@
-export const HOST_IDS = ["grok-bot", "claude-code", "cursor", "slack-thread"] as const;
+export const HOST_IDS = ["grok-bot", "hermes", "claude-code", "cursor", "slack-thread"] as const;
 
 export type HostId = (typeof HOST_IDS)[number];
 
@@ -44,6 +44,7 @@ export function detectHost(input: HostDetectInput = {}): HostId {
   if (input.slackThread === true) return "slack-thread";
 
   if (hasTool(tools, "sendtouser") || set(env, "GROK_BOT")) return "grok-bot";
+  if (hasTool(tools, "clarify") || set(env, "HERMES_AGENT")) return "hermes";
   if (hasTool(tools, "askuserquestion") || set(env, "CLAUDE_CODE") || set(env, "CLAUDECODE")) {
     return "claude-code";
   }

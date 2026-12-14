@@ -377,8 +377,8 @@ test("the drain probe counts a user-located or a repo-located project config as 
     writeFileSync(join(project, ".nerdway", "config.yml"), "tracker: none\n");
     assert.equal(projectConfigured(project, env, root, aliases), true);
     rmSync(join(project, ".nerdway"), { recursive: true });
-    mkdirSync(join(configDir, "demo"), { recursive: true });
-    writeFileSync(join(configDir, "demo", "config.yml"), "tracker: none\n");
+    mkdirSync(join(configDir, "projects", "demo"), { recursive: true });
+    writeFileSync(join(configDir, "projects", "demo", "config.yml"), "tracker: none\n");
     assert.equal(projectConfigured(project, env, root, aliases), true);
   } finally {
     rmSync(root, { recursive: true, force: true });

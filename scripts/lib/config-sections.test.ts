@@ -133,7 +133,7 @@ test("read/write isolation: writing extensions.demo keeps comments, wiki, platfo
   const root = mkdtempSync(join(tmpdir(), "nerdway-section-iso-"));
   try {
     const { env, repo, configDir } = configEnv(root);
-    mkdirSync(join(configDir, "repo"));
+    mkdirSync(join(configDir, "projects", "repo"), { recursive: true });
     const original = [
       "# keep me",
       "wiki:",
@@ -150,7 +150,7 @@ test("read/write isolation: writing extensions.demo keeps comments, wiki, platfo
       "    enabled: false",
       "",
     ].join("\n");
-    writeFileSync(join(configDir, "repo", "config.yml"), original);
+    writeFileSync(join(configDir, "projects", "repo", "config.yml"), original);
     const registry = createSectionRegistry();
     registry.registerSection(demoSection());
     const written = writeSection("demo", { enabled: true }, {
@@ -163,7 +163,7 @@ test("read/write isolation: writing extensions.demo keeps comments, wiki, platfo
       trackerAdapters: new Map(),
     });
     assert.equal(written.status, "ok");
-    const text = readFileSync(join(configDir, "repo", "config.yml"), "utf8");
+    const text = readFileSync(join(configDir, "projects", "repo", "config.yml"), "utf8");
     assert.match(text, /# keep me/);
     assert.match(text, /path: \/vault # vault/);
     assert.match(text, /tracker: github/);
@@ -216,9 +216,9 @@ test("slack is a built-in core section and keeps other sections intact on write"
   const root = mkdtempSync(join(tmpdir(), "nerdway-section-slack-"));
   try {
     const { env, repo, configDir } = configEnv(root);
-    mkdirSync(join(configDir, "repo"));
+    mkdirSync(join(configDir, "projects", "repo"), { recursive: true });
     writeFileSync(
-      join(configDir, "repo", "config.yml"),
+      join(configDir, "projects", "repo", "config.yml"),
       ["# keep me", "wiki:", "  path: /vault", "tracker: github", "vcs: github", "github:", "  owner: acme", "  repo: app", ""].join("\n"),
     );
     const slack = getSection("slack");
@@ -233,7 +233,7 @@ test("slack is a built-in core section and keeps other sections intact on write"
       trackerAdapters: new Map(),
     });
     assert.equal(written.status, "ok");
-    const text = readFileSync(join(configDir, "repo", "config.yml"), "utf8");
+    const text = readFileSync(join(configDir, "projects", "repo", "config.yml"), "utf8");
     assert.match(text, /# keep me/);
     assert.match(text, /path: \/vault/);
     assert.match(text, /tracker: github/);

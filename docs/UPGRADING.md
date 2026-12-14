@@ -1,5 +1,16 @@
 # Upgrading from 0.75.0 or earlier
 
+## 0.90.0: project configs move into `projects/`
+
+User-strategy project configs moved from `<config dir>/<slug>/config.yml` to
+`<config dir>/projects/<slug>/config.yml` (ADR-0027). The SessionStart hook
+moves every legacy project directory on the first session after the update;
+`wiki/` is never touched, and a project whose slug resolves to `wiki` or
+`projects` now reports a reserved-name error instead of writing into a
+nerdway-owned directory; switch that project to the `repo` strategy or give
+it a `.nerdbrain-slug` override. Nothing to do by hand; the first session
+after the update migrates the machine.
+
 This page takes an install of nerdway 0.75.0 or earlier to the current `main` (0.88.0). Several changes in between are breaking and have no compatibility alias: old names are ignored without a warning. Work through the sections in order, or jump to [Upgrade order](#upgrade-order) for the short version.
 
 Upgrades from one recent `main` commit to the next need nothing from this page. The install check at session start tells you when your copy is behind and how to update it (see [The plugin tells you when it is out of date](USER-GUIDE.md#the-plugin-tells-you-when-it-is-out-of-date)).

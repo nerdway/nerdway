@@ -1,4 +1,9 @@
 # nerd-orchestrate reuses host detect; parallel recipes stay in the skill
+## Addendum (2026-12-13)
+
+The `hermes` host (ADR-0012 addendum) can parallelize the islands through
+its own subagent API when the runtime exposes one; the sequential fallback
+in the skills remains the contract whenever it does not.
 
 `nerd-orchestrate` has to branch on the running host when it dispatches
 `auto-issue-mode`: Claude Code and Cursor may run at most two AIM subagents

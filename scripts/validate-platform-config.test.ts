@@ -20,8 +20,8 @@ function repoWithConfig(yaml: string | null, claudeMd?: string) {
   const configDir = join(root, "config");
   mkdirSync(configDir);
   if (yaml !== null) {
-    mkdirSync(join(configDir, "repo"));
-    writeFileSync(join(configDir, "repo", "config.yml"), yaml);
+    mkdirSync(join(configDir, "projects", "repo"), { recursive: true });
+    writeFileSync(join(configDir, "projects", "repo", "config.yml"), yaml);
   }
   if (claudeMd !== undefined) writeFileSync(join(repo, "CLAUDE.md"), claudeMd);
   return { root, repo, configDir, env: { NERDWAY_CONFIG_DIR: configDir } as NodeJS.ProcessEnv };
@@ -111,7 +111,7 @@ test("--resolve keep-user|take-repo|merge finishes a conflict and leaves CLAUDE.
       const result = run(["--print", "--resolve", choice, repo], env);
       assert.equal(result.status, 0, `${choice}: ${result.stderr}`);
       assert.equal(readFileSync(join(repo, "CLAUDE.md"), "utf8"), LEGACY, choice);
-      assert.equal(existsSync(join(configDir, "repo", "legacy-platform.resolved")), true, choice);
+      assert.equal(existsSync(join(configDir, "projects", "repo", "legacy-platform.resolved")), true, choice);
       const value = JSON.parse(result.stdout) as { github: { owner: string } };
       assert.equal(value.github.owner, choice === "take-repo" ? "nerdway" : "acme", choice);
       if (choice === "keep-user") {

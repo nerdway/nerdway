@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync, statSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, renameSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, join, relative } from "node:path";
 
 export interface ResolveSlugOptions {
   aliasesPath?: string;
@@ -43,6 +43,70 @@ function isFile(path: string): boolean {
   } catch {
     return false;
   }
+}
+
+function isDir(path: string): boolean {
+  try {
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+/** User-strategy project configs live under this config-dir subdirectory. */
+export const PROJECTS_DIR_NAME = "projects";
+
+/** Config-dir entries nerdway owns for itself; a project slug may not shadow them. */
+export const RESERVED_CONFIG_DIR_NAMES = ["wiki", PROJECTS_DIR_NAME] as const;
+
+export function projectsDir(configDir: string): string {
+  return join(configDir, PROJECTS_DIR_NAME);
+}
+
+export function isReservedConfigSlug(slug: string): boolean {
+  return (RESERVED_CONFIG_DIR_NAMES as readonly string[]).includes(slug);
+}
+
+/** The pre-0.90 user-strategy layout, read for compatibility and migrated on contact. */
+export function legacyUserProjectConfigPath(configDir: string, slug: string): string {
+  return join(configDir, slug, "config.yml");
+}
+
+/**
+ * Move a legacy `<config dir>/<slug>/` project directory into `projects/<slug>/`.
+ * Idempotent: nothing to move returns null, a project already migrated keeps its
+ * new config, and a reserved name (`wiki`, `projects`) is refused — those
+ * directories belong to nerdway itself, never to a project.
+ */
+export function migrateLegacyProjectConfig(configDir: string, slug: string): string | null {
+  if (isReservedConfigSlug(slug)) return null;
+  const legacyDir = join(configDir, slug);
+  const legacyFile = join(legacyDir, "config.yml");
+  if (!isFile(legacyFile)) return null;
+  const newDir = join(projectsDir(configDir), slug);
+  const newFile = join(newDir, "config.yml");
+  if (isFile(newFile)) return newFile;
+  mkdirSync(projectsDir(configDir), { recursive: true });
+  renameSync(legacyDir, newDir);
+  return newFile;
+}
+
+/**
+ * Session-start sweep: move every legacy `<config dir>/<slug>/config.yml` into
+ * `projects/<slug>/`. Reserved names and directories without a `config.yml` are
+ * skipped. Idempotent; returns a human-readable report of what moved.
+ */
+export function migrateLegacyProjectConfigs(configDir: string): string[] {
+  const moved: string[] = [];
+  if (!isDir(configDir)) return moved;
+  for (const name of readdirSync(configDir).sort()) {
+    const dir = join(configDir, name);
+    if (!isDir(dir) || isReservedConfigSlug(name)) continue;
+    if (!isFile(join(dir, "config.yml"))) continue;
+    const target = migrateLegacyProjectConfig(configDir, name);
+    if (target !== null) moved.push(relative(configDir, target));
+  }
+  return moved;
 }
 
 function readText(path: string): string | null {
@@ -132,11 +196,13 @@ export interface ProjectConfigLocation {
   path: string;
   configDir: string;
   slug: string;
+  /** True when the slug shadows a nerdway-owned config-dir name (wiki, projects). */
+  reserved?: true;
 }
 
-/** The user-strategy path, `<config dir>/<slug>/config.yml`. */
+/** The user-strategy path, `<config dir>/projects/<slug>/config.yml`. */
 export function userProjectConfigPath(configDir: string, slug: string): string {
-  return join(configDir, slug, "config.yml");
+  return join(projectsDir(configDir), slug, "config.yml");
 }
 
 /**
@@ -152,7 +218,19 @@ export function projectConfigLocation(
   const { configDir, slug } = configPaths(repoRoot, env, options);
   const repoPath = join(repoRoot, REPO_CONFIG_FILE);
   if (isFile(repoPath)) return { strategy: "repo", path: repoPath, configDir, slug };
-  return { strategy: "user", path: userProjectConfigPath(configDir, slug), configDir, slug };
+  const path = userProjectConfigPath(configDir, slug);
+  if (isFile(path)) return { strategy: "user", path, configDir, slug };
+  if (!isReservedConfigSlug(slug)) {
+    const migrated = migrateLegacyProjectConfig(configDir, slug);
+    if (migrated !== null) return { strategy: "user", path, configDir, slug };
+  }
+  return {
+    strategy: "user",
+    path,
+    configDir,
+    slug,
+    ...(isReservedConfigSlug(slug) ? { reserved: true as const } : {}),
+  };
 }
 
 /** The short name a message uses for the project file: `<slug>/config.yml` or `.nerdway/config.yml`. */

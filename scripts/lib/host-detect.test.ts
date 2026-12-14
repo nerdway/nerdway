@@ -49,10 +49,6 @@ test("HERMES_AGENT env selects hermes", () => {
   assert.equal(detectHost({ env: { HERMES_AGENT: "1" }, tools: ["AskUserQuestion"] }), "hermes");
 });
 
-test("slack-thread still outranks hermes on a channel event", () => {
-  assert.equal(detectHost({ slackThread: true, tools: ["clarify"] }), "slack-thread");
-});
-
 test("empty session falls back to claude-code prose path", () => {
   assert.equal(detectHost({}), "claude-code");
   assert.equal(detectHost({ env: {}, tools: [] }), "claude-code");
@@ -62,15 +58,9 @@ test("grok-bot wins over claude-code when both tools are present", () => {
   assert.equal(detectHost({ tools: ["AskUserQuestion", "SendToUser"] }), "grok-bot");
 });
 
-test("slackThread selects slack-thread over SendToUser", () => {
-  assert.equal(detectHost({ slackThread: true, tools: ["SendToUser"] }), "slack-thread");
-  assert.equal(detectHost({ slackThread: true, tools: ["AskQuestion"] }), "slack-thread");
-});
-
 test("explicit NERDWAY_HOST still wins", () => {
   assert.equal(
-    detectHost({ env: { NERDWAY_HOST: "cursor" }, slackThread: true, tools: ["SendToUser"] }),
+    detectHost({ env: { NERDWAY_HOST: "cursor" }, tools: ["SendToUser"] }),
     "cursor",
   );
-  assert.equal(detectHost({ env: { NERDWAY_HOST: "slack-thread" }, tools: ["SendToUser"] }), "slack-thread");
 });

@@ -812,7 +812,7 @@ test("resolveVault: a directory on a remote machine is never live, even as a ful
   try {
     const { env, repo, configDir } = configEnv(root);
     mkdirSync(join(configDir, "wiki", ".obsidian"), { recursive: true });
-    for (const extra of [{ NERDWAY_MACHINE: "remote" }, { CLAUDE_CODE_REMOTE: "true" }, { NERDWAY_HOST: "slack-thread" }]) {
+    for (const extra of [{ NERDWAY_MACHINE: "remote" }, { CLAUDE_CODE_REMOTE: "true" }, { NERDWAY_HOST: "grok-bot" }]) {
       const result = vaultOf(repo, { ...env, ...extra });
       assert.equal(result.status, "ok");
       if (result.status !== "ok") return;
@@ -833,7 +833,7 @@ test("resolveVault: a missing directory is not live; the host option feeds the m
     const missing = vaultOf(repo, { ...env, NERDWAY_MACHINE: "workstation" });
     assert.equal(missing.status === "ok" && missing.live, false);
     assert.equal(missing.status === "ok" && missing.reason, "missing");
-    const chat = resolveVault(repo, env, { home: repo, platform: "linux", gitRemote: () => "", host: "slack-thread" });
+    const chat = resolveVault(repo, env, { home: repo, platform: "linux", gitRemote: () => "", host: "grok-bot" });
     assert.equal(chat.status === "ok" && chat.machine, "remote");
   } finally {
     rmSync(root, { recursive: true, force: true });

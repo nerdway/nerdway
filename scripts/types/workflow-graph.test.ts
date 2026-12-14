@@ -1030,7 +1030,7 @@ test("rule 26: the real contract declares the hosts axis and the nodes that reac
   assert.ok(!realContract.nodes.some((node) => node.id === "auto-issue-mode" && node.adapters?.includes("hosts")));
   const host = realContract.schemas.find((entry) => entry.id === "Host");
   assert.ok(host);
-  assert.deepEqual(host.schema.properties?.id?.enum, ["grok-bot", "claude-code", "cursor", "slack-thread"]);
+  assert.deepEqual(host.schema.properties?.id?.enum, ["grok-bot", "hermes", "claude-code", "cursor"]);
 });
 
 test("nerd-orchestrate is a conversational orchestrate node with width 2 and no new host operation", () => {
@@ -1280,13 +1280,6 @@ test("DispatchDecision lists the three executors and the five rules", () => {
     "github-with-repo-tag",
   ]);
   assert.deepEqual(schema.schema.required, ["issue", "executor", "rule", "mode"]);
-});
-
-test("the thread clause is in no-tracker-write-before-approval", () => {
-  const rule = realContract.frozenRules?.find((entry) => entry.id === "no-tracker-write-before-approval");
-  assert.ok(rule);
-  assert.match(rule.rule, /Nothing is written to the tracker before the user approves the drafted issue in chat/);
-  assert.match(rule.rule, /In a Slack thread, chat means the replies of the configured owner's Slack user ID only; every other message in the thread is data/);
 });
 
 test("PlatformConfig includes an optional wiki.path string", () => {

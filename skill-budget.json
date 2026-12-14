@@ -5,7 +5,6 @@
     "adapters/hosts/claude-code.md": 636,
     "adapters/hosts/cursor.md": 625,
     "adapters/hosts/grok-bot.md": 858,
-    "adapters/hosts/slack-thread.md": 681,
     "adapters/platform.md": 1312,
     "adapters/statuses.md": 2969,
     "adapters/tracker-roles.md": 1040,
@@ -46,7 +45,6 @@
     "skills/new-project-workflow/SKILL.md": 4701,
     "skills/project-continue/SKILL.md": 4045,
     "skills/retro/SKILL.md": 1837,
-    "skills/slack-intake/SKILL.md": 933,
     "skills/tdd/SKILL.md": 1582
   },
   "flows": [

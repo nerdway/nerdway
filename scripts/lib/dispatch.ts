@@ -123,7 +123,7 @@ export function decideDispatch(input: DispatchInput): DispatchResult {
 }
 
 const EXECUTOR_PROMPT = readFileSync(
-  join(dirname(fileURLToPath(import.meta.url)), "..", "..", "skills", "slack-intake", "executor-prompt.md"),
+  join(dirname(fileURLToPath(import.meta.url)), "..", "executor-prompt.md"),
   "utf8",
 );
 

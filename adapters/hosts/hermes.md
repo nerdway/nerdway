@@ -13,9 +13,7 @@ when:
 2. the session's tool list includes the `clarify` ask tool; or
 3. `HERMES_AGENT` is set in the environment.
 
-`slack-thread` wins when the session was woken from a channel thread, even if
-`clarify` is present, because that conversation belongs to the thread. A
-session that also carries `SendToUser` or `AskUserQuestion` stays `hermes`
+A session that also carries `SendToUser` or `AskUserQuestion` stays `hermes`
 when any of the signals above matched first.
 
 ## Operations

@@ -93,7 +93,7 @@ test("resolve-vault.ts --json --host marks a chat host as remote and never live"
     mkdirSync(wiki);
     const local = run(["--json", repo], { NERDWAY_WIKI: wiki });
     assert.equal(JSON.parse(local.stdout).live, true);
-    const chat = run(["--json", "--host", "slack-thread", repo], { NERDWAY_WIKI: wiki });
+    const chat = run(["--json", "--host", "grok-bot", repo], { NERDWAY_WIKI: wiki });
     assert.equal(chat.status, 0, chat.stderr);
     assert.deepEqual(JSON.parse(chat.stdout), { path: wiki, source: "env", exists: true, live: false, machine: "remote", reason: "remote" });
     const unknown = run(["--json", "--host", "codex", repo], { NERDWAY_WIKI: wiki });

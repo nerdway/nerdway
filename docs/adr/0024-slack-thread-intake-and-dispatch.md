@@ -1,6 +1,6 @@
 # Slack thread intake and dispatch
 
-*2026-11-18.*
+*2026-11-18. **Rejected and removed in 0.91.0** — the Slack axis (this host, the skill, the config section and the Slack-aware dispatch prose) is gone; kept as a record.*
 
 #28 adds a **chat host** path that runs the issue lifecycle from a
 project Slack channel, and a `dispatch` node that picks the executor

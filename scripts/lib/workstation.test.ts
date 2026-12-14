@@ -10,12 +10,11 @@ test("a local Claude Code or Cursor session with no remote signal is a workstati
 
 test("the host defaults to the env-only host probe", () => {
   assert.equal(detectMachine({ env: {} }).kind, "workstation");
-  assert.equal(detectMachine({ env: { NERDWAY_HOST: "slack-thread" } }).kind, "remote");
 });
 
 test("NERDWAY_MACHINE overrides every other signal", () => {
   assert.deepEqual(detectMachine({ env: { NERDWAY_MACHINE: "remote" }, host: "claude-code" }), { kind: "remote", reason: "override" });
-  assert.deepEqual(detectMachine({ env: { NERDWAY_MACHINE: " workstation ", CLAUDE_CODE_REMOTE: "true" }, host: "slack-thread" }), {
+  assert.deepEqual(detectMachine({ env: { NERDWAY_MACHINE: " workstation ", CLAUDE_CODE_REMOTE: "true" }, host: "grok-bot" }), {
     kind: "workstation",
     reason: "override",
   });
@@ -42,6 +41,5 @@ test("a Cursor cloud worker, a codespace and a cloud agent box are remote", () =
 });
 
 test("chat hosts are remote", () => {
-  assert.deepEqual(detectMachine({ env: {}, host: "slack-thread" }), { kind: "remote", reason: "chat-host" });
   assert.deepEqual(detectMachine({ env: {}, host: "grok-bot" }), { kind: "remote", reason: "chat-host" });
 });

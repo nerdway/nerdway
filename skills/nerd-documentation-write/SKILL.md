@@ -85,8 +85,8 @@ and never as a bare identifier beside a separate URL.
   above, while formatting every public or target resource that is named
   (repositories, branches, files, hosts/service URLs, public docs) as
   `[label](url)`.
-- **Surrounding output channels** (chat replies, tracker comments, Slack
-  threads, internal PR/MR descriptions, and personal guides) apply
+- **Surrounding output channels** (chat replies, tracker comments,
+  internal PR/MR descriptions, and personal guides) apply
   `[label](url)` to every linkable identifier including issues, PRs/MRs,
   repos, commits, branches, tracked files, comments, hosts/service URLs, and
   vault pages.

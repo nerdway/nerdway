@@ -227,7 +227,7 @@ This rule applies across all tracker adapters (Linear, GitHub Issues, GitLab
 Issues, Azure DevOps Boards, Jira Cloud), all VCS hosts (GitHub, GitLab, Azure
 DevOps), and all output channels: chat messages and handoffs, tracker issues
 and comments (including `## Implementation plan`, `## Spec change`, and
-`## Session summary`), Slack thread replies, PR/MR descriptions, and personal
+`## Session summary`), PR/MR descriptions, and personal
 guides.
 
 | Resource | Clickable form | Source of URL |

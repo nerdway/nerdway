@@ -73,7 +73,7 @@ test("a file on a remote machine is never verified (exit 3), even when it is com
       assert.equal(result.status, 3, JSON.stringify(env));
       assert.match(result.stderr, /not the live wiki/);
     }
-    const chat = run([dir, "guides/app.md", "--contains", URL, "--host", "slack-thread"], {});
+    const chat = run([dir, "guides/app.md", "--contains", URL, "--host", "grok-bot"], {});
     assert.equal(chat.status, 3);
   } finally {
     rmSync(root, { recursive: true, force: true });

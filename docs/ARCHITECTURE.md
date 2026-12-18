@@ -190,7 +190,7 @@ Degradation runs on separate tracks, and all of them end in the same place, the 
 
 ## Hooks
 
-The plugin ships hooks for both runtimes, each in its runtime's own file and format, because Claude Code reads `hooks/hooks.json` by convention and would misread a Cursor file there ([ADR-0007](adr/0007-dual-runtime-packaging.md)). `scripts/validate-manifests.ts` guards the split: `hooks/hooks.json` must have Claude Code's shape (a `hooks` object keyed by PascalCase events), `hooks/cursor.hooks.json` is named explicitly in `.cursor-plugin/plugin.json`, and a root `plugin.json` is rejected.
+The plugin ships hooks for both runtimes, each in its runtime's own file and format, because Claude Code reads `hooks/hooks.json` by convention and would misread a Cursor file there ([ADR-0007](adr/0007-dual-runtime-packaging.md)). `scripts/validate-manifests.ts` guards the split: `hooks/hooks.json` must have Claude Code's shape (a `hooks` object keyed by PascalCase events), `hooks/cursor.hooks.json` is named explicitly in `.cursor-plugin/plugin.json`, and a root `plugin.json` is accepted only as the Agent Plugins v1 manifest for Hermes ([ADR-0033](adr/0033-agent-plugins-manifest-for-hermes.md)).
 
 | Hook | Runtime | Script | Purpose |
 |---|---|---|---|

@@ -96,7 +96,7 @@ Reading order if you want to go deeper: [Workflow topology](ARCHITECTURE.md#work
 
 ## Installation
 
-Requirements, installation in Claude Code, Cursor and other agents, and updating are in the [README](../README.md#requirements). Without dynamic workflows everything still runs, only sequentially (see [degradation](#degradation-is-part-of-the-design)). Coming from 0.75.0 or earlier, follow [Upgrading](UPGRADING.md): the slash prefix, the environment variables, the platform config location and the wiki location changed without aliases.
+Requirements, installation in Claude Code, Cursor and other agents, and updating are in the [README](../README.md#requirements); [Hermes](../README.md#hermes) installs from the Agent Plugins v1 manifest. Without dynamic workflows everything still runs, only sequentially (see [degradation](#degradation-is-part-of-the-design)). Coming from 0.75.0 or earlier, follow [Upgrading](UPGRADING.md): the slash prefix, the environment variables, the platform config location and the wiki location changed without aliases.
 
 ### The plugin tells you when it is out of date
 

@@ -25,8 +25,12 @@ function normalizeNewlines(text: string): string {
   return text.replace(/\r\n/g, "\n");
 }
 
+function yamlBlocks(body: string): string[] {
+  return [...body.matchAll(/^```yaml\n([\s\S]*?)\n```$/gm)].map((match) => match[1]);
+}
+
 function onlyYamlBlock(body: string, where: string): PlatformYaml {
-  const blocks = [...body.matchAll(/^```yaml\n([\s\S]*?)\n```$/gm)].map((match) => match[1]);
+  const blocks = yamlBlocks(body);
   if (blocks.length !== 1) return { errors: [`${where} must hold exactly one fenced yaml block, found ${blocks.length}`] };
   return { yaml: blocks[0], errors: [] };
 }
@@ -225,14 +229,25 @@ export type PlatformRead =
   | { status: "invalid"; errors: string[]; notices?: string[] }
   | { status: "migration-needed"; errors: string[]; notices?: string[] };
 
+const LEFTOVER_KEYS: readonly string[] = ["tracker", "vcs"];
+const LEFTOVER_KEY_LINE = /^(?:tracker|vcs):/m;
+
+function namesLeftoverKey(block: string): boolean {
+  const parsed = parseConfig(block).value;
+  if (parsed === undefined) return LEFTOVER_KEY_LINE.test(block);
+  return LEFTOVER_KEYS.some((key) => Object.hasOwn(parsed, key));
+}
+
 export function readPlatform(
   markdown: string | undefined,
   vocabulary: PlatformVocabulary,
   trackerAdapters: ReadonlyMap<string, string>,
 ): PlatformRead {
   if (markdown === undefined) return { status: "absent", errors: ["file not found"] };
-  if (sectionBody(normalizeNewlines(markdown), "Platform") === undefined) {
-    return { status: "absent", errors: ["no line-start ## Platform section"] };
+  const body = sectionBody(normalizeNewlines(markdown), "Platform");
+  if (body === undefined) return { status: "absent", errors: ["no line-start ## Platform section"] };
+  if (!yamlBlocks(body).some(namesLeftoverKey)) {
+    return { status: "absent", errors: ["## Platform section names neither tracker nor vcs"] };
   }
   const section = platformYaml(markdown);
   const parsed = section.yaml === undefined ? { value: undefined, errors: section.errors } : parseConfig(section.yaml);

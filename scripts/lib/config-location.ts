@@ -357,7 +357,7 @@ export function resolveSlugMovingFile(projectDir: string, options: ResolveSlugOp
   try {
     renameSync(legacyPath, newPath);
   } catch {
-    // left in place; the caller works with the new name
+    return slug;
   }
   return slug;
 }

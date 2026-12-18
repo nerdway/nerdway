@@ -78,6 +78,28 @@ grep '"version"' ~/.cursor/plugins/local/nerdway/.cursor-plugin/plugin.json
 
 The session start check also reports an outdated install; see [the user guide](docs/USER-GUIDE.md#the-plugin-tells-you-when-it-is-out-of-date).
 
+### Hermes
+
+The [Hermes](https://hermes-agent.nousresearch.com/docs) agent runtime installs the plugin from this repository through the Agent Plugins v1 manifest at the repository root. Install it and enable it:
+
+```bash
+hermes plugins install nerdway/nerdway --enable
+```
+
+Merges to `main` do not update an install on their own, so update it after a release:
+
+```bash
+hermes plugins update nerdway
+```
+
+To pin an install to one commit, install it again with `--force` and `--ref` and the 40-character commit:
+
+```bash
+hermes plugins install nerdway/nerdway --force --ref COMMIT_SHA --enable
+```
+
+Hermes loads the skills and none of the hooks, so the issue gate stays prose-enforced there.
+
 ### Other agents
 
 The [`skills` CLI](https://github.com/vercel-labs/skills) installs skills that follow the shared Agent Skills specification into Copilot, Windsurf, Cline and 70+ other coding agents. It copies only the skill folders, without the `adapters/` and `scripts/` folders the plugin keeps next to them. On this path only the three skills that need nothing outside their own folder work: `debug`, `nerd-documentation-write` and `tdd`.

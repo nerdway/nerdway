@@ -107,7 +107,7 @@ CLI changed to joa23. Shipping two unused strategies to keep the format
 small change.
 
 Where a command does appear — the `tar` invocation — it is an `argv` array,
-never a shell string. `curl … | sh` cannot run on `cmd.exe`, which is the shell
+never a shell string. Piping a download into a shell cannot run on `cmd.exe`, which is the shell
 Node uses on Windows when `shell: true`, and depending on Git Bash being
 present would be an unstated dependency.
 

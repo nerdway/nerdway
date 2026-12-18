@@ -17,6 +17,7 @@ function manifests(overrides: Partial<ClaudeAiManifests> = {}): ClaudeAiManifest
     marketplace: { plugins: [{ name: "nerdway", description: DESCRIPTION }] },
     cursorPlugin: { name: "nerdway", displayName: "nerdway", description: DESCRIPTION },
     cursorMarketplace: { plugins: [{ name: "nerdway", description: DESCRIPTION }] },
+    agentPlugins: { description: DESCRIPTION },
     ...overrides,
   };
 }
@@ -62,6 +63,7 @@ test("accepts a plugin description of exactly 500 characters", () => {
     marketplace: { plugins: entry },
     cursorPlugin: { name: "nerdway", description: exact },
     cursorMarketplace: { plugins: entry },
+    agentPlugins: { description: exact },
   });
   assert.deepEqual(errors, []);
 });
@@ -82,6 +84,11 @@ test("rejects plugin descriptions that drift apart", () => {
     manifests({ cursorPlugin: { name: "nerdway", description: "Something else." } }),
   );
   assert.ok(errors.some((error) => /\.cursor-plugin\/plugin\.json: description differs/.test(error)));
+});
+
+test("rejects a root manifest whose description drifts from the Claude Code plugin", () => {
+  const errors = validatePluginForClaudeAi(manifests({ agentPlugins: { description: "Something else." } }));
+  assert.ok(errors.some((error) => error === "plugin.json: description differs from .claude-plugin/plugin.json description"));
 });
 
 test("rejects a missing plugin description", () => {

@@ -4,6 +4,8 @@
 
 *Amended by #93 (2026-12-18): `npx skills add` stays the fallback, narrowed to what works there. Measured with the `skills` CLI 1.11.0, it installs only the files under `skills/`, so only the three skills that read nothing outside their own directory (`debug`, `nerd-documentation-write`, `tdd`) work on that path; the README installs those by name and sends the tracker workflow to the plugin install in Claude Code or Cursor. The install check no longer calls a current-name copy stale: it reports it as loaded twice only when the running agent also loads its directory.*
 
+*Amended by #108 (2026-12-18): the root `plugin.json` is back, as an Agent Plugins v1 manifest for the Hermes runtime (ADR-0033). Claude Code never falls back to it while `.claude-plugin/plugin.json` exists, and the isolation guard accepts exactly that file. The rule below that a root `plugin.json` stays forbidden now holds for every other file at that path.*
+
 The plugin must load as a native plugin in Cursor (skills, agents, hooks)
 without changing Claude Code behaviour and without making `npx skills add`
 the only Cursor path. Cursor and Claude Code speak different manifest and
@@ -158,7 +160,7 @@ entity page or stopped with "no platform configured".
 
 Decision: every skill reads the section **from disk** with one recipe,
 `adapters/platform.md`. The script path is
-`node scripts/validate-platform-config.ts --print <repo>/CLAUDE.md` (JSON on
+`node scripts/validate-platform-config.ts --print "$REPO"/CLAUDE.md` (JSON on
 stdout; exit `0` found, `3` absent, `4` broken; `1` stays Node's own
 failure), and a manual read of the line-start section is the fallback
 without Node 22. A `CLAUDE.md` in the

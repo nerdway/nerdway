@@ -123,14 +123,14 @@ test("several extensions on one skill and slot come back by extension name, then
     {
       "config/extensions/zeta/debug/after/a.md": step("always"),
       "config/extensions/alpha/debug/after/b.md": step("always"),
-      "config/extensions/alpha/debug/after/B.md": step("always"),
+      "config/extensions/alpha/debug/after/Z.md": step("always"),
       "config/extensions/alpha/debug/after/a.md": step("always"),
       "config/extensions/alpha-2/debug/after/a.md": step("always"),
     },
     ({ configDir }) => {
       assert.deepEqual(
         readSlot(configDir, "debug", "after").files.map((entry) => entry.file),
-        ["alpha/debug/after/B.md", "alpha/debug/after/a.md", "alpha/debug/after/b.md", "alpha-2/debug/after/a.md", "zeta/debug/after/a.md"],
+        ["alpha/debug/after/Z.md", "alpha/debug/after/a.md", "alpha/debug/after/b.md", "alpha-2/debug/after/a.md", "zeta/debug/after/a.md"],
       );
     },
   );

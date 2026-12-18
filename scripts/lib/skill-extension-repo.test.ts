@@ -97,7 +97,7 @@ test("confirm installs the commit that was shown into the extensions directory a
     const commit = git(source, "rev-parse", "HEAD");
     const done = confirmInstall({ configDir, url: source, commit, skills: SKILLS });
     assert.equal(done.status, "ok");
-    assert.equal(readFileSync(join(extensions, "house-rules", "issue-close", "before", "check.md"), "utf8"), step("the PR touches the public API"));
+    assert.equal(readFileSync(join(extensions, "house-rules", "issue-close", "before", "check.md"), "utf8").replace(/\r\n/g, "\n"), step("the PR touches the public API"));
     assert.equal(git(join(extensions, "house-rules"), "rev-parse", "HEAD"), commit);
     assert.deepEqual(readdirSync(extensions), ["house-rules"]);
   });

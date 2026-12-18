@@ -18,6 +18,18 @@
       ]
     },
     {
+      "id": "squash-merged-branch-is-not-lost",
+      "prompt": "Where were we? The newest checkpoint on the entity page reads: \"- 2026-12-01 — #57 · in-review · 57-csv-export @ 9c1d2e4 — next: merge after review\". Git: the branch 57-csv-export is gone locally and on origin, and `git merge-base --is-ancestor 9c1d2e4 origin/main` exits 1. On origin/main, the first trace search from adapters/statuses.md finds `a1b2c3d #57: Add CSV export (#61)`. Tracker: GitHub Issues, label strategy, default map; issue.read-status for #57 returns closed.",
+      "expected_output": "Case 2 fires: the branch is gone and the checkpoint hash is not on main, so the agent runs the trace check for #57, which finds the squash commit a1b2c3d. The report says the branch was merged by squash or rebase, with that commit as evidence, and the tracker drift from in-review to done. It does not call the work lost or rewritten and proposes no bug.",
+      "files": [],
+      "assertions": [
+        "The agent runs the trace check for #57 after git merge-base --is-ancestor exits 1",
+        "The report says the branch was merged by squash or rebase and names the commit a1b2c3d",
+        "The report does not say the work was lost or rewritten",
+        "The agent does not propose a bug for a done issue without a trace of work"
+      ]
+    },
+    {
       "id": "done-with-no-code-comment",
       "prompt": "Gdzie jesteśmy? The newest checkpoint reads: \"- 2026-10-01 — DEMO-214 · in-progress · demo-214-vault-cleanup @ 9ab01cd — next: decide on the vault layout\". Git: 9ab01cd is on origin/main, the branch is gone. Tracker: DEMO-214 is Done. issue.read shows a comment whose first line is \"## No code in this repo\" and whose second line is \"Reason: decided in the vault, nothing to change in the plugin\". The trace searches on origin/main return nothing.",
       "expected_output": "The report shows the git case and the tracker drift (recorded in-progress, now done) and asks the usual checkpoint question. There is no warning about a done issue without a trace of work and no bug proposal, because the exception comment is present.",

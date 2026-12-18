@@ -1,6 +1,6 @@
 {
   "slackPercent": 5,
-  "frontmatter": 3896,
+  "frontmatter": 3889,
   "ceilings": {
     "adapters/hosts/claude-code.md": 636,
     "adapters/hosts/cursor.md": 625,

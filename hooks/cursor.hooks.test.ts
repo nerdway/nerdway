@@ -23,9 +23,11 @@ test("sessionStart runs the platform migration, the inject, the install check an
 });
 
 test("the issue gate runs only on git commit and git push and fails open", () => {
-  assert.deepEqual(hooks.hooks.beforeShellExecution, [
-    { command: "node ./hooks/launch.cjs require-issue --runtime cursor --event gate", matcher: "git (commit|push)", timeout: 5 },
-  ]);
+  assert.deepEqual(hooks.hooks.beforeShellExecution[0], {
+    command: "node ./hooks/launch.cjs require-issue --runtime cursor --event gate",
+    matcher: "git (commit|push)",
+    timeout: 5,
+  });
   const matcher = new RegExp(hooks.hooks.beforeShellExecution[0].matcher ?? "");
   for (const command of ["git commit -m x", "git push", "npm test && git push origin HEAD"]) {
     assert.equal(matcher.test(command), true, command);
@@ -38,8 +40,22 @@ test("the issue gate runs only on git commit and git push and fails open", () =>
   assert.equal(hooks.hooks.beforeShellExecution[0].failClosed, undefined);
 });
 
-test("no hook runs on MCP execution or tool use", () => {
-  assert.equal("beforeMCPExecution" in hooks.hooks, false);
+test("the private-data check runs on the tracker CLIs and on every MCP call, and fails open", () => {
+  assert.equal(hooks.hooks.beforeShellExecution.length, 2);
+  assert.deepEqual(hooks.hooks.beforeShellExecution[1], {
+    command: "node ./hooks/launch.cjs private-data --runtime cursor --event shell",
+    matcher: "\\b(gh|glab|linearis|acli|az)\\b",
+    timeout: 5,
+  });
+  const matcher = new RegExp(hooks.hooks.beforeShellExecution[1].matcher ?? "");
+  for (const command of ["gh issue comment 5 --body-file b.md", "cat > b.md <<EOF\nx\nEOF\nglab mr note create -m x", "linearis issues discuss X-1 --body y", "acli jira workitem create", "az repos pr update --id 1"]) {
+    assert.equal(matcher.test(command), true, command);
+  }
+  for (const command of ["git status", "ls", "npm test", "ghost --version"]) {
+    assert.equal(matcher.test(command), false, command);
+  }
+  assert.deepEqual(hooks.hooks.beforeMCPExecution, [{ command: "node ./hooks/launch.cjs private-data --runtime cursor --event mcp", timeout: 5 }]);
+  for (const entry of [...hooks.hooks.beforeShellExecution, ...hooks.hooks.beforeMCPExecution]) assert.equal(entry.failClosed, undefined);
   assert.equal("preToolUse" in hooks.hooks, false);
 });
 

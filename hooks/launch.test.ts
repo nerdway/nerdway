@@ -25,7 +25,7 @@ const launcherPath = join(repoRoot, "hooks", "launch.cjs");
 const launcher = createRequire(import.meta.url)(launcherPath) as Launcher;
 
 const LINE_20 =
-  "nerdway needs Node 24.0.0 or newer, found 20.20.2: its hooks are off (no session context, no update check, no issue reminder, no commit gate) and its scripts will fail until Node is updated.";
+  "nerdway needs Node 24.0.0 or newer, found 20.20.2: its hooks are off (no session context, no update check, no issue reminder, no commit gate, no private-data check) and its scripts will fail until Node is updated.";
 
 const OLD = ["18.19.0", "20.20.2", "23.11.0"];
 const SUPPORTED = ["24.0.0", "24.24.0"];
@@ -41,14 +41,19 @@ const CALLS: Array<{ target: string; args: string[] }> = [
   { target: "require-issue", args: ["--runtime", "cursor", "--event", "reminder"] },
   { target: "require-issue", args: ["--runtime", "claude", "--event", "gate"] },
   { target: "require-issue", args: ["--runtime", "cursor", "--event", "gate"] },
+  { target: "private-data", args: ["--runtime", "claude", "--event", "shell"] },
+  { target: "private-data", args: ["--runtime", "cursor", "--event", "shell"] },
+  { target: "private-data", args: ["--runtime", "claude", "--event", "mcp"] },
+  { target: "private-data", args: ["--runtime", "cursor", "--event", "mcp"] },
 ];
 
-test("the launcher maps the four hook names to their files in the plugin", () => {
+test("the launcher maps the five hook names to their files in the plugin", () => {
   assert.deepEqual(launcher.TARGETS, {
     "check-install": "scripts/check-install.ts",
     "migrate-platform": "hooks/migrate-platform.ts",
     "session-start": "hooks/session-start.ts",
     "require-issue": "hooks/require-issue.ts",
+    "private-data": "hooks/private-data.ts",
   });
 });
 
@@ -60,12 +65,12 @@ test("with a supported Node every call runs its hook file", () => {
   }
 });
 
-test("with an older Node only the gate answers allow and only the install check prints the line", () => {
+test("with an older Node only the two deny hooks answer allow and only the install check prints the line", () => {
   for (const nodeVersion of OLD) {
     for (const { target, args } of CALLS) {
       const decision = launcher.decide({ nodeVersion, minimum: "24.0.0", target, args });
       const label = `${nodeVersion} ${target} ${args.join(" ")}`;
-      if (target === "require-issue" && args.includes("gate")) {
+      if ((target === "require-issue" && args.includes("gate")) || target === "private-data") {
         assert.deepEqual(decision, { print: args.includes("cursor") ? '{"permission":"allow"}' : "" }, label);
       } else if (target === "check-install") {
         assert.ok("print" in decision && decision.print.length > 0, label);
@@ -259,7 +264,7 @@ test("a plugin whose manifest asks for a newer Node gets the allow answer, the o
     assert.equal(line.status, 0);
     assert.equal(line.stderr, "");
     assert.deepEqual(JSON.parse(line.stdout), {
-      additional_context: `nerdway install check:\nnerdway needs Node 99.0.0 or newer, found ${process.versions.node}: its hooks are off (no session context, no update check, no issue reminder, no commit gate) and its scripts will fail until Node is updated.`,
+      additional_context: `nerdway install check:\nnerdway needs Node 99.0.0 or newer, found ${process.versions.node}: its hooks are off (no session context, no update check, no issue reminder, no commit gate, no private-data check) and its scripts will fail until Node is updated.`,
     });
   } finally {
     rmSync(root, { recursive: true, force: true });

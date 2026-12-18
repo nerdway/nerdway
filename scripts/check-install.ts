@@ -6,11 +6,12 @@ import { fileURLToPath } from "node:url";
 import {
   CACHE_FILE,
   detectVersionDrift,
-  findStaleSkillCopies,
+  findSkillCopies,
   renderHookOutput,
   resolveReleaseVersion,
   type Finding,
   type Runtime,
+  type SkillDot,
   type SkillEntry,
 } from "./lib/install-check.ts";
 
@@ -74,22 +75,34 @@ function writeCache(cacheFile: string, text: string): void {
   }
 }
 
-function skillDirs(project: string): string[] {
+type SkillDir = { dir: string; dot?: SkillDot };
+
+const SKILL_DOTS: SkillDot[] = [".claude", ".cursor", ".agents"];
+
+function skillDirs(project: string): SkillDir[] {
   const override = process.env.NERDWAY_SKILL_DIRS;
-  if (override !== undefined) return override.split(delimiter).filter((dir) => dir.length > 0);
+  if (override !== undefined) {
+    return override
+      .split(delimiter)
+      .filter((dir) => dir.length > 0)
+      .map((dir) => ({ dir }));
+  }
   const home = homedir();
-  return [".claude", ".cursor", ".agents"].flatMap((dot) => [join(home, dot, "skills"), join(project, dot, "skills")]);
+  return SKILL_DOTS.flatMap((dot) => [
+    { dir: join(home, dot, "skills"), dot },
+    { dir: join(project, dot, "skills"), dot },
+  ]);
 }
 
-function skillEntries(dirs: string[]): SkillEntry[] {
+function skillEntries(dirs: SkillDir[]): SkillEntry[] {
   const entries: SkillEntry[] = [];
-  for (const dir of dirs) {
+  for (const { dir, dot } of dirs) {
     if (!existsSync(dir)) continue;
     for (const child of readdirSync(dir, { withFileTypes: true })) {
       const path = join(dir, child.name);
       const skillFile = join(path, "SKILL.md");
       if (!existsSync(skillFile)) continue;
-      entries.push({ path, text: readFileSync(skillFile, "utf8") });
+      entries.push({ path, text: readFileSync(skillFile, "utf8"), dot });
     }
   }
   return entries;
@@ -108,7 +121,7 @@ async function main(): Promise<void> {
   const findings: Finding[] = [];
   const drift = detectVersionDrift(installedVersion(), await releaseVersion());
   if (drift) findings.push(drift);
-  findings.push(...findStaleSkillCopies(skillEntries(skillDirs(project)), currentSkillNames()));
+  findings.push(...findSkillCopies(skillEntries(skillDirs(project)), currentSkillNames(), runtime));
 
   const output = renderHookOutput(findings, runtime, pluginRoot);
   if (output.length > 0) process.stdout.write(`${output}\n`);

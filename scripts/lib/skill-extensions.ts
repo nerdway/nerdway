@@ -96,6 +96,16 @@ function extensionDirProblems(root: string): SkippedFile[] {
   return skipped;
 }
 
+/** The frontmatter, `when` and body of one extension file, or why it cannot be used. */
+export function parseExtensionText(text: string): { frontmatter: Record<string, unknown>; when: string; body: string } | { reason: string } {
+  const parsed = readFrontmatter(text);
+  if (parsed.error !== undefined) return { reason: parsed.error };
+  if (!isRecord(parsed.fields)) return { reason: "the frontmatter is not a map" };
+  const when = parsed.fields.when;
+  if (typeof when !== "string" || when.trim() === "") return { reason: "no when in the frontmatter" };
+  return { frontmatter: parsed.fields, when: when.trim(), body: parsed.body };
+}
+
 function readExtensionFile(path: string, file: string, extension: string, skill: string, slot: Slot): ExtensionFile | SkippedFile {
   const stat = lstatOf(path);
   if (stat === undefined) return { file, reason: "cannot be read" };
@@ -108,12 +118,9 @@ function readExtensionFile(path: string, file: string, extension: string, skill:
   } catch (error) {
     return { file, reason: `cannot be read: ${(error as Error).message}` };
   }
-  const parsed = readFrontmatter(text);
-  if (parsed.error !== undefined) return { file, reason: parsed.error };
-  if (!isRecord(parsed.fields)) return { file, reason: "the frontmatter is not a map" };
-  const when = parsed.fields.when;
-  if (typeof when !== "string" || when.trim() === "") return { file, reason: "no when in the frontmatter" };
-  return { extension, skill, slot, file, path, frontmatter: parsed.fields, when: when.trim(), body: parsed.body };
+  const parsed = parseExtensionText(text);
+  if ("reason" in parsed) return { file, reason: parsed.reason };
+  return { extension, skill, slot, file, path, ...parsed };
 }
 
 /** One directory of the slot path: undefined when absent, a skip when it is a link or a file. */

@@ -69,6 +69,7 @@ export type ResolveVaultResult =
       live: boolean;
       machine: MachineKind;
       reason: LiveReason;
+      connector: string | null;
     }
   | { status: "invalid"; errors: string[] };
 
@@ -182,20 +183,31 @@ function absoluteWikiPath(raw: string, home: string, baseDir: string): string {
   return isAbsolute(expanded) ? resolve(expanded) : resolve(baseDir, expanded);
 }
 
-function wikiPathFromSection(
+type WikiValue = { kind: "missing" } | { kind: "ok"; value: string } | { kind: "invalid"; errors: string[] };
+
+function wikiKeyFromSection(
+  key: "path" | "connector",
   repoRoot: string,
   env: NodeJS.ProcessEnv,
   options: ResolveVaultOptions,
   layer: "defaults" | "project",
-): { kind: "missing" } | { kind: "ok"; path: string } | { kind: "invalid"; errors: string[] } {
+): WikiValue {
   const read = readSection("wiki", { repoRoot, env, layer, ...options });
   if (read.status === "invalid") return { kind: "invalid", errors: read.errors };
   if (read.status !== "found" || typeof read.value !== "object" || read.value === null || Array.isArray(read.value)) {
     return { kind: "missing" };
   }
-  const path = (read.value as Record<string, unknown>).path;
-  if (typeof path !== "string") return { kind: "missing" };
-  return { kind: "ok", path };
+  const value = (read.value as Record<string, unknown>)[key];
+  if (typeof value !== "string") return { kind: "missing" };
+  return { kind: "ok", value };
+}
+
+function wikiConnector(repoRoot: string, env: NodeJS.ProcessEnv, options: ResolveVaultOptions): WikiValue {
+  const fromEnv = trimmed(env.NERDWAY_WIKI_CONNECTOR);
+  if (fromEnv !== undefined) return { kind: "ok", value: fromEnv };
+  const fromProject = wikiKeyFromSection("connector", repoRoot, env, options, "project");
+  if (fromProject.kind !== "missing") return fromProject;
+  return wikiKeyFromSection("connector", repoRoot, env, options, "defaults");
 }
 
 /**
@@ -213,31 +225,38 @@ function wikiPathFromSection(
  * `live` is true when the directory exists and this session runs on a user
  * workstation (`detectMachine`), whatever the directory is: a plain folder or
  * an Obsidian vault. A directory on a remote agent machine is never live.
+ *
+ * `connector` is the MCP server the user named for the wiki: env
+ * `NERDWAY_WIKI_CONNECTOR`, then `wiki.connector` in the project file, then
+ * in `<configDir>/config.yml`; `null` leaves the choice to the tier probe.
  */
 export function resolveVault(repoRoot: string, env: NodeJS.ProcessEnv, options: ResolveVaultOptions = {}): ResolveVaultResult {
   const home = options.home ?? homedir();
   const { configDir } = configPaths(repoRoot, env, { ...options, home });
   const machine = detectMachine({ env, host: options.host }).kind;
+  const named = wikiConnector(repoRoot, env, { ...options, home });
+  if (named.kind === "invalid") return { status: "invalid", errors: named.errors };
+  const connector = named.kind === "ok" ? named.value.trim() : null;
   const located = (path: string, source: VaultSource): ResolveVaultResult => {
     const exists = existsSync(path);
     const reason: LiveReason = !exists ? "missing" : machine === "workstation" ? "workstation" : "remote";
-    return { status: "ok", path, source, exists, live: reason === "workstation", machine, reason };
+    return { status: "ok", path, source, exists, live: reason === "workstation", machine, reason, connector };
   };
   const fromEnv = trimmed(env.NERDWAY_WIKI) ?? trimmed(env.NERDBRAIN_VAULT);
   if (fromEnv !== undefined) return located(absoluteWikiPath(fromEnv, home, options.cwd ?? process.cwd()), "env");
 
-  const fromProject = wikiPathFromSection(repoRoot, env, { ...options, home }, "project");
+  const fromProject = wikiKeyFromSection("path", repoRoot, env, { ...options, home }, "project");
   if (fromProject.kind === "invalid") return { status: "invalid", errors: fromProject.errors };
   if (fromProject.kind === "ok") {
     const wikiLocation = projectConfigLocation(repoRoot, env, { ...options, home });
   const projectBase =
     wikiLocation.strategy === "repo" ? repoRoot : join(projectsDir(configDir), wikiLocation.slug);
-    return located(absoluteWikiPath(fromProject.path, home, projectBase), "project");
+    return located(absoluteWikiPath(fromProject.value, home, projectBase), "project");
   }
 
-  const fromDefaults = wikiPathFromSection(repoRoot, env, { ...options, home }, "defaults");
+  const fromDefaults = wikiKeyFromSection("path", repoRoot, env, { ...options, home }, "defaults");
   if (fromDefaults.kind === "invalid") return { status: "invalid", errors: fromDefaults.errors };
-  if (fromDefaults.kind === "ok") return located(absoluteWikiPath(fromDefaults.path, home, configDir), "defaults");
+  if (fromDefaults.kind === "ok") return located(absoluteWikiPath(fromDefaults.value, home, configDir), "defaults");
 
   return located(join(configDir, "wiki"), "default");
 }

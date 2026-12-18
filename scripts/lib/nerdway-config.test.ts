@@ -840,6 +840,40 @@ test("resolveVault: a missing directory is not live; the host option feeds the m
   }
 });
 
+test("resolveVault: the connector is null until env or wiki.connector names one, env first, then project, then defaults", () => {
+  const root = mkdtempSync(join(tmpdir(), "nerdway-vault-connector-"));
+  try {
+    const { env, repo, configDir } = configEnv(root);
+    const unset = vaultOf(repo, env);
+    assert.equal(unset.status === "ok" && unset.connector, null);
+    writeFileSync(join(configDir, "config.yml"), "wiki:\n  connector: notes\n");
+    const fromDefaults = vaultOf(repo, env);
+    assert.equal(fromDefaults.status === "ok" && fromDefaults.connector, "notes");
+    assert.equal(fromDefaults.status === "ok" && fromDefaults.source, "default");
+    mkdirSync(join(configDir, "projects", "repo"), { recursive: true });
+    writeFileSync(join(configDir, "projects", "repo", "config.yml"), "wiki:\n  connector: team-vault\n");
+    const fromProject = vaultOf(repo, env);
+    assert.equal(fromProject.status === "ok" && fromProject.connector, "team-vault");
+    const fromEnv = vaultOf(repo, { ...env, NERDWAY_WIKI_CONNECTOR: " second-brain " });
+    assert.equal(fromEnv.status === "ok" && fromEnv.connector, "second-brain");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("resolveVault: a non-string wiki.connector is invalid", () => {
+  const root = mkdtempSync(join(tmpdir(), "nerdway-vault-connector-invalid-"));
+  try {
+    const { env, repo, configDir } = configEnv(root);
+    writeFileSync(join(configDir, "config.yml"), "wiki:\n  connector:\n    nested: x\n");
+    const result = vaultOf(repo, env);
+    assert.equal(result.status, "invalid");
+    assert.match(result.status === "invalid" ? result.errors.join("\n") : "", /wiki\.connector: expected string/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 function repoConfigured(repo: string, text: string): string {
   mkdirSync(join(repo, ".nerdway"), { recursive: true });
   const path = join(repo, ".nerdway", "config.yml");

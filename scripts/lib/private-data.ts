@@ -121,8 +121,6 @@ function* matches(pattern: RegExp, input: string): Generator<RegExpExecArray> {
   }
 }
 
-// --- private network addresses -------------------------------------------
-
 const IPV4 = /(?<![\w.])(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?:\/(\d{1,2}))?(?!\.?\d)(?![A-Za-z_])/;
 const IPV6 = /(?<![0-9A-Za-z:])(?:f[cd][0-9a-f]{2}|fe[89ab][0-9a-f]):(?:[0-9a-f]{0,4}:){1,6}[0-9a-f]{0,4}(?:%[\w.]+)?(?:\/\d{1,3})?(?![0-9A-Za-z:])/i;
 
@@ -145,8 +143,6 @@ function privateAddresses(input: string): Hit[] {
   return hits;
 }
 
-// --- internal host names --------------------------------------------------
-
 const INTERNAL_HOST = /(?<![\w.-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:local|lan|internal|home\.arpa)(?![\w-]|\.[\w-])/i;
 /** Names every container or cloud runtime uses the same way; they say nothing about one machine. */
 const GENERIC_INTERNAL = new Set([
@@ -165,8 +161,6 @@ function internalHosts(input: string): Hit[] {
   }
   return hits;
 }
-
-// --- home directory paths -------------------------------------------------
 
 const HOME_PATH = /(?<![\w.~-])(?:\/Users\/|\/home\/|[A-Za-z]:[\\/]{1,2}Users[\\/]{1,2})([^\s/\\:*?"<>|'`()[\]{},;]+)/;
 /** Names that stand for any user: placeholders, CI runners and the shared profiles. */
@@ -200,8 +194,6 @@ function homePaths(input: string): Hit[] {
   }
   return hits;
 }
-
-// --- secrets --------------------------------------------------------------
 
 const TOKENS: readonly RegExp[] = [
   /\bgh[pousr]_[A-Za-z0-9]{20,}\b/,
@@ -251,8 +243,6 @@ function secrets(input: string): Hit[] {
   return hits;
 }
 
-// --- other trackers -------------------------------------------------------
-
 const LINEAR_ISSUE_URL = /https?:\/\/linear\.app\/[^\s/]+\/issue\/([A-Za-z][A-Za-z0-9_]*)-\d+[^\s)>\]"'`]*/i;
 const ATLASSIAN_URL = /https?:\/\/([a-z0-9-]+\.atlassian\.net)(?:\/[^\s)>\]"'`]*)?/i;
 const ISSUE_KEY = /(?<![A-Za-z0-9_-])([A-Za-z][A-Za-z0-9_]*)-(\d+)(?![A-Za-z0-9_])/;
@@ -280,8 +270,6 @@ function otherTrackers(input: string, context: ScanContext): Hit[] {
   }
   return hits;
 }
-
-// --- repositories of other owners -----------------------------------------
 
 const SEGMENT = String.raw`[^\s/:#?)>\]"'\x60]+`;
 const FORGE_URLS: readonly RegExp[] = [
@@ -322,8 +310,6 @@ function otherOwners(input: string, context: ScanContext): Hit[] {
   return hits;
 }
 
-// --- the user's deny-list -------------------------------------------------
-
 function covered(input: string, start: number, end: number, allowed: readonly string[]): boolean {
   const lower = input.toLowerCase();
   for (const value of allowed) {
@@ -348,8 +334,6 @@ function privateTerms(input: string, context: ScanContext): Hit[] {
   }
   return hits;
 }
-
-// --- scan -----------------------------------------------------------------
 
 function lineAt(input: string, offset: number): number {
   let line = 1;

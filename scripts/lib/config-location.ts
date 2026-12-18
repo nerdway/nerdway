@@ -129,6 +129,94 @@ function aliasFor(host: string, aliases: string): string {
   return value.replace(/[^a-z0-9-]/g, "");
 }
 
+/** The host and repository path of a remote URL, with scheme, user info and port gone. */
+interface RemoteParts {
+  host: string;
+  path: string;
+}
+
+function hostOf(authority: string): string {
+  const at = authority.lastIndexOf("@");
+  const hostPort = at === -1 ? authority : authority.slice(at + 1);
+  if (hostPort.startsWith("[")) {
+    const close = hostPort.indexOf("]");
+    return close === -1 ? hostPort.slice(1) : hostPort.slice(1, close);
+  }
+  const colon = hostPort.indexOf(":");
+  return colon === -1 ? hostPort : hostPort.slice(0, colon);
+}
+
+/**
+ * Split a git remote into host and path. Handles `scheme://[user[:password]@]host[:port]/path`,
+ * the scp-like `[user@]host:path` and local paths (no host), the forms git itself accepts.
+ * Written by hand because `new URL` rejects the scp-like form.
+ */
+function parseRemote(url: string): RemoteParts {
+  const scheme = /^[a-z][a-z0-9+.-]*:\/\//i.exec(url);
+  if (scheme !== null) {
+    const rest = url.slice(scheme[0].length);
+    const slash = rest.indexOf("/");
+    const authority = slash === -1 ? rest : rest.slice(0, slash);
+    return { host: hostOf(authority), path: slash === -1 ? "" : rest.slice(slash + 1) };
+  }
+  if (/^[a-z]:[\\/]/i.test(url)) return { host: "", path: url };
+  const firstSlash = url.indexOf("/");
+  const at = (firstSlash === -1 ? url : url.slice(0, firstSlash)).lastIndexOf("@");
+  const rest = at === -1 ? url : url.slice(at + 1);
+  if (rest.startsWith("[")) {
+    const close = rest.indexOf("]:");
+    if (close !== -1) return { host: rest.slice(1, close), path: rest.slice(close + 2) };
+  }
+  const colon = rest.indexOf(":");
+  const slash = rest.indexOf("/");
+  if (colon > 0 && (slash === -1 || colon < slash)) return { host: rest.slice(0, colon), path: rest.slice(colon + 1) };
+  return { host: "", path: url };
+}
+
+function decodePath(path: string): string {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+}
+
+/**
+ * One repository, one host and path, whatever form it was cloned with. Azure
+ * DevOps is folded to `dev.azure.com/<org>/<project>/<repo>` from the four forms
+ * `skills/determine-platform/SKILL.md` lists.
+ */
+function canonicalRemote(parts: RemoteParts): RemoteParts {
+  const host = parts.host.toLowerCase();
+  const path = decodePath(parts.path).replace(/\/+$/, "").replace(/\.git$/i, "").replace(/^\/+/, "");
+  const segments = path.split("/");
+  if ((host === "ssh.dev.azure.com" || host === "vs-ssh.visualstudio.com") && segments[0]?.toLowerCase() === "v3") {
+    return { host: "dev.azure.com", path: segments.slice(1).join("/") };
+  }
+  const gitAt = segments.findIndex((segment) => segment.toLowerCase() === "_git");
+  if (host === "dev.azure.com" && gitAt !== -1) {
+    const [org = "", ...before] = segments.slice(0, gitAt);
+    const repo = segments.slice(gitAt + 1);
+    return { host, path: [org, ...(before.length > 0 ? before : repo), ...repo].join("/") };
+  }
+  if (host.endsWith(".visualstudio.com") && host !== "vs-ssh.visualstudio.com" && gitAt !== -1) {
+    const org = host.slice(0, -".visualstudio.com".length);
+    const before = segments.slice(0, gitAt).filter((segment, index) => !(index === 0 && segment.toLowerCase() === "defaultcollection"));
+    const repo = segments.slice(gitAt + 1);
+    return { host: "dev.azure.com", path: [org, ...(before.length > 0 ? before : repo), ...repo].join("/") };
+  }
+  return { host, path };
+}
+
+/** The canonical slug rule: host and repository path only, reduced to `[a-z0-9-]`. */
+function slugFromRemote(url: string, aliases: string | null): string {
+  const { host, path } = canonicalRemote(parseRemote(url));
+  const alias = aliases !== null && host.length > 0 ? aliasFor(host, aliases) : "";
+  const named = alias.length > 0 ? alias : host;
+  const joined = [named, path].filter((part) => part.length > 0).join("/");
+  return joined.toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/^-+|-+$/g, "");
+}
+
 function stripRemotePrefix(url: string): string {
   const https = `https:${"/".repeat(2)}`;
   const http = `http:${"/".repeat(2)}`;
@@ -138,7 +226,11 @@ function stripRemotePrefix(url: string): string {
   return url;
 }
 
-function slugFromRemote(url: string, aliases: string | null): string {
+/**
+ * The slug rule before the canonical one, frozen. Used for nothing but finding a project
+ * config (or a cache file) stored under it, to move it to the current slug.
+ */
+function legacySlugFromRemote(url: string, aliases: string | null): string {
   let cleaned = stripRemotePrefix(url);
   const colon = cleaned.indexOf(":");
   if (colon !== -1) cleaned = `${cleaned.slice(0, colon)}/${cleaned.slice(colon + 1)}`;
@@ -166,12 +258,41 @@ function gitRemote(projectDir: string): string {
   }
 }
 
-export function resolveSlug(projectDir: string, options: ResolveSlugOptions = {}): string {
+/** The slug, and the one the frozen legacy rule gives when the slug came from the remote and differs. */
+interface SlugResolution {
+  slug: string;
+  legacySlug?: string;
+}
+
+function resolveSlugs(projectDir: string, options: ResolveSlugOptions): SlugResolution {
   const slugPath = join(projectDir, ".nerdbrain-slug");
-  if (isFile(slugPath)) return slugFromFile(readText(slugPath) ?? "");
+  if (isFile(slugPath)) return { slug: slugFromFile(readText(slugPath) ?? "") };
   const remote = (options.gitRemote ?? gitRemote)(projectDir).trim();
-  if (remote.length > 0) return slugFromRemote(remote, options.aliasesPath === undefined ? null : readText(options.aliasesPath));
-  return basename(projectDir).toLowerCase().replace(/[^a-z0-9-]/g, "");
+  if (remote.length > 0) {
+    const aliases = options.aliasesPath === undefined ? null : readText(options.aliasesPath);
+    const slug = slugFromRemote(remote, aliases);
+    if (slug.length > 0) {
+      const legacySlug = legacySlugFromRemote(remote, aliases);
+      return legacySlug === slug ? { slug } : { slug, legacySlug };
+    }
+  }
+  return { slug: basename(projectDir).toLowerCase().replace(/[^a-z0-9-]/g, "") };
+}
+
+export function resolveSlug(projectDir: string, options: ResolveSlugOptions = {}): string {
+  return resolveSlugs(projectDir, options).slug;
+}
+
+function resolvePaths(
+  repoRoot: string,
+  env: NodeJS.ProcessEnv,
+  options: ConfigLocationOptions,
+): { configDir: string } & SlugResolution {
+  const home = options.home ?? homedir();
+  return {
+    configDir: resolveConfigDir(env, options.platform ?? process.platform, home),
+    ...resolveSlugs(repoRoot, { aliasesPath: options.aliasesPath, gitRemote: options.gitRemote }),
+  };
 }
 
 export function configPaths(
@@ -179,11 +300,66 @@ export function configPaths(
   env: NodeJS.ProcessEnv,
   options: ConfigLocationOptions = {},
 ): { configDir: string; slug: string } {
-  const home = options.home ?? homedir();
-  return {
-    configDir: resolveConfigDir(env, options.platform ?? process.platform, home),
-    slug: resolveSlug(repoRoot, { aliasesPath: options.aliasesPath, gitRemote: options.gitRemote }),
-  };
+  const { configDir, slug } = resolvePaths(repoRoot, env, options);
+  return { configDir, slug };
+}
+
+/** A name the legacy rule produced that may be used as one directory or file name under nerdway's own directories. */
+function isSafeLegacyName(name: string): boolean {
+  if (name.length === 0 || name === "." || name === "..") return false;
+  if (/[/\\\0]/.test(name)) return false;
+  return !isReservedConfigSlug(name);
+}
+
+function exists(path: string): boolean {
+  try {
+    statSync(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Move the project directory stored under the slug the legacy rule gave this
+ * clone's remote (in `projects/`, else in the pre-0.90 place) to
+ * `projects/<slug>/`. Never overwrites, and reports nothing: neither a return
+ * value nor an error may carry the legacy slug, which can hold a token.
+ */
+function migrateLegacySlugConfig(configDir: string, legacySlug: string, slug: string): boolean {
+  if (!isSafeLegacyName(legacySlug)) return false;
+  const newDir = join(projectsDir(configDir), slug);
+  if (exists(newDir)) return false;
+  for (const legacyDir of [join(projectsDir(configDir), legacySlug), join(configDir, legacySlug)]) {
+    if (!isFile(join(legacyDir, "config.yml"))) continue;
+    try {
+      mkdirSync(projectsDir(configDir), { recursive: true });
+      renameSync(legacyDir, newDir);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+/**
+ * Resolve the slug and, when the legacy rule named a file `<dir>/<legacy slug><suffix>`
+ * for this clone's remote, rename it to `<dir>/<slug><suffix>`. An existing file
+ * under the new name wins. Returns the slug; never the legacy one.
+ */
+export function resolveSlugMovingFile(projectDir: string, options: ResolveSlugOptions, dir: string, suffix: string): string {
+  const { slug, legacySlug } = resolveSlugs(projectDir, options);
+  if (legacySlug === undefined || slug.length === 0 || !isSafeLegacyName(legacySlug)) return slug;
+  const legacyPath = join(dir, `${legacySlug}${suffix}`);
+  const newPath = join(dir, `${slug}${suffix}`);
+  if (!isFile(legacyPath) || exists(newPath)) return slug;
+  try {
+    renameSync(legacyPath, newPath);
+  } catch {
+    return slug;
+  }
+  return slug;
 }
 
 /** Where a project's config lives, relative to the repo root, under the `repo` strategy. */
@@ -215,7 +391,7 @@ export function projectConfigLocation(
   env: NodeJS.ProcessEnv,
   options: ConfigLocationOptions = {},
 ): ProjectConfigLocation {
-  const { configDir, slug } = configPaths(repoRoot, env, options);
+  const { configDir, slug, legacySlug } = resolvePaths(repoRoot, env, options);
   const repoPath = join(repoRoot, REPO_CONFIG_FILE);
   if (isFile(repoPath)) return { strategy: "repo", path: repoPath, configDir, slug };
   const path = userProjectConfigPath(configDir, slug);
@@ -223,6 +399,9 @@ export function projectConfigLocation(
   if (!isReservedConfigSlug(slug)) {
     const migrated = migrateLegacyProjectConfig(configDir, slug);
     if (migrated !== null) return { strategy: "user", path, configDir, slug };
+    if (legacySlug !== undefined && migrateLegacySlugConfig(configDir, legacySlug, slug)) {
+      return { strategy: "user", path, configDir, slug };
+    }
   }
   return {
     strategy: "user",

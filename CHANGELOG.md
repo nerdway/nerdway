@@ -2,6 +2,12 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.100.0
+
+A project's slug no longer carries a login or a token from the git remote URL, and one repository gets one slug whatever URL form it was cloned with. The slug is now built from the host and the repository path of the `origin` remote only, and holds only `a-z`, `0-9` and `-`: `https://x-access-token:<token>@github.com/acme/app.git`, `ssh://git@github.com:22/acme/app.git` and `git@github.com:acme/app.git` all give `github-com-acme-app`, and the HTTPS and SSH forms of an Azure DevOps repository give one slug. Before, a token in the URL reached the session context, the config directory name and the entity page name. A project config stored under the old slug moves to the new one the first time the repository is opened. Slugs that were already clean, such as `github-com-acme-app`, do not change. If a project's slug changed, rename its entity page in your wiki by hand (see [Upgrading](docs/UPGRADING.md#01000-one-slug-per-repository-without-credentials)).
+
+[#85](https://github.com/nerdway/nerdway/issues/85)
+
 ## 0.99.0
 
 The wiki is opt-in. On a machine where you never turned it on, nothing about it is injected at session start, asked for or posted: closing an issue needs no personal guide, the pull request merges with `Fixes` and the issue reaches Done, and no `## Pending guide`, `## Pending checkpoint` or `Not needed:` comment appears on the issue. A notes server you connected is written to only when you name it in `wiki.connector` or `NERDWAY_WIKI_CONNECTOR`, or say yes when the skills ask about a server they found. `/nerdway:nerdway-setup` asks once whether you want a wiki, and a no is a complete setup. A wiki you already keep on your machine works as before; in a cloud session with a vault connector, set `NERDWAY_WIKI_CONNECTOR` there (see [Upgrading](docs/UPGRADING.md#0990-the-wiki-is-opt-in)). The write triggers of the project's wiki page now ship with the plugin.

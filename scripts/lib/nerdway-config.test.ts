@@ -52,6 +52,29 @@ test("session-start and the config share one slug function", async () => {
   }
 });
 
+test("session-start and the config share one slug for a remote with a token", async () => {
+  const session = await import("../../hooks/session-start.ts");
+  const root = mkdtempSync(join(tmpdir(), "nerdway-shared-remote-slug-"));
+  try {
+    const project = join(root, "demo");
+    mkdirSync(project);
+    const gitRemote = () => "https://x-access-token:fakesecret123@github.com/acme/app.git";
+    assert.equal(resolveSlug(project, { gitRemote }), "github-com-acme-app");
+    const output = session.renderSession({
+      vault: join(root, "vault"),
+      aliasesPath: join(root, "aliases"),
+      killSwitchPath: join(root, "kill"),
+      budget: 8192,
+      projectDir: project,
+      gitRemote,
+    });
+    assert.equal(output.includes("slug: `github-com-acme-app`"), true);
+    assert.equal(output.includes("fakesecret123"), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("resolveConfigDir prefers NERDWAY_CONFIG_DIR over every other source", () => {
   const override = join("/custom", "nerdway-config");
   assert.equal(

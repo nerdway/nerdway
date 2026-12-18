@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -89,6 +89,113 @@ test("the legacy sweep migrates every project directory and reports the moves", 
     // idempotent
     assert.equal(migrateLegacyProjectConfigs(configDir).length, 0);
     void env;
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+const FAKE_TOKEN = "fakesecret123";
+const TOKEN_REMOTE = `https://${FAKE_TOKEN}@github.com/acme/app.git`;
+const LEGACY_SLUG = `${FAKE_TOKEN}@github-com-acme-app`;
+const NEW_SLUG = "github-com-acme-app";
+
+function remoteFixture(): { root: string; repo: string; configDir: string; env: NodeJS.ProcessEnv } {
+  const root = mkdtempSync(join(tmpdir(), "nerdway-slug-move-"));
+  const repo = join(root, "repo");
+  const configDir = join(root, "config");
+  mkdirSync(repo);
+  return { root, repo, configDir, env: { NERDWAY_CONFIG_DIR: configDir } };
+}
+
+function writeConfig(dir: string, text: string): void {
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "config.yml"), text);
+}
+
+test("a config under the old slug moves to the new slug on first contact, sidecar included", () => {
+  const { root, repo, configDir, env } = remoteFixture();
+  try {
+    const legacyDir = join(configDir, "projects", LEGACY_SLUG);
+    writeConfig(legacyDir, "tracker: github\n");
+    writeFileSync(join(legacyDir, "legacy-platform.resolved"), "keep-user\n");
+    const location = projectConfigLocation(repo, env, { home: root, gitRemote: () => TOKEN_REMOTE });
+    assert.deepEqual(location, {
+      strategy: "user",
+      path: join(configDir, "projects", NEW_SLUG, "config.yml"),
+      configDir,
+      slug: NEW_SLUG,
+    });
+    assert.equal(readFileSync(location.path, "utf8"), "tracker: github\n");
+    assert.equal(readFileSync(join(configDir, "projects", NEW_SLUG, "legacy-platform.resolved"), "utf8"), "keep-user\n");
+    assert.equal(existsSync(legacyDir), false);
+    assert.equal(JSON.stringify(location).includes(FAKE_TOKEN), false);
+    // a second contact changes nothing
+    assert.deepEqual(projectConfigLocation(repo, env, { home: root, gitRemote: () => TOKEN_REMOTE }), location);
+    assert.deepEqual(readdirSync(join(configDir, "projects")), [NEW_SLUG]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a config under the old slug in the pre-0.90 place moves to the new slug", () => {
+  const { root, repo, configDir, env } = remoteFixture();
+  try {
+    writeConfig(join(configDir, LEGACY_SLUG), "tracker: linear\n");
+    const location = projectConfigLocation(repo, env, { home: root, gitRemote: () => TOKEN_REMOTE });
+    assert.equal(location.path, join(configDir, "projects", NEW_SLUG, "config.yml"));
+    assert.equal(readFileSync(location.path, "utf8"), "tracker: linear\n");
+    assert.equal(existsSync(join(configDir, LEGACY_SLUG)), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("an existing config under the new slug wins and the old directory is left alone", () => {
+  const { root, repo, configDir, env } = remoteFixture();
+  try {
+    writeConfig(join(configDir, "projects", LEGACY_SLUG), "tracker: linear\n");
+    writeConfig(join(configDir, "projects", NEW_SLUG), "tracker: github\n");
+    const location = projectConfigLocation(repo, env, { home: root, gitRemote: () => TOKEN_REMOTE });
+    assert.equal(readFileSync(location.path, "utf8"), "tracker: github\n");
+    assert.equal(readFileSync(join(configDir, "projects", LEGACY_SLUG, "config.yml"), "utf8"), "tracker: linear\n");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a .nerdbrain-slug file keeps its slug and moves nothing", () => {
+  const { root, repo, configDir, env } = remoteFixture();
+  try {
+    writeFileSync(join(repo, ".nerdbrain-slug"), "pinned\n");
+    writeConfig(join(configDir, "projects", LEGACY_SLUG), "tracker: linear\n");
+    const location = projectConfigLocation(repo, env, { home: root, gitRemote: () => TOKEN_REMOTE });
+    assert.equal(location.slug, "pinned");
+    assert.equal(existsSync(location.path), false);
+    assert.equal(existsSync(join(configDir, "projects", LEGACY_SLUG, "config.yml")), true);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("an old slug that is reserved or not a single path segment is never touched", () => {
+  const { root, repo, configDir, env } = remoteFixture();
+  try {
+    // the old rule gave `wiki` for this remote, the new one `git-wiki`
+    writeConfig(join(configDir, "wiki"), "tracker: linear\n");
+    writeConfig(join(configDir, "projects", "wiki"), "tracker: linear\n");
+    const reserved = projectConfigLocation(repo, env, { home: root, gitRemote: () => "git@wiki" });
+    assert.equal(reserved.slug, "git-wiki");
+    assert.equal(existsSync(reserved.path), false);
+    assert.equal(existsSync(join(configDir, "wiki", "config.yml")), true);
+    assert.equal(existsSync(join(configDir, "projects", "wiki", "config.yml")), true);
+
+    // the old rule kept the backslashes of a Windows path: `c-\x\demo`
+    const nested = join(configDir, "projects", "c-\\x\\demo");
+    writeConfig(nested, "tracker: linear\n");
+    const unsafe = projectConfigLocation(repo, env, { home: root, gitRemote: () => "C:\\x\\demo" });
+    assert.equal(unsafe.slug, "c--x-demo");
+    assert.equal(existsSync(unsafe.path), false);
+    assert.equal(existsSync(join(nested, "config.yml")), true);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

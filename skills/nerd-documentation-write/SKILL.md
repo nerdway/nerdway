@@ -1,6 +1,12 @@
 ---
 name: nerd-documentation-write
-description: Use when writing or revising a tutorial, README, or step-by-step guide meant to be read by people outside your own tooling stack (e.g. a client's engineers, open-source users) - conventions for what to strip out and how to phrase things so the doc reads clean for that audience.
+description: >-
+  Optional style rules for a tutorial, README or step-by-step guide read by
+  people outside your own tooling stack (a client's engineers, open-source
+  users). Use only when the user asks for this skill by name or asks for the
+  nerdway documentation style, or when a nerdway skill or the repository's own
+  standards name it. Not for every README or documentation edit; the style a
+  repository already has wins over these rules.
 ---
 
 # nerd-documentation-write
@@ -10,6 +16,21 @@ description: Use when writing or revising a tutorial, README, or step-by-step gu
 Style rules for tutorial/README-style documentation aimed at readers outside
 your own tooling stack. General-purpose - not scoped to any one project,
 codebase, or language.
+
+## Repository style first
+
+These rules are a default, never an override. Before applying one, look for
+the documentation style the repository already has, in this order:
+
+1. a written style guide, or the documentation section of its contributing
+   guide;
+2. a linter or formatter configuration for prose (markdownlint, Vale,
+   Prettier);
+3. the convention its existing documents visibly follow.
+
+Where the repository has a convention, keep it, even against a rule below.
+The rules fill only what it leaves open, and text the task does not touch is
+not restyled to match them.
 
 ## Rules
 
@@ -22,15 +43,14 @@ destination-state fact the reader needs (the requirement, the current
 behavior, the constraint) and stop - never the investigation trail that led
 to it.
 
-- Wrong: a step that's supposed to say "the tarball needs this jar" instead
-  walks through how to verify the jar is missing, back up the archive,
-  extract and repack it, fix a permissions gotcha hit along the way, and
-  handle an idempotency edge case - a multi-paragraph repair log embedded in
-  a placement instruction.
-- Right: "Tarball Tomcata 8.5.20 (usługi ws-broker) musi zawierać
-  `lib/xercesImpl-2.9.0.jar`. Bez niego filtr aplikacji wysypuje się przy
-  starcie, a błąd trafia do `logs/localhost.<date>.log`, nie do logu
-  aplikacji." One requirement, one visible symptom, nothing else.
+- Wrong: a step that's supposed to say "the image needs this package"
+  instead walks through how to verify the package is missing, rebuild the
+  image, fix a permissions gotcha hit along the way, and handle a caching
+  edge case - a multi-paragraph repair log embedded in a setup instruction.
+- Right: "The `demo-api` image must include the `ca-certificates` package.
+  Without it every outgoing HTTPS call fails at startup, and the error goes
+  to `logs/boot.<date>.log`, not to the application log." One requirement,
+  one visible symptom, nothing else.
 - Wrong: a "gotchas" section headed "all confirmed by measurement on
   production, <date>" that quotes raw error messages, exception stack
   traces, and command exit codes from a specific debugging session.
@@ -47,12 +67,12 @@ reconstruct context later does not belong in a document a human reads to get
 something done.
 
 **How to apply:** applies to every reader-facing doc (README, setup guide,
-step-by-step tutorial, etc.) without exception - keep this rule in mind for
-all of them even though only a couple of names are called out here. When a
-section narrates investigation instead of stating a conclusion, compress it
-to the fact plus its consequence. If the investigation itself has lasting
-value, it belongs in a memory, a wiki page, or a commit message - not in a
-document meant for a human to read.
+step-by-step tutorial, etc.) - keep this rule in mind for all of them even
+though only a couple of names are called out here. When a section narrates
+investigation instead of stating a conclusion, compress it to the fact plus
+its consequence. If the investigation itself has lasting value, it belongs
+in a memory, a wiki page, or a commit message - not in a document meant for
+a human to read.
 
 ### No internal issue-tracker references in reader-facing prose
 
@@ -96,9 +116,9 @@ and never as a bare identifier beside a separate URL.
 Never start a sentence with an inline-code identifier (a variable name, a
 filename, a config key) as its first word - open with an ordinary word first.
 
-- Wrong: `` `tomcat_workers: [1]` - jeden worker wystarczy na jedną aplikację.``
-- Right: "Workery Tomcata: `tomcat_workers: [1]` - jeden worker wystarczy na
-  jedną aplikację."
+- Wrong: `` `workers: 1` - one worker is enough for one application.``
+- Right: "Worker count: `workers: 1` - one worker is enough for one
+  application."
 
 **Why:** a sentence has to read as a sentence, not a code dump with a comment
 tacked on.
@@ -121,10 +141,10 @@ bold/italic for phrases that carry structural weight: naming the scenario
 being walked through, marking something explicitly out of scope, or naming a
 specific tool/file the reader needs to recognize later.
 
-- Wrong: `` `site.yml`, **nie** `webservers.yml` ``
-- Right: `` `site.yml`, nie `webservers.yml` ``
-- Keep: `**poza zakresem tego przewodnika:**` (marks a scope boundary),
-  `**`verify-smoke.yml`**` (names a tool referenced again later)
+- Wrong: `` `deploy.yml`, **not** `build.yml` ``
+- Right: `` `deploy.yml`, not `build.yml` ``
+- Keep: `**out of scope for this guide:**` (marks a scope boundary),
+  `` **`greenlight.sh`** `` (names a tool referenced again later)
 
 **How to apply:** before bolding/italicizing anything, ask whether it names a
 thing (a scenario, a scope boundary, a tool/file) or just wants attention.
@@ -134,18 +154,18 @@ Only the former earns the markup.
 
 A heading or subtitle-like label is not a sentence - phrase it as a noun
 phrase (a gerund or deverbal noun), even when the body prose around it is
-written as first-person narration (e.g. Polish first-person plural:
-"Dopisujemy hosta...", "Uruchamiamy playbook...").
+written as first-person narration ("We add the host...", "We run the
+deployment...").
 
-- Wrong: `## 1. Dopisujemy hosta do inventory/production.yml`
-- Right: `## 1. Dopisanie hosta do inventory/production.yml`
-- Wrong: `## 4. Uruchamiamy playbook`
-- Right: `## 4. Uruchomienie playbooka`
+- Wrong: `## 1. We add the host to hosts.example.yml`
+- Right: `## 1. Adding the host to hosts.example.yml`
+- Wrong: `## 4. We run the deployment`
+- Right: `## 4. Running the deployment`
 
 **How to apply:** applies to every heading and to any bold label that
 functions as a lead-in title for what follows. Only the heading/title itself
 changes - the prose underneath keeps its own voice. An infinitive-style title
-("Jak to uruchomić od zera") is not a narrated sentence, so it's out of
+("How to run it from scratch") is not a narrated sentence, so it's out of
 scope - only convert headings that are actually conjugated "we do X"
 sentences.
 
@@ -155,14 +175,14 @@ Don't reach for an internal-tooling loanword in prose just because that's
 what the underlying file/tool is called - phrase it in the document's own
 words instead.
 
-- Wrong: "Smoke test (asercje: usługi, porty...)" / "smoke nie może się
-  rozjechać z tym, co faktycznie stoi"
-- Right: "Sprawdzenie wdrożenia (asercje: usługi, porty...)" / "sprawdzenie
-  nie może się rozjechać z tym, co faktycznie stoi"
+- Wrong: "Greenlight (assertions: services, ports...)" / "the greenlight
+  must not drift from what is actually running"
+- Right: "Deployment check (assertions: services, ports...)" / "the check
+  must not drift from what is actually running"
 
 **How to apply:** the word is banned only in prose (headings, bold lead-in
 labels, running sentences) - the underlying file/module/variable name stays
-exactly as it is (e.g. `verify-smoke.yml`), since renaming those is a code
+exactly as it is (e.g. `greenlight.sh`), since renaming those is a code
 change, not a doc-style one. Any time a project's internal jargon term has a
 plain-language equivalent, prefer the plain one in reader-facing prose and
 reserve the jargon for identifiers.
@@ -176,26 +196,26 @@ with its description as an ordinary sentence immediately above it.
 
 - Wrong:
   ```bash
-  # 1. tworzymy lokalny sandbox Pythona w katalogu .venv
+  # 1. create a local Python environment in .venv
   python3 -m venv .venv
 
-  # 2. aktywujemy go (patrz niżej, co to znaczy)
+  # 2. activate it (see below for what that means)
   source .venv/bin/activate
   ```
 - Right:
-  Tworzymy lokalny sandbox Pythona w katalogu `.venv`:
+  Create a local Python environment in `.venv`:
   ```bash
   python3 -m venv .venv
   ```
-  Aktywujemy go (patrz niżej, co to znaczy):
+  Activate it (see below for what that means):
   ```bash
   source .venv/bin/activate
   ```
-- Wrong: `` Sprawdzamy, że działa: `ansible --version`. ``
+- Wrong: `` Check that it works: `pip --version`. ``
 - Right:
-  Sprawdzamy, że działa:
+  Check that it works:
   ```bash
-  ansible --version
+  pip --version
   ```
 
 **Why:** many editors (e.g. IntelliJ's Markdown preview) can run a fenced
@@ -205,33 +225,24 @@ them on its own.
 
 **How to apply:** applies to every command a reader would actually type or
 run - not to commands merely mentioned for illustration inside a sentence
-(those stay inline). When two commands are alternatives (e.g. "create" vs
-"edit" a file) rather than sequential steps, still give each its own block,
-with the prose above naming which case it's for. A warning or caveat that was
-living as a `#`-comment inside the block moves to prose or a blockquote above
-the block, never into the code itself.
+(those stay inline). Two alternative commands (e.g. "create" vs "edit" a
+file) still get a block each, with the prose above naming which case it's
+for. A warning that was living as a `#`-comment inside the block moves to
+prose or a blockquote above the block, never into the code itself.
 
 **Default is one command per block, full stop - joining two commands (with a
 newline in the same fence, or with `&&`) needs a positive reason, not just
 brevity.** Even a plain sequence with no comments (`mkdir ...` then `cp ...`)
-should be two blocks: run separately, a failure is attributed to the exact
-command that caused it. Run joined, a failed first command can be masked, and
-the reader has to stop and work out which command actually broke instead of
-seeing it immediately.
+is two blocks: run separately, a failure is attributed to the exact command
+that caused it; run joined, a failed first command can be masked.
 
 The one legitimate reason to join two commands is when splitting them would
-let the reader silently get a *wrong* result rather than a loud failure - not
-because the two commands are merely related. Activating a virtual environment
-before another command is the case that actually qualifies, but only in
-contexts where the two aren't guaranteed to run in one continuous shell
-session (e.g. a copy-paste command meant to be pasted into any fresh
-terminal) - if that command runs alone without the environment active, it may
-silently fall through to a system-wide tool instead of erroring, which is
-exactly the failure mode this rule exists to prevent. Within a walkthrough
-where the reader is expected to run blocks in order in one session, split
-even the activation step into its own block - only collapse it into a `&&`
-chain for the specific "self-sufficient one-liner meant to be pasted
-anywhere" case.
+let the reader silently get a *wrong* result rather than a loud failure.
+Activating a virtual environment before another command qualifies, but only
+for a self-sufficient one-liner meant to be pasted into any fresh terminal:
+run alone without the environment active, that command may fall through to a
+system-wide tool instead of erroring. In a walkthrough the reader runs in
+order in one session, the activation step keeps its own block.
 
 ## Status
 

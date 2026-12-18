@@ -338,8 +338,8 @@ skills' own text, which binds hook-less agents explicitly.
 
 ### `nerd-documentation-write` - documentation for outside readers
 
-- **Say:** nothing special - the agent uses it when writing or revising a tutorial, README or step-by-step guide for readers outside your own tooling, such as a client's engineers or open-source users.
-- **What happens:** the text states the facts the reader needs rather than the story of how they were found, drops internal issue IDs, opens sentences with words rather than code identifiers, uses noun-phrase headings, plain hyphens and no emoji, and gives each runnable command its own code block with its description above it.
+- **Say:** `/nerdway:nerd-documentation-write`, *"use the nerdway documentation style"* or *"apply nerd-documentation-write to this README"*, for a tutorial, README or step-by-step guide read by people outside your own tooling, such as a client's engineers or open-source users. The agent does not load the skill on its own for every README it edits; it also applies when another nerdway skill or the repository's own standards name it.
+- **What happens:** the agent first looks for the documentation style the repository already has: a written style guide, a markdownlint, Vale or Prettier configuration, then the convention its existing documents follow. That style wins. The skill's rules fill only what it leaves open, and text the task does not touch is not restyled. Under the rules the text states the facts the reader needs rather than the story of how they were found, drops internal issue IDs, opens sentences with words rather than code identifiers, uses noun-phrase headings, plain hyphens and no emoji, and gives each runnable command its own code block with its description above it.
 
 ### `nerd-personal-docs` - your own guide in nerdbrain
 

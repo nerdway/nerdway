@@ -68,7 +68,7 @@ Run these checks in one tool batch. Their results feed into the plan and the ski
 | Remote configured? | `git -C <dir> remote get-url origin` | Skip repo creation if yes |
 | GitHub CLI authenticated? | `auth.check` (VCS adapter) | Flag if not |
 | GitHub repo exists? | `repo.view` (VCS adapter) | Skip repo creation if yes; surface URL |
-| Nerdbrain reachable? | Resolve `<WIKI>` with `node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-vault.ts" "$(git rev-parse --show-toplevel)"`, then `test -d <WIKI>` | Decide whether to include wiki step |
+| Nerdbrain reachable? | The tier probe of `nerdway:nerdbrain-wiki`: resolve `<WIKI>` with `node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-vault.ts" "$(git rev-parse --show-toplevel)"` and `test -d <WIKI>` (tier `file`), else a connected vault connector (tier `mcp`) | Decide whether to include wiki step |
 
 The Linear-project existence check is deferred to **Step 2** because it requires the team selection to disambiguate.
 
@@ -229,7 +229,7 @@ Only run if inspection confirmed nerdbrain is reachable. Create `<WIKI>/entities
   legacy `linear:` key.
 - `created` / `updated`: today
 
-Then append a one-liner to `<WIKI>/index.md` under `## Projekty` and a log entry to `<WIKI>/log.md`. Write the page, `index.md` and `log.md` through `nerdway:nerdbrain-wiki` (filesystem `Read`/`Edit`/`Write` on the vault path).
+Then append a one-liner to `<WIKI>/index.md` under its heading that lists the project pages and a log entry to `<WIKI>/log.md`. Write the page, `index.md` and `log.md` through `nerdway:nerdbrain-wiki` (the vault adapter of the probed tier).
 
 If nerdbrain is *not* reachable (this is the common case for users installing the open-source plugin), this whole step is silently skipped — no error.
 

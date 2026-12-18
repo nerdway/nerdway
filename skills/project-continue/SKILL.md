@@ -88,6 +88,12 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-vault.ts" "$(git rev-parse --show-to
 Read <WIKI>/entities/projects/<slug>.md
 ```
 
+When that directory is absent and a vault connector is connected (tier
+`mcp`, probed as `nerdway:nerdbrain-wiki` says), read the section instead
+with `page.read-section` of `<H1>::Checkpoints` from
+`${CLAUDE_PLUGIN_ROOT}/adapters/vault/mcp.md`; every write below goes through
+the same adapter.
+
 Take the first bullet under `## Checkpoints` (entries are newest first) and
 split it on the format defined in `nerdbrain-wiki`:
 
@@ -134,7 +140,7 @@ and the checkpoint agree. When both tips exist, add one line from
 `git rev-list --left-right --count <branch>...origin/<branch>`: local behind
 means a fast-forward `git pull` is due, local ahead means unpushed work on
 this machine — neither is drift in the checkpoint. Case 4 is what a lagging
-Obsidian Sync looks like: the repo moved on, the page has not caught up yet.
+wiki sync looks like: the repo moved on, the page has not caught up yet.
 
 ## Step 3 — Verify against the tracker
 
@@ -263,8 +269,8 @@ If the page has `## Decisions` and `## Active context` but no
 ## Boundaries
 
 - **Never write without consent when an entry exists.** Drift is reported and
-  asked about; a silent overwrite would race Obsidian Sync, which may still be
-  about to deliver a newer entry from another machine.
+  asked about; a silent overwrite would race whatever syncs the wiki, which
+  may still be about to deliver a newer entry from another machine.
 - **`tier=none` or no entity page → zero writes**, full stop. The state report
   from repo and tracker is still produced.
 - **Vault access goes through the filesystem by default** (`Read`/`Edit` on

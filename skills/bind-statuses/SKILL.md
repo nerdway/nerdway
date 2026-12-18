@@ -192,10 +192,10 @@ project config and leaves every other key as it is.
 Running the skill twice with the same answers must leave the config file
 unchanged.
 
-**Entity page** — only when the vault is reachable (`tier=file`) and the page
-exists: set `platform.statuses` (and `platform.ado`'s three keys) in the frontmatter to the same object,
-following `nerdway:nerdbrain-wiki` (filesystem only, `updated:` bump, one
-`log.md` line). Nothing else on the page changes. Skip silently otherwise.
+**Entity page** — only when the vault is reachable (`tier=file` or `mcp`)
+and the page exists: set `platform.statuses` (and `platform.ado`'s three keys) in the frontmatter to the same object,
+following `nerdway:nerdbrain-wiki` (the vault adapter of that tier,
+`updated:` bump, one `log.md` line). Nothing else on the page changes. Skip silently otherwise.
 
 ## Step 7 — Validate
 

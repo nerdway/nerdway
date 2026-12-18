@@ -22,6 +22,8 @@ export interface DrainProbe {
 export interface SessionOptions {
   vault: string;
   connector?: string | null;
+  /** `enabled` of `resolveVault`; false prints nothing. */
+  enabled?: boolean;
   drain?: DrainProbe;
   aliasesPath: string;
   killSwitchPath: string;
@@ -174,7 +176,10 @@ function drainNudge(options: SessionOptions): string {
   return DRAIN_LINE;
 }
 
+export const TRIGGERS_FILE = "skills/nerdbrain-wiki/triggers.md";
+
 function buildContext(options: SessionOptions): string {
+  if (options.enabled === false) return "";
   if (isFile(options.killSwitchPath) || isFile(join(options.projectDir, ".nerdbrain-disabled"))) return "";
   if (insideVault(options.projectDir, options.vault)) return "";
 
@@ -194,14 +199,14 @@ function buildContext(options: SessionOptions): string {
   if (page.length > 0) {
     ctx += "## Project page from nerdbrain wiki\n\n";
     ctx += `${page}\n\n`;
-    ctx += `_Path: \`entities/projects/${slug}.md\` in the wiki directory \`${options.vault}\`. To update it, follow the write triggers in user rules / AGENTS.md / CLAUDE.md and invoke the \`nerdbrain-wiki\` skill for the procedure._\n`;
+    ctx += `_Path: \`entities/projects/${slug}.md\` in the wiki directory \`${options.vault}\`. To update it, follow the write triggers in the nerdway plugin's \`${TRIGGERS_FILE}\` and invoke the \`nerdbrain-wiki\` skill for the procedure._\n`;
   } else if (tier === "none") {
     ctx += "## Nerdbrain vault not on this machine\n\n";
     const named = options.connector ? ` (\`wiki.connector\` names \`${options.connector}\`)` : "";
     ctx += `No vault directory here. If a vault connector is connected${named}, an MCP server that reads and writes the wiki under whatever name the user gave it, the tier is \`mcp\`; the probe is \`## Tier\` of the nerdway plugin's \`adapters/vault/mcp.md\`. Then read the sections ${[...ALWAYS].join(", ")} of \`<WIKI>/entities/projects/${slug}.md\` (\`<WIKI>\` as the adapter's \`## Paths\` finds it in the connector vault) with the operation \`page.read-section\` of that adapter, one section at a time, by the heading path \`<H1>::<Section>\`, where \`<H1>\` is the page's H1 text from the document map (\`page.read\`), not the slug. Without a connector the tier stays \`none\` and the wiki is off for this session.\n`;
   } else {
     ctx += "## Project not yet in nerdbrain wiki\n\n";
-    ctx += `No page at \`entities/projects/${slug}.md\` in the wiki directory \`${options.vault}\` yet. Build understanding during the session and, when a write trigger fires (see user rules / AGENTS.md / CLAUDE.md), invoke the \`nerdbrain-wiki\` skill to create it.\n`;
+    ctx += `No page at \`entities/projects/${slug}.md\` in the wiki directory \`${options.vault}\` yet. Build understanding during the session and, when a write trigger fires (the nerdway plugin's \`${TRIGGERS_FILE}\`), invoke the \`nerdbrain-wiki\` skill to create it.\n`;
   }
   const nudge = drainNudge(options);
   const body = rstripNewlines(enforceBudget(ctx, options.budget, pagePath));
@@ -255,10 +260,10 @@ function drainProbe(projectDir: string, env: NodeJS.ProcessEnv, home: string, ru
   };
 }
 
-function sessionVault(projectDir: string, env: NodeJS.ProcessEnv, home: string): { vault: string; connector: string | null } {
+function sessionVault(projectDir: string, env: NodeJS.ProcessEnv, home: string): { vault: string; connector: string | null; enabled: boolean } {
   const result = resolveVault(projectDir, env, { home });
-  if (result.status === "ok") return { vault: result.path, connector: result.connector };
-  return { vault: join(resolveConfigDir(env, process.platform, home), "wiki"), connector: null };
+  if (result.status === "ok") return { vault: result.path, connector: result.connector, enabled: result.enabled };
+  return { vault: join(resolveConfigDir(env, process.platform, home), "wiki"), connector: null, enabled: true };
 }
 
 const invoked = process.argv[1];

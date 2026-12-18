@@ -399,3 +399,57 @@ test("the drain probe counts a user-located or a repo-located project config as 
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("with the wiki off the hook prints no wiki text in either runtime, drain line included", () => {
+  const root = mkdtempSync(join(tmpdir(), "session-start-off-"));
+  try {
+    const { project, stampPath } = drainSetup(root);
+    const drain = { workstation: true, configured: true, stampPath, now: Date.parse("2026-11-23T08:00:00Z") };
+    const off = options(root, project, { enabled: false, drain });
+    assert.equal(renderSessionOutput(off, "claude"), "");
+    assert.equal(contextOf(renderSessionOutput(off, "cursor")), "");
+    assert.equal(contextOf(renderSession(options(root, project, { enabled: true }))).includes("slug: `demo`"), true);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the script prints no wiki text on a machine with no wiki configured", () => {
+  const root = mkdtempSync(join(tmpdir(), "session-start-bare-"));
+  try {
+    const project = join(root, "demo");
+    mkdirSync(project);
+    const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(NERDWAY_|NERDBRAIN_|XDG_CONFIG_HOME$|APPDATA$)/.test(key)));
+    for (const runtime of ["claude", "cursor"]) {
+      const result = spawnSync(process.execPath, ["hooks/session-start.ts", "--runtime", runtime], {
+        input: JSON.stringify({ cwd: project }),
+        encoding: "utf8",
+        env: { ...env, HOME: root, USERPROFILE: root, NERDWAY_CONFIG_DIR: join(root, "config") },
+      });
+      assert.equal(result.status, 0, result.stderr);
+      if (runtime === "claude") assert.equal(result.stdout, "");
+      else assert.equal(contextOf(result.stdout), "");
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the inject sends the reader to the write triggers the plugin ships, not to the user's own rule files", () => {
+  const root = mkdtempSync(join(tmpdir(), "session-start-triggers-"));
+  try {
+    const project = join(root, "demo");
+    mkdirSync(join(root, "vault", "entities", "projects"), { recursive: true });
+    mkdirSync(project);
+    writeFileSync(join(project, ".nerdbrain-slug"), "demo\n");
+    const stub = contextOf(renderSession(options(root, project)));
+    writeFileSync(join(root, "vault", "entities", "projects", "demo.md"), ALWAYS_PAGE);
+    const page = contextOf(renderSession(options(root, project)));
+    for (const text of [stub, page]) {
+      assert.equal(text.includes("skills/nerdbrain-wiki/triggers.md"), true);
+      assert.equal(/CLAUDE\.md|AGENTS\.md|user rules/.test(text), false);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

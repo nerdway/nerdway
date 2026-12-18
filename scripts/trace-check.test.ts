@@ -8,13 +8,6 @@ import { fileURLToPath } from "node:url";
 
 import { sectionBody } from "./types/workflow-graph.ts";
 
-// The trace check of adapters/statuses.md ("A done issue without a trace of
-// work") is prose with two git commands. This test reads that block, fills
-// its placeholders and runs it against throwaway histories shaped like each
-// host's merge commit, squash commit and rebase, so a pattern change is
-// tested against what the hosts write. No shell: the block is parsed into
-// arguments and run with execFileSync.
-
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const statuses = readFileSync(join(repoRoot, "adapters", "statuses.md"), "utf8");
 
@@ -26,7 +19,6 @@ function detectionBlock(): string {
   return block[1];
 }
 
-/** Splits one command line into words: single and double quotes group, nothing expands. */
 function words(line: string): string[] {
   const out: string[] = [];
   let current = "";
@@ -58,7 +50,6 @@ function commands(id: string, branch: string): string[][] {
   return lines.map((line) => {
     const args = words(line).map((word) => word.replaceAll("<default>", "main").replaceAll("<ID>", id).replaceAll("<branch>", branch));
     assert.equal(args[0], "git", `the trace check runs git only: ${line}`);
-    // The prose: "For #<n> IDs drop the last pattern".
     if (id.startsWith("#")) {
       const at = args.findIndex((arg, index) => args[index - 1] === "--grep" && arg === `\\(${id}\\)`);
       if (at !== -1) args.splice(at - 1, 2);
@@ -71,11 +62,6 @@ const ENV = { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT
 
 type Step = { message: string } | { merge: string; id: string; message: string };
 
-/**
- * Builds a repository whose `origin/main` holds an initial commit, then the
- * steps: a commit on main (`message`), or a no-fast-forward merge of a side
- * branch holding the start commit of `id` and one change (`merge` names the branch).
- */
 function history(steps: Step[]): string {
   const dir = realpathSync.native(mkdtempSync(join(tmpdir(), "nerdway-trace-")));
   const git = (...args: string[]) => execFileSync("git", ["-C", dir, ...args], { env: ENV, encoding: "utf8" });
@@ -138,8 +124,6 @@ test("trace check: a rebase that keeps the empty start commit is found", () => {
 });
 
 test("trace check: a rebase that drops the empty start commit leaves no trace", () => {
-  // The reason no adapter offers `rebase` until a sandbox merge shows that the
-  // host keeps the start commit (adapters/vcs/*.md, ## Merge methods).
   assert.equal(check([{ message: "Change 1" }, { message: "Change 2" }], "#91", BRANCH), false);
 });
 

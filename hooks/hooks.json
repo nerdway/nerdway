@@ -1,5 +1,5 @@
 {
-  "description": "Injects the nerdbrain project page at session start; migrates a legacy ## Platform section to the user config; warns when the installed nerdway plugin is older than the newest release or stale copies of its skills sit in user skill directories; reminds about the issue and blocks git commit and git push on a branch without an issue ID in repos with a nerdway platform config",
+  "description": "Injects the nerdbrain project page at session start; migrates a legacy ## Platform section to the user config; warns when the installed nerdway plugin is older than the newest release or stale copies of its skills sit in user skill directories; reminds about the issue and blocks git commit and git push on a branch without an issue ID in repos with a nerdway platform config; blocks tracker and code-host writes (gh, glab, linearis, acli, az, and MCP tools that create or change issues, pull or merge requests, reviews or comments) whose text holds private data",
   "hooks": {
     "SessionStart": [
       {
@@ -48,6 +48,46 @@
             "type": "command",
             "if": "Bash(git push *)",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/launch.cjs\" require-issue --runtime claude --event gate",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "if": "Bash(gh *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/launch.cjs\" private-data --runtime claude --event shell",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "if": "Bash(glab *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/launch.cjs\" private-data --runtime claude --event shell",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "if": "Bash(linearis *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/launch.cjs\" private-data --runtime claude --event shell",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "if": "Bash(acli *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/launch.cjs\" private-data --runtime claude --event shell",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "if": "Bash(az *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/launch.cjs\" private-data --runtime claude --event shell",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*([Cc]reate|[Uu]pdate|[Ee]dit|[Aa]dd|[Pp]ost|[Ww]rite|[Rr]eply|[Ss]ubmit|[Ss]ave).*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/launch.cjs\" private-data --runtime claude --event mcp",
             "timeout": 5
           }
         ]

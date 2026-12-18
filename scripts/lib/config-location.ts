@@ -57,7 +57,7 @@ function isDir(path: string): boolean {
 export const PROJECTS_DIR_NAME = "projects";
 
 /** Config-dir entries nerdway owns for itself; a project slug may not shadow them. */
-export const RESERVED_CONFIG_DIR_NAMES = ["wiki", PROJECTS_DIR_NAME] as const;
+export const RESERVED_CONFIG_DIR_NAMES = ["wiki", PROJECTS_DIR_NAME, "private-terms"] as const;
 
 export function projectsDir(configDir: string): string {
   return join(configDir, PROJECTS_DIR_NAME);

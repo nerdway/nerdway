@@ -38,6 +38,7 @@ test("a reserved slug is flagged and never mapped onto a nerdway directory", () 
   try {
     assert.equal(isReservedConfigSlug("wiki"), true);
     assert.equal(isReservedConfigSlug("projects"), true);
+    assert.equal(isReservedConfigSlug("private-terms"), true);
     assert.equal(isReservedConfigSlug("demo"), false);
     const location = projectConfigLocation(repo, env, { home: root });
     assert.equal(location.reserved, true);

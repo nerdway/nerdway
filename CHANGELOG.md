@@ -2,11 +2,17 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
-## 0.101.0
+## 0.102.0
 
 Starting and closing an issue no longer assume `main` and a merge commit. The start chain branches from `pr.base_branch` when you set it, else from the repository's default branch on GitHub, GitLab or Azure DevOps, else from `origin/HEAD`, opens the draft PR/MR against that branch, and its stop message names the branch it expected. The close-out merges with `pr.merge_method`: `merge` (the default, as before) or `squash`; `rebase` is not offered yet, because no host has been shown to keep the empty start commit, the only trace a rebase leaves. A method the host refuses stops the close-out with a message that names the key, and it never tries another method by itself. The close-out now commits only changes to tracked files: an untracked file stops it before anything is committed, with the list of paths and the ways out (`git add`, `.gitignore`, or delete it). A squash-merged issue is no longer reported as lost by `/nerdway:project-continue`, and an Azure DevOps squash commit counts as a trace of the work (see [Base branch and merge method](docs/USER-GUIDE.md#base-branch-and-merge-method)).
 
 [#91](https://github.com/nerdway/nerdway/issues/91)
+
+## 0.101.0
+
+The agent can no longer post private data to your tracker or code host by accident. Before an issue, a pull or merge request, a review or a comment goes out, through the `gh`, `glab`, `linearis`, `acli` or `az` commands or through an MCP tool that writes to a tracker, its text is checked, including the files and heredocs the command reads it from. A private network address, an internal host name (`.local`, `.lan`, `.internal`, `.home.arpa`), a home directory path, a token or other secret, a link or issue key of another tracker or of another of your projects, or a repository URL of another owner blocks the write, and the agent is told what it found and where, with secrets masked. Add client names and code names of your own to `private-terms` in the nerdway config directory; start a session with `NERDWAY_NO_PRIVATE_CHECK=1` to send texts as written (see [No private data in tracker writes](docs/USER-GUIDE.md#no-private-data-in-tracker-writes)).
+
+[#68](https://github.com/nerdway/nerdway/issues/68)
 
 ## 0.100.0
 

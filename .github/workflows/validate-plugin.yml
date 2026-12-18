@@ -9,6 +9,21 @@ permissions:
   contents: read
 
 jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Test suite
+        shell: bash
+        run: node --test 'scripts/**/*.test.ts' 'hooks/*.test.ts'
+
   validate:
     runs-on: ubuntu-latest
     steps:
@@ -24,8 +39,6 @@ jobs:
         run: node scripts/validate-human-docs.ts
       - name: Vendored yaml checksums
         run: node scripts/validate-vendor.ts
-      - name: Test suite
-        run: node --test 'scripts/**/*.test.ts' 'hooks/*.test.ts'
       - name: Workflow contract and adapters
         run: node scripts/validate-workflow-graph.ts
       - name: Token budget of skills, adapters and flows

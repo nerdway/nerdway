@@ -39,11 +39,25 @@ test("a reserved slug is flagged and never mapped onto a nerdway directory", () 
     assert.equal(isReservedConfigSlug("wiki"), true);
     assert.equal(isReservedConfigSlug("projects"), true);
     assert.equal(isReservedConfigSlug("private-terms"), true);
+    assert.equal(isReservedConfigSlug("extensions"), true);
     assert.equal(isReservedConfigSlug("demo"), false);
     const location = projectConfigLocation(repo, env, { home: root });
     assert.equal(location.reserved, true);
     assert.equal(location.path, join(configDir, "projects", "wiki", "config.yml"));
     assert.equal(existsSync(legacyUserProjectConfigPath(configDir, "wiki")), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the sweep never moves the extensions directory, even one that holds a config.yml", () => {
+  const { root, configDir } = fixture("demo");
+  try {
+    mkdirSync(join(configDir, "extensions", "house-rules"), { recursive: true });
+    writeFileSync(join(configDir, "extensions", "config.yml"), "tracker: linear\n");
+    assert.deepEqual(migrateLegacyProjectConfigs(configDir), []);
+    assert.equal(existsSync(join(configDir, "extensions", "house-rules")), true);
+    assert.equal(existsSync(join(configDir, "projects", "extensions")), false);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

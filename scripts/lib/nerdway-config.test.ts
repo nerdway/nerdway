@@ -717,6 +717,22 @@ test("readPlatformConfig: defaults with tracker and no vcs are still invalid", (
   }
 });
 
+test("writePlatformConfig: a project slug that resolves to extensions is refused with every reserved name", () => {
+  const root = mkdtempSync(join(tmpdir(), "nerdway-write-reserved-"));
+  try {
+    const { env, repo, configDir } = configEnv(root);
+    writeFileSync(join(repo, ".nerdbrain-slug"), "extensions\n");
+    const written = writeOf(repo, env, PLATFORM, { keys: ["tracker", "vcs"] });
+    assert.equal(written.status, "invalid");
+    if (written.status === "invalid") {
+      assert.match(written.errors.join("\n"), /project slug "extensions" is reserved \(wiki, projects, private-terms, extensions\)/);
+    }
+    assert.equal(existsSync(join(configDir, "projects", "extensions")), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("writePlatformConfig: rewriting defaults keeps wiki.path", () => {
   const root = mkdtempSync(join(tmpdir(), "nerdway-write-keep-wiki-defaults-"));
   try {

@@ -56,8 +56,11 @@ function isDir(path: string): boolean {
 /** User-strategy project configs live under this config-dir subdirectory. */
 export const PROJECTS_DIR_NAME = "projects";
 
+/** Installed skill extensions live under this config-dir subdirectory. */
+export const EXTENSIONS_DIR_NAME = "extensions";
+
 /** Config-dir entries nerdway owns for itself; a project slug may not shadow them. */
-export const RESERVED_CONFIG_DIR_NAMES = ["wiki", PROJECTS_DIR_NAME, "private-terms"] as const;
+export const RESERVED_CONFIG_DIR_NAMES = ["wiki", PROJECTS_DIR_NAME, "private-terms", EXTENSIONS_DIR_NAME] as const;
 
 export function projectsDir(configDir: string): string {
   return join(configDir, PROJECTS_DIR_NAME);
@@ -75,7 +78,7 @@ export function legacyUserProjectConfigPath(configDir: string, slug: string): st
 /**
  * Move a legacy `<config dir>/<slug>/` project directory into `projects/<slug>/`.
  * Idempotent: nothing to move returns null, a project already migrated keeps its
- * new config, and a reserved name (`wiki`, `projects`) is refused — those
+ * new config, and a reserved name (`wiki`, `projects`, `extensions`) is refused — those
  * directories belong to nerdway itself, never to a project.
  */
 export function migrateLegacyProjectConfig(configDir: string, slug: string): string | null {
@@ -372,7 +375,7 @@ export interface ProjectConfigLocation {
   path: string;
   configDir: string;
   slug: string;
-  /** True when the slug shadows a nerdway-owned config-dir name (wiki, projects). */
+  /** True when the slug shadows a nerdway-owned config-dir name (RESERVED_CONFIG_DIR_NAMES). */
   reserved?: true;
 }
 

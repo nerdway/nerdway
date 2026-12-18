@@ -11,6 +11,21 @@ Style rules for tutorial/README-style documentation aimed at readers outside
 your own tooling stack. General-purpose - not scoped to any one project,
 codebase, or language.
 
+## Repository style first
+
+These rules are a default, never an override. Before applying one, look for
+the documentation style the repository already has, in this order:
+
+1. a written style guide, or the documentation section of its contributing
+   guide;
+2. a linter or formatter configuration for prose (markdownlint, Vale,
+   Prettier);
+3. the convention its existing documents visibly follow.
+
+Where the repository has a convention, keep it, even against a rule below.
+The rules fill only what it leaves open, and text the task does not touch is
+not restyled to match them.
+
 ## Rules
 
 ### The doc is for a human reader, not a record of the writer's process

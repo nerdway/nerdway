@@ -114,13 +114,16 @@
         "CLI",
         "Detection",
         "Operations",
+        "Merge methods",
         "Magic words",
         "URL"
       ],
+      "mergeMethods": "PlatformConfig.pr.merge_method",
       "operations": [
         "auth.check",
         "repo.view",
         "repo.create",
+        "repo.default-branch",
         "pr.create-draft",
         "pr.view",
         "pr.diff",

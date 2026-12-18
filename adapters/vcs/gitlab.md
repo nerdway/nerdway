@@ -30,6 +30,7 @@ Used only when no platform config exists: read `git remote get-url origin`.
 | `auth.check` | `glab auth status` | not authenticated → stop with "Run `glab auth login` and re-run." |
 | `repo.view` | `—` | project bootstrap supports GitHub only |
 | `repo.create` | `—` | project bootstrap supports GitHub only |
+| `repo.default-branch` | `glab repo view --output json` | `default_branch` is the project's default branch; read-only. Not run (same reason as `pr.review-comments`) |
 | `pr.create-draft` | `glab mr create --draft --yes --title "<ID>: <title>" --description "<body>"` | body per `## Magic words` |
 | `pr.view` | `glab mr view --output json` | the MR's `title` and `description`; read-only |
 | `pr.diff` | `glab mr diff` | the MR's diff; read-only |
@@ -40,7 +41,18 @@ Used only when no platform config exists: read `git remote get-url origin`.
 | `pr.list-merged` | `glab mr list --merged --per-page 5` | the last merged MRs; read-only |
 | `pr.view-base` | `glab mr view --output json` | read **before** merging: `target_branch` is the branch to switch to afterwards, `draft` the draft flag |
 | `pr.mark-ready` | `glab mr update --ready` | only when `draft` is `true` — `glab mr merge` refuses a draft MR (exit 1) |
-| `pr.merge` | `glab mr merge --yes` | pass no method-selection flags — the project's merge-method setting decides, and a **merge commit** is the expected configuration |
+| `pr.merge` | the row of `pr.merge_method` in `## Merge methods` | a project that refuses the method → stop and name `pr.merge_method`; never retry with another method |
+
+## Merge methods
+
+`pr.merge` runs the row of `pr.merge_method` (absent: `merge`). On `—`, stop
+before the merge and name the key.
+
+| Method | Command | Notes |
+|--------|---------|-------|
+| `merge` | `glab mr merge --yes` | no method flag: the project's merge-method setting decides (merge commit, or fast-forward) |
+| `squash` | `glab mr merge --yes --squash` | one commit; GitLab's default squash message is the MR title. Not run (same reason as `pr.review-comments`) |
+| `rebase` | `—` | unproven that the empty start commit, a rebase's only trace, survives |
 
 ## Magic words
 

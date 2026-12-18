@@ -39,6 +39,7 @@ Used only when no platform config exists: read `git remote get-url origin`.
 | `auth.check` | `az devops project list --organization https://dev.azure.com/<org> --top 1 -o none` | a real API call: passes for both `az login` and a PAT, fails without the extension. Error → stop with "Run `az extension add --name azure-devops`, then `az login` (or `az devops login` with a PAT), and re-run." |
 | `repo.view` | `—` | project bootstrap supports GitHub only |
 | `repo.create` | `—` | project bootstrap supports GitHub only |
+| `repo.default-branch` | `az repos show --repository <repo> --query defaultBranch -o tsv` | the default branch without its `refs/heads/` prefix; read-only. Not run, for the same reason as `pr.review-comments` |
 | `pr.create-draft` | `az repos pr create --draft true --source-branch <branch> --title "<ID>: <title>" --description <line> <line> … -o json` | pass the body per `## Magic words` as **one argument per line** — `--description` joins its values with newlines; with `tracker: ado` add `--work-items <n>` |
 | `pr.view` | `az repos pr list --source-branch <branch> --status active --query "[0].{title:title,description:description,base:targetRefName}" -o json` | the PR's stated intent; read-only |
 | `pr.diff` | `—` | `az` has no PR diff; read the change with `git diff` over the range instead |
@@ -49,7 +50,18 @@ Used only when no platform config exists: read `git remote get-url origin`.
 | `pr.list-merged` | `az repos pr list --status completed --top 5 --query "[].{id:pullRequestId,title:title,source:sourceRefName}" -o json` | the last merged PRs; read-only |
 | `pr.view-base` | `az repos pr list --source-branch <branch> --status active --query "[0].{id:pullRequestId,base:targetRefName,isDraft:isDraft}" -o json` | read **before** merging: `base` without its `refs/heads/` prefix is the branch to switch to afterwards; `id` feeds `pr.mark-ready` and `pr.merge` |
 | `pr.mark-ready` | `az repos pr update --id <id> --draft false -o none` | only when `isDraft` is `true` — Azure DevOps refuses to complete a draft |
-| `pr.merge` | `az repos pr update --id <id> --status completed --squash false -o none` | a **merge commit** is the only method this workflow uses. A branch policy (required reviewers, build) that blocks completion → stop and report it; never bypass it |
+| `pr.merge` | the row of `pr.merge_method` in `## Merge methods`, with the `<id>` from `pr.view-base` | a branch policy (required reviewers, build, allowed merge types) that blocks completion → stop and report it, naming `pr.merge_method`; never bypass it or retry with another method |
+
+## Merge methods
+
+`pr.merge` runs the row of `pr.merge_method` (absent: `merge`). On `—`, stop
+before the merge and name the key.
+
+| Method | Command | Notes |
+|--------|---------|-------|
+| `merge` | `az repos pr update --id <id> --status completed --squash false -o none` | a merge commit, by default subject `Merged PR <id>: <title>` |
+| `squash` | `az repos pr update --id <id> --status completed --squash true -o none` | one commit, the same subject. Not run (same reason as `pr.review-comments`) |
+| `rebase` | `—` | unproven that the empty start commit, a rebase's only trace, survives |
 
 ## Magic words
 

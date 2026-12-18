@@ -27,6 +27,7 @@ Used only when no platform config exists: read `git remote get-url origin`.
 | `auth.check` | `gh auth status` | not authenticated → stop with "Run `gh auth login` and re-run." |
 | `repo.view` | `gh repo view <name>` | exit 0 → the repo exists; surface its URL |
 | `repo.create` | `gh repo create <name> --public\|--private --source=. --remote=origin --push` | pick one visibility flag; never `--force` |
+| `repo.default-branch` | `gh api repos/<owner>/<repo> --jq .default_branch` | the repository's default branch on the host; read-only. Proven 2026-12-18 on this repo |
 | `pr.create-draft` | `gh pr create --draft --title "<ID>: <title>" --body "<body>"` | body per `## Magic words`; prints the PR URL |
 | `pr.view` | `gh pr view --json title,body,baseRefName` | the PR's stated intent; read-only |
 | `pr.diff` | `gh pr diff` | the PR's diff; read-only |
@@ -37,7 +38,18 @@ Used only when no platform config exists: read `git remote get-url origin`.
 | `pr.list-merged` | `gh pr list --state merged --limit 5` | the last merged PRs; read-only |
 | `pr.view-base` | `gh pr view --json baseRefName,isDraft` | read **before** merging: `baseRefName` is the branch to switch to afterwards |
 | `pr.mark-ready` | `gh pr ready` | only when `isDraft` is `true` |
-| `pr.merge` | `gh pr merge --merge` | a **merge commit** is the only method this workflow uses — the branch's atomic commits must survive the merge |
+| `pr.merge` | the row of `pr.merge_method` in `## Merge methods` | a host that refuses the method (merge commits disabled, linear history required) → stop and name `pr.merge_method`; never retry with another method |
+
+## Merge methods
+
+`pr.merge` runs the row of `pr.merge_method` (absent: `merge`). On `—`, stop
+before the merge and name the key.
+
+| Method | Command | Notes |
+|--------|---------|-------|
+| `merge` | `gh pr merge --merge` | a merge commit; the branch's commits stay on the base |
+| `squash` | `gh pr merge --squash` | one commit, by default subject `<PR title> (#<PR>)`; the trace check finds the title |
+| `rebase` | `—` | unproven that the empty start commit, a rebase's only trace, survives |
 
 ## Magic words
 

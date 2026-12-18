@@ -2,6 +2,8 @@
 
 *2026-11-23.*
 
+*Amended by ADR-0028 (2026-12-18): the vault a connector serves is a live wiki too, so guides and Checkpoints entries are written through the `mcp` tier and verified by read-back; the option "Writes through the `mcp` tier" below is no longer rejected. A directory on a remote machine is still never written, and the queue is the last resort.*
+
 #31 closes a gap in the close-out: personal guides and Checkpoints
 entries vanished. A remote session (a cloud agent, a chat bot's box, a
 sandbox) wrote them into its own copy of the wiki directory, reported

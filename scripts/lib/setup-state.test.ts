@@ -213,12 +213,52 @@ test("wiki-root: a path from the environment says the variable overrides the fil
   });
 });
 
-test("preflight on a fresh machine: no global config and no wiki is incomplete, the wiki blocking", () => {
+test("preflight on a fresh machine: the wiki is off and blocks nothing; only the platform is missing", () => {
   withFixture({}, (f) => {
     const summary = preflightSummary(buildSetupState(context(f), core), "issue-writer");
     assert.equal(summary.status, "incomplete");
-    assert.ok(summary.blocking.some((check) => check.probe === "wiki-dir"));
+    assert.equal(summary.blocking.some((check) => check.area === "wiki"), false);
+    assert.deepEqual(probe(f, "wiki-dir"), { status: "ok", findings: ["the wiki is off: no wiki directory, wiki.path or wiki.connector is set"] });
     assert.ok(summary.warnings.some((check) => check.probe === "defaults-file"));
+  });
+});
+
+test("wiki-choice: warns until the user chose, ok for a recorded yes or no and for a wiki already set up", () => {
+  withFixture({}, (f) => {
+    const open = probe(f, "wiki-choice");
+    assert.equal(open.status, "warn");
+    assert.match(open.findings.join("\n"), /not been asked/);
+    writeFileSync(join(f.configDir, "config.yml"), "wiki:\n  enabled: false\n");
+    assert.deepEqual(probe(f, "wiki-choice"), { status: "ok", findings: ["the wiki is off (chosen: wiki.enabled is false)"] });
+    writeFileSync(join(f.configDir, "config.yml"), "wiki:\n  enabled: true\n");
+    assert.deepEqual(probe(f, "wiki-choice"), { status: "ok", findings: ["the wiki is on (chosen: wiki.enabled is true)"] });
+    wikiAt(f, join(f.root, "wiki"));
+    assert.equal(probe(f, "wiki-choice").status, "ok");
+  });
+  withFixture({}, (f) => {
+    mkdirSync(join(f.configDir, "wiki"));
+    assert.equal(probe(f, "wiki-choice").status, "ok");
+  });
+});
+
+test("a recorded no is a complete setup: the wiki-root check is ok and preflight is ready", () => {
+  withFixture({}, (f) => {
+    mkdirSync(join(f.configDir, "wiki"));
+    writeFileSync(join(f.configDir, "config.yml"), "wiki:\n  enabled: false\n");
+    assert.deepEqual(probe(f, "wiki-dir"), { status: "ok", findings: ["the wiki is off (wiki.enabled is false)"] });
+    mkdirSync(join(f.configDir, "projects", "demo"), { recursive: true });
+    writeFileSync(join(f.configDir, "projects", "demo", "config.yml"), GITHUB);
+    const summary = preflightSummary(buildSetupState(context(f), core), "issue-writer");
+    assert.equal(summary.status, "ready");
+    const state = buildSetupState(context(f), core);
+    assert.equal(state.checks.filter((check) => check.area === "wiki").every((check) => check.status === "ok"), true);
+  });
+});
+
+test("wiki-root: a recorded yes without a directory is missing, so setup goes on to the path", () => {
+  withFixture({}, (f) => {
+    writeFileSync(join(f.configDir, "config.yml"), "wiki:\n  enabled: true\n");
+    assert.equal(probe(f, "wiki-dir").status, "missing");
   });
 });
 

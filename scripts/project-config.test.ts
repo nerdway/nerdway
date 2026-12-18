@@ -100,6 +100,29 @@ test("set wiki.path edits only that key, keeps comments and other keys, and prin
   }
 });
 
+test("set wiki.enabled writes a boolean and set wiki.connector a name, each keeping the other wiki keys", () => {
+  const { root, repo, configDir } = fixture();
+  try {
+    mkdirSync(configDir, { recursive: true });
+    writeFileSync(join(configDir, "config.yml"), "wiki:\n  path: ~/vault\n");
+    const off = run(["set", "wiki.enabled", "false", "--layer", "defaults", repo], configDir);
+    assert.equal(off.status, 0, off.stderr);
+    assert.deepEqual(JSON.parse(off.stdout), { status: "set", key: "wiki.enabled", layer: "defaults", path: join(configDir, "config.yml"), before: null, after: false });
+    const named = run(["set", "wiki.connector", "team-notes", "--layer", "defaults", repo], configDir);
+    assert.equal(named.status, 0, named.stderr);
+    assert.equal(JSON.parse(named.stdout).after, "team-notes");
+    const text = readFileSync(join(configDir, "config.yml"), "utf8");
+    assert.match(text, /path: ~\/vault/);
+    assert.match(text, /enabled: false/);
+    assert.match(text, /connector: team-notes/);
+    const on = run(["set", "wiki.enabled", "true", "--layer", "defaults", repo], configDir);
+    assert.deepEqual([JSON.parse(on.stdout).before, JSON.parse(on.stdout).after], [false, true]);
+    assert.equal(run(["set", "wiki.enabled", "maybe", "--layer", "defaults", repo], configDir).status, 2);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("set needs a layer and a value", () => {
   const { root, repo, configDir } = fixture();
   try {

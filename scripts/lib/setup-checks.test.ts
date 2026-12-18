@@ -28,9 +28,10 @@ test("the shipped core registry satisfies the contract", () => {
   assert.ok(core.checks.length > 0);
 });
 
-test("the core registry runs the wiki-root check first", () => {
+test("the core registry asks whether the user wants a wiki first, then runs the wiki-root check", () => {
   const core = loadCoreChecks(repoRoot);
-  assert.equal(core.checks[0]?.probe, "wiki-dir");
+  assert.deepEqual(core.checks.slice(0, 2).map((item) => item.probe), ["wiki-choice", "wiki-dir"]);
+  assert.deepEqual(core.checks[0]?.fix, { kind: "config-key", key: "wiki.enabled", layer: "defaults" });
 });
 
 test("a valid registry passes and keeps its order", () => {
@@ -74,7 +75,12 @@ test("each field is checked against the contract", () => {
 });
 
 test("an owned key fix and the location fix are accepted", () => {
-  for (const fix of [{ kind: "config-key", key: "wiki.path", layer: "defaults" }, { kind: "location-strategy" }]) {
+  for (const fix of [
+    { kind: "config-key", key: "wiki.path", layer: "defaults" },
+    { kind: "config-key", key: "wiki.enabled", layer: "defaults" },
+    { kind: "config-key", key: "wiki.connector", layer: "project" },
+    { kind: "location-strategy" },
+  ]) {
     const entry = check({ fix });
     delete entry.handoff;
     assert.deepEqual(checkErrors(entry, 0, context), [], JSON.stringify(fix));
@@ -112,7 +118,7 @@ test("every core fix targets an owned key and every other core check hands off t
   const core = loadCoreChecks(repoRoot).checks;
   for (const item of core) {
     if (item.fix !== undefined) {
-      if (item.fix.kind === "config-key") assert.equal(item.fix.key, "wiki.path", item.id);
+      if (item.fix.kind === "config-key") assert.ok(["wiki.path", "wiki.enabled"].includes(item.fix.key), item.id);
     } else {
       assert.equal(typeof item.handoff, "string", item.id);
     }

@@ -204,7 +204,7 @@ function wikiKeyFromSection(
 }
 
 /** `wiki.enabled` as recorded: project layer first, then defaults; `undefined` when neither records it. */
-function wikiEnabledKey(
+export function recordedWikiEnabled(
   repoRoot: string,
   env: NodeJS.ProcessEnv,
   options: ResolveVaultOptions,
@@ -260,7 +260,7 @@ export function resolveVault(repoRoot: string, env: NodeJS.ProcessEnv, options: 
   const named = wikiConnector(repoRoot, env, { ...options, home });
   if (named.kind === "invalid") return { status: "invalid", errors: named.errors };
   const connector = named.kind === "ok" ? named.value.trim() : null;
-  const recorded = wikiEnabledKey(repoRoot, env, { ...options, home });
+  const recorded = recordedWikiEnabled(repoRoot, env, { ...options, home });
   if (recorded.kind === "invalid") return { status: "invalid", errors: recorded.errors };
   const fromEnv = trimmed(env.NERDWAY_WIKI) ?? trimmed(env.NERDBRAIN_VAULT);
   const envOn = fromEnv !== undefined || trimmed(env.NERDWAY_WIKI_CONNECTOR) !== undefined;

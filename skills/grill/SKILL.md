@@ -181,8 +181,6 @@ living Grill decisions checklist.
   after every answer. Earlier blocks stay as history; the newest is the
   session state. Allowed in every phase; not the write the callers' gates
   guard.
-- `issue: none` → keep the full block for yourself; print it only in the
-  cases above.
 
 Nothing is written before the first answer. The last block, after
 confirmation (section 5), carries `Confirmed shared understanding: yes`.
@@ -197,9 +195,8 @@ option>` settled, `- [ ]` deferred or open. Tracker edits win over chat
 and over an older `## Grill state`.
 
 Upsert in place: `issue.read`, find that comment or description section,
-replace only its body. Prefer one updated comment over a new one. When
-the tracker cannot update a comment, write or replace a
-`## Grill decisions` section at the end of the issue description with
+replace only its body. When the tracker cannot update a comment, write or
+replace a `## Grill decisions` section at the end of the issue description with
 `issue.update-description` (leave the rest of the spec). Never post a
 second decisions comment.
 
@@ -231,5 +228,4 @@ back here.
 Do not act, and do not let the caller act, before the first option.
 
 No preamble of what was checked, and no footer beyond the one line
-section 3 allows. A fact that matters stands above the question it
-changes. Text to the user is about their topic.
+section 3 allows. Text to the user is about their topic.

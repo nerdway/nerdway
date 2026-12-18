@@ -21,7 +21,7 @@ description: >-
 
 Documentation for the user personally, kept in their wiki directory (the
 path `resolveVault` returns: a plain folder, or a folder inside an Obsidian
-vault; Obsidian is optional). Agents tend to leave important knowledge only in issue and PR
+vault; Obsidian is optional). Agents tend to leave knowledge only in issue and PR
 descriptions, which the user does not read day to day. A guide is the one
 place that says how a thing works, how to use it and what the user must do
 by hand. Its style follows `nerdway:nerd-documentation-write`, with the
@@ -129,8 +129,8 @@ for the drain.
 ## Links in guides and outputs
 
 Collect the links before writing, and follow *Clickable links* in
-`${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md` in the guide and in every other
-output (chat reports, tracker comments, drain summaries):
+`${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md` in the guide and every output
+outside the guide (chat reports, tracker comments, drain summaries):
 
 - the issue link (`[<ID>](<url>)`) from the tracker adapter's `issue.url`
   operation (`${CLAUDE_PLUGIN_ROOT}/adapters/trackers/{tracker}.md`);

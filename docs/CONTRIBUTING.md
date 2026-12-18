@@ -45,10 +45,10 @@ Check that every term of the `## Language` glossary in `CONTEXT.md` is used, as 
 node scripts/validate-context-terms.ts
 ```
 
-Run the session-start install check by hand, the way the hooks in `hooks/hooks.json` (Claude Code) and `hooks/cursor.hooks.json` (Cursor) run it. The three environment variables exist for this run only: `NERDWAY_MAIN_VERSION` replaces the version fetched from `main` and skips the network, `NERDWAY_SKILL_DIRS` replaces the scanned skill directories (colon-separated; empty scans nothing), `NERDWAY_CACHE_DIR` moves the 24-hour cache. An installation that is current prints nothing:
+Run the session-start install check by hand, the way the hooks in `hooks/hooks.json` (Claude Code) and `hooks/cursor.hooks.json` (Cursor) run it. The three environment variables exist for this run only: `NERDWAY_RELEASE_VERSION` replaces the version of the newest release and skips the cache and the network, `NERDWAY_SKILL_DIRS` replaces the scanned skill directories (separated by `:`, or by `;` on Windows; empty scans nothing), `NERDWAY_CACHE_DIR` moves the 24-hour cache. `NERDWAY_NO_UPDATE_CHECK=1`, the switch users turn the version check off with, skips the comparison altogether. A release newer than the installed version prints the notice; an installation that is current prints nothing:
 
 ```bash
-echo '{"cwd":"'"$PWD"'"}' | NERDWAY_MAIN_VERSION=9.9.9 NERDWAY_SKILL_DIRS= node scripts/check-install.ts --runtime claude
+echo '{"cwd":"'"$PWD"'"}' | NERDWAY_RELEASE_VERSION=9.9.9 NERDWAY_SKILL_DIRS= node scripts/check-install.ts --runtime claude
 ```
 
 Run the session-start nerdbrain inject by hand the same way. `NERDWAY_WIKI` (then the legacy `NERDBRAIN_VAULT`) points it at another vault directory (a missing one gives the `mcp` hint, which names a connector only when `NERDWAY_WIKI_CONNECTOR` or `wiki.connector` pins one), `NERDBRAIN_INJECT_BUDGET` changes the byte budget, and `--runtime cursor` prints Cursor's envelope instead. Without those env vars the path comes from `wiki.path` or `<config dir>/wiki` (`scripts/resolve-vault.ts`):
@@ -161,21 +161,36 @@ The false-positive set is four merged pull requests of this repository, in `scri
 
 ## Releasing
 
-Three manifests carry a version, and they move together:
+Four manifest fields carry the version, and they move together:
 
 - `.claude-plugin/plugin.json` → `version`
 - `.claude-plugin/marketplace.json` → `metadata.version`
 - `.cursor-plugin/plugin.json` → `version`
+- `.cursor-plugin/marketplace.json` → `metadata.version`
 
-The Claude Code installed version comes from `.claude-plugin/plugin.json`. Bumping it is what forces Claude Code to refresh its `cache/<marketplace>/<plugin>/<version>/` copy: an unchanged number makes `/plugin update` a no-op even when `main` has moved on. The marketplace file versions the marketplace itself and does not drive that cache. The Cursor manifest must stay on the same string so both runtimes see one release.
+The Claude Code installed version comes from `.claude-plugin/plugin.json`. Bumping it is what forces Claude Code to refresh its `cache/<marketplace>/<plugin>/<version>/` copy: an unchanged number makes `/plugin update` a no-op even when `main` has moved on. The marketplace files version the marketplaces themselves and do not drive that cache. The Cursor fields must stay on the same string so both runtimes see one release.
 
 Bump the version when a change reaches what the plugin loads at runtime: skills, agents, adapters, hooks, workflows, manifests. A change limited to `docs/` or to the README changes nothing an installed plugin reads, so it ships without a bump.
+
+Every bump adds a `## <version>` section at the top of [`CHANGELOG.md`](../CHANGELOG.md): what changed for someone who uses the plugin, and an upgrade note when they have to do something. `validate-manifests.ts` fails while the manifest version has no entry there.
+
+Merging a bump publishes nothing. The install check at session start compares an install with the newest GitHub release, not with `main` ([ADR-0029](adr/0029-update-check-follows-releases.md)), so users hear about a version once it is released. To release the version that is on `main`, run the `release` workflow from the Actions tab (**Run workflow** on `main`), or with the GitHub CLI:
+
+```bash
+gh workflow run release.yml --ref main
+```
+
+The workflow runs the manifest guard, collects the `CHANGELOG.md` entries of every version newer than the previous release, and creates the tag `v<version>` on the commit it ran on, together with the GitHub release that carries those entries as its notes. It refuses a version that is already released. Release when a change users should get is on `main`; several bumps between two releases are fine, because the notes span all of them. Preview the notes of the next release:
+
+```bash
+node scripts/release-notes.ts --after "$(gh release view --json tagName --jq .tagName)"
+```
 
 Claude Code must never see a Cursor file: it reads `hooks/hooks.json` and a root `plugin.json` by convention, whatever its manifest says, and the claude.ai marketplace sync rejects what the CLI only warns about ([ADR-0007](adr/0007-dual-runtime-packaging.md)). Cursor's hooks therefore live in `hooks/cursor.hooks.json`, named in `.cursor-plugin/plugin.json`, while `hooks/hooks.json` holds only Claude Code hooks in Claude Code's format; `validate-manifests.ts` rejects a Cursor-shaped file at that path and any root `plugin.json`. Each Cursor command starts with `node` ([ADR-0007](adr/0007-dual-runtime-packaging.md)): a bare `.sh` path is opened through the Windows file association, which does not connect the hook's stdin and stdout. `hooks/check-install.sh` stays the Claude Code entry of the install check; the Claude Code issue hooks call `node` directly, so a missing `node` is a non-blocking hook error that lets the action through. Cursor calls `node ./scripts/check-install.ts --runtime cursor` directly. The sync also checks claude.ai's upload rules, which the CLI does not, and reports a breach as a warning: the plugin description is at most 500 characters (one text in all four manifests), and a skill or agent `name` or `description` holds no `<` or `>` (write `{slug}`, not `<slug>`).
 
 Before every release, run the guards below. CI runs all of them on every pull request and every push to `main`.
 
-Check that the three versions are equal, that the Cursor manifest fits Cursor's schema, that nothing Cursor-only sits at Claude Code's paths, and that the claude.ai upload rules hold:
+Check that the four versions are equal and `CHANGELOG.md` has an entry for that version, that the Cursor manifest fits Cursor's schema, that nothing Cursor-only sits at Claude Code's paths, and that the claude.ai upload rules hold:
 
 ```bash
 node scripts/validate-manifests.ts

@@ -589,9 +589,20 @@ _Avoid_: git remote (the tag is on the issue, not inferred at dispatch)
 **Cursor Plugin**:
 The Cursor-native packaging at `.cursor-plugin/plugin.json`, which points at
 the existing `skills/` and `agents/` trees and at `hooks/cursor.hooks.json`.
-Distinct from Claude Code's `.claude-plugin/`. The repo ships no root
-`plugin.json` (Agent Plugins): Claude Code reads that path as a fallback
-manifest, so it stays empty (ADR 0007).
+Distinct from Claude Code's `.claude-plugin/` and from the root
+`plugin.json`, which is the Hermes install manifest (**Agent Plugins v1**,
+ADR 0033) and not part of the Cursor packaging.
 _Avoid_: Cursor extension, marketplace plugin (a marketplace card is how
-Cursor *pins* a plugin, not the packaging); bare plugin.json (ambiguous —
-the Claude Code and Cursor manifests both carry that filename)
+Cursor *pins* a plugin, not the packaging); bare plugin.json (ambiguous:
+the Claude Code, Cursor and Agent Plugins manifests all carry that filename)
+
+**Agent Plugins v1**:
+The portable plugin manifest standard of agent-plugins.org: a root
+`plugin.json` with a closed field set (`$schema`, `name`, `version`,
+`description`, `author`, `homepage`, `repository`, `license`, `keywords`,
+`extensions`). The Hermes agent runtime installs a plugin only from it;
+Claude Code reads that path only as a fallback, which never happens while
+`.claude-plugin/plugin.json` exists (ADR 0007, ADR 0033). The manifest
+carries no component paths: skills are discovered from `skills/`.
+_Avoid_: portable manifest, Hermes plugin.json (the format is not Hermes's
+own, and the path is not a component file)

@@ -19,6 +19,12 @@ description: >-
 
 # nerd-personal-docs: guides for the user in nerdbrain
 
+**Skill extensions.** Before the first step run
+`node <base>/../../scripts/skill-extensions.ts load nerd-personal-docs before`, with
+`<base>` this skill's base directory, and after the last step the same with
+`after`. Follow what it prints; a failed command or a missing script means no
+extensions.
+
 Documentation for the user personally, kept in their wiki directory (the
 path `resolveVault` returns: a plain folder, or a folder inside an Obsidian
 vault; Obsidian is optional). Agents tend to leave knowledge only in issue and PR

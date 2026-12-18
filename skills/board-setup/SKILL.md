@@ -13,6 +13,12 @@ description: >-
 
 # Board setup
 
+**Skill extensions.** Before the first step run
+`node <base>/../../scripts/skill-extensions.ts load board-setup before`, with
+`<base>` this skill's base directory, and after the last step the same with
+`after`. Follow what it prints; a failed command or a missing script means no
+extensions.
+
 One pass: **read platform → `board.rights` → pick the highest level the
 rights allow → list what exists → propose the exact missing items in one
 question → on an explicit yes, create them → re-read → bind through

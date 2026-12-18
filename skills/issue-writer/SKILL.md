@@ -16,6 +16,12 @@ description: >-
 
 # Issue writer
 
+**Skill extensions.** Before the first step run
+`node <base>/../../scripts/skill-extensions.ts load issue-writer before`, with
+`<base>` this skill's base directory, and after the last step the same with
+`after`. Follow what it prints; a failed command or a missing script means no
+extensions.
+
 Create well-formed tracker issues whose goals are specified clearly enough that
 `nerdway:issue-workflow` can plan implementation directly from them.
 

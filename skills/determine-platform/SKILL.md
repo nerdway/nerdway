@@ -14,6 +14,12 @@ description: >-
 
 # Determine platform
 
+**Skill extensions.** Before the first step run
+`node <base>/../../scripts/skill-extensions.ts load determine-platform before`, with
+`<base>` this skill's base directory, and after the last step the same with
+`after`. Follow what it prints; a failed command or a missing script means no
+extensions.
+
 One pass: **read → infer → (ask) → write both places → bind statuses →
 return**. The result is a `PlatformConfig` (schema in `workflow-graph.json`):
 `tracker`, `vcs`, the identifier block of each platform in use, and the

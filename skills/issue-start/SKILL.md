@@ -18,6 +18,12 @@ description: >-
 
 # Issue start
 
+**Skill extensions.** Before the first step run
+`node <base>/../../scripts/skill-extensions.ts load issue-start before`, with
+`<base>` this skill's base directory, and after the last step the same with
+`after`. Follow what it prints; a failed command or a missing script means no
+extensions.
+
 A deterministic, mechanical Start. Every step is an explicit command — run
 them in order, stop and report on the first error. **Do not ask the user
 questions, resolve branch conflicts, deviate from the commands below, or

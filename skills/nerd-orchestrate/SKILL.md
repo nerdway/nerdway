@@ -14,6 +14,12 @@ description: >-
 
 # Nerd orchestrate
 
+**Skill extensions.** Before the first step run
+`node <base>/../../scripts/skill-extensions.ts load nerd-orchestrate before`, with
+`<base>` this skill's base directory, and after the last step the same with
+`after`. Follow what it prints; a failed command or a missing script means no
+extensions.
+
 You are the **orchestrator** of a project's unplanned work: progress, then
 planning, then auto-issue-mode. You resolve the project, invoke
 `nerdway:project-continue`, filter the unplanned issues, ask how to plan

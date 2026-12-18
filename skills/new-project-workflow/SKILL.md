@@ -5,6 +5,12 @@ description: Bootstrap a new development project end-to-end — resolve the targ
 
 # new-project-workflow
 
+**Skill extensions.** Before the first step run
+`node <base>/../../scripts/skill-extensions.ts load new-project-workflow before`, with
+`<base>` this skill's base directory, and after the last step the same with
+`after`. Follow what it prints; a failed command or a missing script means no
+extensions.
+
 This skill bootstraps a new project in **one approval gate**. The user reviews a single plan; everything else runs automatically.
 
 ## Why one approval gate

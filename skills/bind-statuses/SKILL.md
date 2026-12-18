@@ -16,6 +16,12 @@ description: >-
 
 # Bind statuses
 
+**Skill extensions.** Before the first step run
+`node <base>/../../scripts/skill-extensions.ts load bind-statuses before`, with
+`<base>` this skill's base directory, and after the last step the same with
+`after`. Follow what it prints; a failed command or a missing script means no
+extensions.
+
 One pass: **read → propose strategy → list → propose map (ask) → write
 both places → validate → return**. The result is the `statuses` block of
 the `PlatformConfig` schema in `workflow-graph.json`. What each strategy

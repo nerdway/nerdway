@@ -13,6 +13,12 @@ description: >-
 
 # Project continue: project checkpoints
 
+**Skill extensions.** Before the first step run
+`node <base>/../../scripts/skill-extensions.ts load project-continue before`, with
+`<base>` this skill's base directory, and after the last step the same with
+`after`. Follow what it prints; a failed command or a missing script means no
+extensions.
+
 One conversational pass: **read → verify → report → (ask) → write**. The
 checkpoint lives on the entity page, so this skill works offline against the
 vault and only reaches the tracker for the status check, the open-issue list and

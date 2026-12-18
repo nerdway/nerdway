@@ -147,10 +147,11 @@ question, so the user can override it, and the size picks the path:
 The decisions the interview settles are the template's sections the request
 leaves open: objective, problem/context, acceptance criteria, scope (in/out),
 constraints, dependencies, open questions. Facts about the repo are checked by
-the skill, not asked. A decision the outcome tags **glossary term** becomes an
-acceptance criterion of the drafted issue: "`CONTEXT.md ## Language` has the
-term `<Term>` — check: `node scripts/validate-context-terms.ts`"; the entry
-itself is written when the issue is implemented.
+the skill, not asked. A decision the outcome tags **glossary term** becomes
+the glossary criterion the outcome prints, with the repository's glossary file
+and check (`nerdway:grill`, *Docs-discipline tags*); without a glossary file
+the term stays in the issue text. The entry is written when the issue is
+implemented.
 
 ### 3. Decide decomposition
 
@@ -267,10 +268,8 @@ outcome:
 
 - sharpened requirements → update the issue description
   (`issue.update-description`) after showing the diff;
-- a decision tagged **glossary term** → the same acceptance criterion as in
-  step 2 ("`CONTEXT.md ## Language` has the term `<Term>` — check:
-  `node scripts/validate-context-terms.ts`"), added to the description in
-  that update;
+- a decision tagged **glossary term** → the glossary criterion as in step 2,
+  added to the description in that update;
 - the topic splits → propose the split of the kind the outcome named (step 3
   rules apply) and create it **only after the user approves the drafts**
   (hard gate above): a result split as children of `<ID>` with

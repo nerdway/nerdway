@@ -72,6 +72,13 @@ const PLAN_CONTEXT_REQUIRED: ReadonlyArray<keyof PlanContext> = ["repoLayout", "
 
 const PROJECT_CONTEXT_REQUIRED: ReadonlyArray<keyof ProjectContext> = ["slug", "decisions"];
 
+const CONVENTIONS_FAILED_GAP = "conventions gatherer failed: the repo's rule files, glossary and ADR constraints are missing";
+const CONVENTIONS_NO_SOURCES_GAP = "conventions gatherer named no sources: which rule files, glossary and ADR folder it read is unknown";
+
+function isSourcesItem(item: unknown): boolean {
+  return typeof item === "string" && item.trim().startsWith("sources:");
+}
+
 function asStringList(items: unknown): unknown[] {
   return Array.isArray(items) ? items : [];
 }
@@ -116,7 +123,11 @@ export function reducePlanContext(output: PlanGathererOutput, limits: PlanLimits
   const { repoFacts, conventions, priorPlans, trackerRelations, vault } = output;
 
   if (repoFacts === null) gaps.push("repo-layout gatherer failed: repoLayout and commands are missing");
-  if (conventions === null) gaps.push("conventions gatherer failed: CONTEXT.md/ADR constraints are missing");
+  if (conventions === null) {
+    gaps.push(CONVENTIONS_FAILED_GAP);
+  } else if (!asStringList(conventions.items).some(isSourcesItem)) {
+    gaps.push(CONVENTIONS_NO_SOURCES_GAP);
+  }
   if (priorPlans === null) gaps.push("prior-plans gatherer failed: docs/plans precedents are missing");
   if (trackerRelations === null) gaps.push("tracker-relations gatherer failed: related issues are missing");
 
@@ -251,6 +262,19 @@ function isWellFormed(finding: MappedFinding): finding is MappedFinding & {
   return SEVERITIES.includes(finding.severity as Severity);
 }
 
+const RULES_READ_FROM = "repo-standards rules read from: ";
+const RULES_NOT_FOUND =
+  "repo-standards found no rule file (looked for: the glossary's ## Standards, CONTRIBUTING.md, AGENTS.md, CLAUDE.md, an ADR folder): built-in baseline used";
+const RULES_NOT_NAMED = "repo-standards mapper did not name its rule sources";
+
+function ruleSourceLine(rulesFrom: unknown): string {
+  if (!Array.isArray(rulesFrom)) return RULES_NOT_NAMED;
+  const sources = [
+    ...new Set(rulesFrom.filter((item): item is string => typeof item === "string").map((item) => item.trim()).filter((item) => item.length > 0)),
+  ];
+  return sources.length === 0 ? RULES_NOT_FOUND : RULES_READ_FROM + sources.join(", ");
+}
+
 export function reduceMappedFindings(
   mapped: unknown[],
   axes: ReadonlyArray<ReviewAxis>,
@@ -268,6 +292,7 @@ export function reduceMappedFindings(
       gaps.push(`${axis} mapper failed: the axis is missing from this run`);
       continue;
     }
+    if (axis === "repo-standards") gaps.push(ruleSourceLine((result as { rulesFrom?: unknown }).rulesFrom));
     const findings = (result as { findings?: unknown }).findings;
     if (!Array.isArray(findings)) continue;
     mappedCount += findings.length;

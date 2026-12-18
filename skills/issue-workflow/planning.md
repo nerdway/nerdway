@@ -46,8 +46,8 @@ gatherer output always reduces to the same context and the same stats.
 
 | Source | What it contributes | Schema field |
 |---|---|---|
-| Repo code (layout, `README.md`, `CONTRIBUTING.md` at the root or in `docs/`, `CLAUDE.md`, `CONTEXT.md`) | directories/files the change touches; test, build and validator commands | `PlanContext.repoLayout`, `.commands` |
-| ADRs (`docs/adr/*.md`) + `CONTEXT.md` terms + commit style | hard in-repo rules the plan must not break | `PlanContext.conventions` |
+| Repo code (layout, `README.md`, `CONTRIBUTING.md` at the root or in `docs/`, `CLAUDE.md`) | directories/files the change touches; test, build and validator commands | `PlanContext.repoLayout`, `.commands` |
+| The repo's rule files (`CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`), glossary, ADRs + commit style | hard in-repo rules the plan must not break | `PlanContext.conventions` |
 | Prior plans (`docs/plans/`) and merged PRs | precedents: how similar changes were cut and committed | `PlanContext.priorArt` |
 | Related tracker issues (parent, siblings, links) | parent AC, cross-issue agreements and dependencies | `PlanContext.priorArt` |
 | Entity page + 1-hop graph (`nerdbrain-search` recipes) | project decisions, active context, related pages | `ProjectContext.slug`, `.decisions`, `.activeContext`, `.relatedPages` |
@@ -115,10 +115,10 @@ medium or large issue, before the plan:
 3. End each acceptance criterion with how it is checked —
    `— check: <test or command>`. A criterion that cannot name a check is too
    vague: settle it in the session or leave it as an open question. A
-   decision the session tagged **glossary term** becomes one such criterion:
-   "`CONTEXT.md ## Language` has the term `<Term>` — check:
-   `node scripts/validate-context-terms.ts`". The entry is written during
-   implementation, never while refining the spec.
+   decision the session tagged **glossary term** becomes the glossary
+   criterion the grill outcome prints; without a glossary file the term
+   stays in the issue. The entry is written during implementation, never
+   while refining the spec.
 4. Extend the user's text, never drop it: `issue.update-description` replaces
    the whole description.
 5. Show the full new description in chat and write it with
@@ -138,7 +138,7 @@ issue language):
 change; it is what the scope stop in step 6 checks against. Each acceptance
 criterion names its check (`— check: <test or command>`), copied from the spec
 or added here for a small issue. A glossary-term criterion (step 0c) puts
-`CONTEXT.md` on the list, so the entry can be written in the same PR.
+its glossary file on the list, so the entry can be written in the same PR.
 
 **Reuse** names the existing code the change uses, picked from
 `PlanContext.reuseCandidates` (sequentially: `node
@@ -189,12 +189,13 @@ osobnym issue", "implementation in a separate issue", or any line that
 only defers this issue's implementation elsewhere.
 
 Do not post the plan before the skill has returned a confirmed outcome. The
-outcome tags each decision for the docs discipline — ADR, glossary term in
-`CONTEXT.md`, or `## Decisions` on the entity page; act on those tags with the
-plan: an ADR goes into the plan's affected files, a glossary term becomes the
-acceptance criterion of step 0c with `CONTEXT.md` in the affected files, and
-the entity-page write goes through `nerdbrain-wiki` (see *Nerdbrain
-entity-page integration* in `SKILL.md`).
+outcome tags each decision for the docs discipline — ADR, glossary term, or
+`## Decisions` on the entity page — with its target in the repo; act on those
+tags with the plan: an ADR goes into the affected files, a glossary term
+becomes the criterion of step 0c with the glossary file in the affected files,
+a tag without a target stays in the issue, and the entity-page write goes
+through `nerdbrain-wiki` (see *Nerdbrain entity-page integration* in
+`SKILL.md`).
 
 ### 2. Post plan to the tracker and write `todo`
 

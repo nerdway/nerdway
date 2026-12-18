@@ -29,7 +29,7 @@ const SCHEMA_PlanContext = {
     "conventions": {
       "type": "array",
       "title": "Conventions",
-      "description": "In-repo rules the plan must follow: CONTEXT.md terms, ADRs, commit style.",
+      "description": "In-repo rules the plan must follow, from the repository's own rule files, glossary, ADR folder and commit style, each item prefixed with its source file; one item starting with `sources:` names what was read and what was looked for and not found.",
       "items": { "type": "string" }
     },
     "priorArt": {
@@ -205,7 +205,14 @@ const [repoFacts, conventions, priorPlans, trackerRelations, vault] = await para
   () =>
     agent(
       issueHeader +
-        'Collect the in-repo rules a plan for this issue must follow. Read CONTEXT.md (glossary terms), every ADR under docs/adr/, and infer the commit-message style from `git log --oneline -15`. Return items: one string per rule or constraint, each prefixed with its source, e.g. "ADR-0003: ...", "CONTEXT.md: ...", "commits: ...".',
+        'Collect the in-repo rules a plan for this issue must follow, from the files this repository already has. Read, in this order and only where they exist: ' +
+        'the rule files (`CONTRIBUTING.md` at the root, in docs/ or in .github/, `AGENTS.md`, `CLAUDE.md`); ' +
+        "the glossary file (the file the repository's own docs name as its glossary, else the first that exists of `CONTEXT.md`, `GLOSSARY.md`, `docs/glossary.md`); " +
+        'every ADR in the ADR folder (the directory a `.adr-dir` file names, else the first that exists of `docs/adr/`, `doc/adr/`, `adr/`, `docs/decisions/`, `docs/architecture/decisions/`); ' +
+        'then infer the commit-message style from `git log --oneline -15`. ' +
+        'Return items: one string per rule or constraint, each prefixed with the file it comes from, e.g. "CONTRIBUTING.md: ...", "doc/adr/0003-use-postgres.md: ...", "commits: ...". ' +
+        'One item starts with "sources:" and lists what was read and what was looked for and not found, e.g. "sources: read CONTRIBUTING.md, doc/adr/ (5 ADRs); not found: AGENTS.md, CLAUDE.md, a glossary file". ' +
+        'Never create a file.',
       { label: 'gather:conventions', phase: 'Gather', schema: stringListShape, agentType: 'nerdway:plan-gatherer' },
     ),
   () =>
@@ -279,7 +286,11 @@ function missingRequired(schema, value) {
 }
 
 if (repoFacts === null) gaps.push('repo-layout gatherer failed: repoLayout and commands are missing')
-if (conventions === null) gaps.push('conventions gatherer failed: CONTEXT.md/ADR constraints are missing')
+if (conventions === null) {
+  gaps.push("conventions gatherer failed: the repo's rule files, glossary and ADR constraints are missing")
+} else if (!(Array.isArray(conventions.items) ? conventions.items : []).some((item) => typeof item === 'string' && item.trim().startsWith('sources:'))) {
+  gaps.push('conventions gatherer named no sources: which rule files, glossary and ADR folder it read is unknown')
+}
 if (priorPlans === null) gaps.push('prior-plans gatherer failed: docs/plans precedents are missing')
 if (trackerRelations === null) gaps.push('tracker-relations gatherer failed: related issues are missing')
 

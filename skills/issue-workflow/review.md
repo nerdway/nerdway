@@ -16,7 +16,7 @@ an axis, and `/code-review` stays outside this flow.
 | Axis | What it checks | Rule source |
 |---|---|---|
 | `spec-compliance` | the change does what the issue asked, no more, no less | the issue's acceptance criteria (tracker adapter `issue.read`) |
-| `repo-standards` | the diff obeys the repo coding standards | `CONTEXT.md` `## Standards`; without that section, a baseline of twelve code smells from Fowler's *Refactoring* (chapter 3, as Matt Pocock's `code-review` lists them), each a judgement call of at most `minor` severity |
+| `repo-standards` | the diff obeys the repo coding standards | the repo's rule files: glossary `## Standards`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, ADRs; only without any, a baseline of twelve code smells from Fowler's *Refactoring* (chapter 3, as Matt Pocock's `code-review` lists them), each a judgement call of at most `minor` severity |
 | `correctness-regressions` | logic errors, broken edge cases, regressions | the diff itself |
 | `security` | injection, secrets, unsafe access the diff introduces | the diff itself |
 
@@ -93,7 +93,8 @@ Rejected findings stay out of the result, but every drop is counted:
 `stats { mapped, verified, rejected, unverifiedOverflow, overruled }` is
 required in `ReviewFindings`, and the counters go into the tracker comment (the node
 reports as `tracker-comment`) — degradation is visible, never silent. Run
-failures (a dead mapper, missing votes) arrive in `gaps` beside the payload.
+failures (a dead mapper, missing votes) arrive in `gaps` beside the payload,
+plus one line naming the rule files `repo-standards` read, or the baseline.
 
 Address the verified findings, push fixes to the PR branch. Check each finding
 against the code before fixing it: a finding that does not hold up there is

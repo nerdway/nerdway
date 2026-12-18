@@ -279,7 +279,7 @@ If the page has `## Decisions` and `## Active context` but no
 - **Vault access goes through the filesystem by default** (`Read`/`Edit` on
   the vault path, `rg` for search); an MCP server is the transport only where
   the vault filesystem is absent (ADR-0010). Never git against the vault
-  (ADR-0004, user rules / `AGENTS.md` / `~/.claude/CLAUDE.md`).
+  (ADR-0004, the safety rules in `nerdbrain-wiki`'s `triggers.md`).
 - **The tracker is read-only here.** Status changes belong to the user on the tracker,
   or to `issue-workflow` / `issue-close`; a bug for a done issue without a
   trace of work is created by `issue-writer`, after its own approval. The *Suggested next* line is a

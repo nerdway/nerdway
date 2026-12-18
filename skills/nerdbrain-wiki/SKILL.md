@@ -7,17 +7,15 @@ description: >-
   update modes (Edit/Append/Prepend-capped), the checkpoint entry format for
   `## Checkpoints`, the vault adapter operations behind each write, the
   frontmatter `updated:` bump, the entity-page template for a new page, or steps to append to
-  the wiki index.md / log.md. Also covers advisory boundary cases. The WHEN-to-write
-  triggers and hard safety rules live in the user rules / AGENTS.md /
-  ~/.claude/CLAUDE.md.
+  the wiki index.md / log.md. Also covers advisory boundary cases. The
+  WHEN-to-write triggers and the safety rules ship with it in triggers.md.
 ---
 
 # nerdbrain-wiki: writing entity pages
 
-This skill is the **HOW**. The user rules / `AGENTS.md` / global
-`~/.claude/CLAUDE.md` decide **WHEN** to write and hold the hard safety
-rules (vault root, never git against the vault). Pages are plain Markdown
-with `[[slug]]` links.
+This skill is the **HOW**. [`triggers.md`](triggers.md) next to it says
+**WHEN** to write and holds the safety rules (wiki root, never git against
+the wiki). Pages are plain Markdown with `[[slug]]` links.
 
 Entity pages live at `<WIKI>/entities/projects/<slug>.md` and are **English-only**
 (tokenization efficiency). Index and log entries follow the language the

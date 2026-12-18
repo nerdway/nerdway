@@ -255,8 +255,8 @@ dispatching the next.
    makes one logical wiki write with `nerdway:nerdbrain-wiki` (one
    `updated:` bump, one `log.md` line, as `issue-workflow`'s session-summary
    step does) that holds two things:
-   - the write triggers of the user's global `CLAUDE.md`, applied to the
-     decisions, gotchas and commands the earlier reports carry;
+   - the write triggers of `nerdbrain-wiki`'s `triggers.md`, applied to
+     the decisions, gotchas and commands the earlier reports carry;
    - one `## Checkpoints` entry, following `nerdbrain-wiki`'s **Prepend,
      capped** mode (entry format, cap of 10, `updated:` bump and `log.md`
      line live there), with the post-merge values:

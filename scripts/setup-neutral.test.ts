@@ -39,6 +39,7 @@ const LITERALS: Literal[] = [
   },
   { name: "the older start-commit subject outside the trace check", pattern: /Rozpoczęcie prac nad/, allowed: ["adapters/statuses.md"] },
   { name: "a personal hook script", pattern: /nerdbrain-load\.sh/ },
+  { name: "a pointer to the user's own rule files for the wiki rules", pattern: /user rules \/ `?AGENTS\.md|write triggers[^.]*CLAUDE\.md/ },
 ];
 
 function offenders(literal: Literal): string[] {
@@ -69,6 +70,16 @@ test("the scan covers skills, adapters, agents, hooks, workflows, the contract a
     assert.ok(files.includes(path), `${path} is scanned`);
   }
   assert.equal(files.some((path) => path.startsWith("docs/adr/") || path.endsWith(".test.ts")), false);
+});
+
+test("the write triggers of the entity page ship with the plugin, in the file nerdbrain-wiki names", () => {
+  const skill = readFileSync(join(repoRoot, "skills/nerdbrain-wiki/SKILL.md"), "utf8");
+  assert.match(skill, /\(triggers\.md\)/);
+  const triggers = readFileSync(join(repoRoot, "skills/nerdbrain-wiki/triggers.md"), "utf8");
+  for (const section of ["Purpose", "Stack", "Commands", "Conventions", "Gotchas", "Decisions", "Checkpoints", "Active context", "References"]) {
+    assert.match(triggers, new RegExp(`\\| ${section} \\|`), section);
+  }
+  assert.match(triggers, /never run git against the wiki/i);
 });
 
 for (const literal of LITERALS) {

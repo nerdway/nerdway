@@ -108,3 +108,53 @@ test("the migration hook prints nothing when there is no legacy section", () => 
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+const FOREIGN_SECTIONS: Record<string, string> = {
+  "prose only": "# App\n\n## Platform\n\nWe target iOS 17+ and Android 14+.\n",
+  "a yaml block without tracker or vcs": "# App\n\n## Platform\n\n```yaml\nios: 17\nandroid: 14\n```\n",
+};
+
+test("the migration hook prints nothing for a ## Platform section that is not a nerdway config", () => {
+  for (const [name, markdown] of Object.entries(FOREIGN_SECTIONS)) {
+    for (const runtime of ["claude", "cursor"]) {
+      const root = mkdtempSync(join(tmpdir(), "migrate-hook-foreign-"));
+      try {
+        const repo = join(root, "repo");
+        mkdirSync(repo);
+        writeFileSync(join(repo, "CLAUDE.md"), markdown);
+        const configDir = join(root, "config");
+        const result = run(runtime, repo, { NERDWAY_CONFIG_DIR: configDir });
+        assert.equal(result.status, 0, `${name}, ${runtime}: ${result.stderr}`);
+        assert.equal(result.stdout, "", `${name}, ${runtime}`);
+        assert.equal(readFileSync(join(repo, "CLAUDE.md"), "utf8"), markdown, `${name}, ${runtime}`);
+        assert.equal(existsSync(configDir), false, `${name}, ${runtime}`);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    }
+  }
+});
+
+test("the migration hook still reports a broken section whose yaml block names tracker", () => {
+  const broken = "## Platform\n\n```yaml\ntracker: basecamp\nvcs: github\n```\n";
+  const root = mkdtempSync(join(tmpdir(), "migrate-hook-broken-"));
+  try {
+    const repo = join(root, "repo");
+    mkdirSync(repo);
+    writeFileSync(join(repo, "CLAUDE.md"), broken);
+    const configDir = join(root, "config");
+    const claude = run("claude", repo, { NERDWAY_CONFIG_DIR: configDir });
+    assert.equal(claude.status, 0, claude.stderr);
+    const claudeContext = (JSON.parse(claude.stdout) as { hookSpecificOutput: { additionalContext: string } }).hookSpecificOutput.additionalContext;
+    assert.match(claudeContext, /^nerdway: a legacy ## Platform section in CLAUDE\.md could not be migrated\./);
+    assert.match(claudeContext, /tracker basecamp is not one of/);
+    const cursor = run("cursor", repo, { NERDWAY_CONFIG_DIR: configDir });
+    assert.equal(cursor.status, 0, cursor.stderr);
+    const cursorContext = (JSON.parse(cursor.stdout) as { additional_context: string }).additional_context;
+    assert.equal(cursorContext, claudeContext);
+    assert.equal(readFileSync(join(repo, "CLAUDE.md"), "utf8"), broken);
+    assert.equal(existsSync(join(configDir, "projects")), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

@@ -2,11 +2,17 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
-## 0.97.0
+## 0.98.0
 
 Skills no longer write this repository's own layout into your issues. When a planning conversation settles a term or a hard-to-reverse decision, the glossary file and the ADR folder are the ones your repository already has (`GLOSSARY.md`, `docs/glossary.md`, `doc/adr/`, a folder named in `.adr-dir`, and so on), found in the repository rather than asked. The acceptance criterion for a glossary term is checked by your repository's own glossary validator when it documents one, else by `git grep` on the glossary file, never by `node scripts/validate-context-terms.ts`, which exists only in the nerdway repository. A repository with no glossary file or ADR folder keeps the decision in the issue and gets no new file unless you ask. The plan's conventions gatherer and the `repo-standards` review axis read your `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, glossary and ADRs, and say where they looked; the review's built-in list of code smells now applies only when none of them exists, so a repository whose rules live in `CONTRIBUTING.md` is reviewed against those rules.
 
 [#88](https://github.com/nerdway/nerdway/issues/88)
+
+## 0.97.0
+
+The drain of pending guides and Checkpoints entries (`/nerdway:nerd-personal-docs drain`) also reads the issues Done in the last 30 days. A cloud session queues the last Checkpoints entry of a run on the issue after closing it, and the drain used to read only Todo, In Progress and In Review, so those entries were never written to your wiki. `drain since <YYYY-MM-DD>` reaches further back, for entries stranded before this version (see [Upgrading](docs/UPGRADING.md#0970-the-drain-reads-done-issues)). Each written entry is answered on its issue with a comment that names it, so two entries queued for one page are written one by one and a second drain writes nothing twice. The tracker adapters gain the operation `issue.list-done`.
+
+[#55](https://github.com/nerdway/nerdway/issues/55)
 
 ## 0.96.0
 

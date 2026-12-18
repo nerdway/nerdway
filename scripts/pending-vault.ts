@@ -21,7 +21,8 @@ import {
 // pending-vault.ts format-outcome verified --path <p> --verification <line>
 // pending-vault.ts format-outcome pending --path <p>
 // pending-vault.ts format-outcome not-needed --reason <text>
-// pending-vault.ts format-checkpoint-outcome --page <p> --verification <line>
+// pending-vault.ts format-checkpoint-outcome --page <p> --verification <line> [--entry <the queued entry>]
+//   -> with --entry, the answer names that one entry (`Entry:` and its first 60 characters)
 // comments.json: `gh issue view --json comments`, an array of bodies, or an array of `{ body }`.
 
 const EXIT_USAGE = 2;
@@ -95,7 +96,8 @@ switch (command) {
   case "format-checkpoint-outcome": {
     const verification = option(args, "--verification");
     if (!verification.startsWith("verified ")) fail("--verification must be the line verify-vault-file.ts printed");
-    process.stdout.write(formatCheckpointOutcome({ page: option(args, "--page"), verification }));
+    const entry = args.includes("--entry") ? option(args, "--entry") : undefined;
+    process.stdout.write(formatCheckpointOutcome({ page: option(args, "--page"), verification, entry }));
     break;
   }
   default:

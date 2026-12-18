@@ -55,3 +55,18 @@ test("open lists a queued checkpoint until format-checkpoint-outcome answers it"
     rmSync(out, { recursive: true, force: true });
   }
 });
+
+test("format-checkpoint-outcome --entry names the entry, so open keeps a second entry of the same page", () => {
+  const page = "entities/projects/github-com-acme-app.md";
+  const verification = `verified ${page} 9 bytes sha256:111111111111 2026-12-18`;
+  const first = "- 2026-12-01 — #7 · in-review · 7-acme @ abc1234 — next: merge the pull request";
+  const second = "- 2026-12-02 — #7 · done · main @ def5678 — next: none";
+  const queued = [first, second].map((entry) => `## Pending checkpoint\n\nPage: ${page}\n\n${entry}\n`);
+  const answer = run(["format-checkpoint-outcome", "--page", page, "--verification", verification, "--entry", first]);
+  assert.equal(answer.status, 0, answer.stderr);
+  assert.match(answer.stdout, new RegExp(`\\nEntry: ${first.slice(0, 60).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\n$`));
+  const closedIssue = { state: "CLOSED", comments: [...queued, answer.stdout].map((body) => ({ body })) };
+  assert.deepEqual(JSON.parse(run(["open"], JSON.stringify(closedIssue)).stdout), [{ kind: "checkpoint", page, entry: second }]);
+  const restComments = [...queued, answer.stdout].map((body) => ({ body }));
+  assert.deepEqual(JSON.parse(run(["open"], JSON.stringify(restComments)).stdout), [{ kind: "checkpoint", page, entry: second }]);
+});

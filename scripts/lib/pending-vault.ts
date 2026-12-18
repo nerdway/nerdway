@@ -185,24 +185,40 @@ export function commentBodies(input: unknown): string[] {
 
 const CHECKPOINT_OUTCOME_HEADING = "## Checkpoint";
 
-/** Format the `## Checkpoint` comment that answers a drained `## Pending checkpoint`. */
-export function formatCheckpointOutcome(outcome: { page: string; verification: string }): string {
-  return `${CHECKPOINT_OUTCOME_HEADING}\n\nPage: ${outcome.page}\nVerified: ${outcome.verification}\n`;
+/** The first 60 characters of a Checkpoints entry: what the drain verifies with `--contains` and the answer's `Entry:` line names. */
+export function checkpointEntryKey(entry: string): string {
+  return normalize(entry).split("\n")[0].slice(0, 60).trim();
 }
 
-function verifiedCheckpointPage(body: string): string | undefined {
+/**
+ * Format the `## Checkpoint` comment that answers a drained `## Pending checkpoint`.
+ * With `entry`, an `Entry:` line names the one checkpoint it answers.
+ */
+export function formatCheckpointOutcome(outcome: { page: string; verification: string; entry?: string }): string {
+  const entry = outcome.entry === undefined ? "" : `Entry: ${checkpointEntryKey(outcome.entry)}\n`;
+  return `${CHECKPOINT_OUTCOME_HEADING}\n\nPage: ${outcome.page}\nVerified: ${outcome.verification}\n${entry}`;
+}
+
+function verifiedCheckpointAnswer(body: string): { page: string; entry: string | undefined } | undefined {
   const lines = normalize(body).split("\n").map((value) => value.trim());
   if (lines[0] !== CHECKPOINT_OUTCOME_HEADING) return undefined;
   const page = line(lines, "Page");
   const verification = line(lines, "Verified");
-  return page && verification?.startsWith("verified ") ? page : undefined;
+  return page && verification?.startsWith("verified ") ? { page, entry: line(lines, "Entry") || undefined } : undefined;
+}
+
+function answers(body: string, item: PendingCheckpoint): boolean {
+  const answer = verifiedCheckpointAnswer(body);
+  if (answer === undefined || answer.page !== item.page) return false;
+  return answer.entry === undefined || answer.entry === checkpointEntryKey(item.entry);
 }
 
 /**
  * The queue items still waiting for the live wiki, oldest first. A guide is
  * open while the newest `## Personal guide` outcome is `Pending:` for its
  * path; a checkpoint is open until a later verified `## Checkpoint` comment
- * names its page.
+ * names its page and either names its entry (`Entry:`) or names no entry, as
+ * answers written before the `Entry:` line do.
  */
 export function openPending(bodies: readonly string[]): Pending[] {
   const outcome = latestGuideOutcome(bodies);
@@ -210,7 +226,7 @@ export function openPending(bodies: readonly string[]): Pending[] {
   bodies.forEach((body, index) => {
     for (const item of parsePending([body])) {
       if (item.kind === "checkpoint") {
-        const answered = bodies.slice(index + 1).some((later) => verifiedCheckpointPage(later) === item.page);
+        const answered = bodies.slice(index + 1).some((later) => answers(later, item));
         if (!answered) open.push(item);
       }
     }

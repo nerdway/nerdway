@@ -120,6 +120,7 @@ it.
 | `issue.resolve-from-branch` | the loop below | prints `#<n>`, nothing when the branch carries no work item of `<PROJECT>` |
 | `issue.list-active` | the active-list recipe below | work items of `<PROJECT>` whose phase is `todo`, `in-progress` or `in-review` |
 | `issue.list-open` | the open-list recipe below | every open work item of `<PROJECT>`, Backlog included, with its phase; a value the map does not hold is phase unknown and that item is dropped |
+| `issue.list-done` | the done-list recipe below | work items of `<PROJECT>` in phase `done` changed on or after `<SINCE>` (`YYYY-MM-DD`); a comment counts as a change |
 | `issue.create` | the create recipe below | a `<TYPE>` work item with a markdown description on `<TEAM>`'s area; under `native` run `issue.set-status` with `backlog` afterwards unless the new item already reads as `backlog` |
 | `issue.create-child` | the create recipe below with the parent link | `<PARENT-n>` must be a work item of `<PROJECT>` (read it first); create the parent first |
 | `issue.add-blocked-by` | `az boards work-item relation add --organization <ORG> --id <n> --relation-type Predecessor --target-id <m> -o none` | `<n>` is blocked by `<m>`: `<m>` becomes its predecessor (`System.LinkTypes.Dependency-Reverse`), shown on both work items; `<m>` must be a work item of `<PROJECT>` |
@@ -258,6 +259,19 @@ the active-list recipe's `comment` branch, `[System.TeamProject] =
 carries no tag to search for; then keep the items whose phase
 (`issue.read-status`) is `backlog`, `todo`, `in-progress` or `in-review`,
 which drops the completed ones.
+
+Done-list recipe for `issue.list-done`. Under `native`, with `<FIELD>` the
+board recipe's `field`:
+
+```bash
+az boards query --organization <ORG> --project <PROJECT> -o json \
+  --wiql "SELECT [System.Id], [System.Title] FROM WorkItems WHERE [System.TeamProject] = '<PROJECT>' AND [<FIELD>] = '<map.done>' AND [System.ChangedDate] >= '<SINCE>'" \
+  | jq '[.[] | {id, title: .fields["System.Title"]}]'
+```
+
+Under `label` and under `comment` the `WHERE` reads `[System.TeamProject] =
+'<PROJECT>' AND [System.WorkItemType] = '<TYPE>' AND [System.ChangedDate] >=
+'<SINCE>'`, then keep the items whose phase (`issue.read-status`) is `done`.
 
 Create recipe for `issue.create` and `issue.create-child`. `<TEAM>`'s
 default area puts the item on its board; with no `ado.team` drop the

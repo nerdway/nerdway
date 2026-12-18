@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { test } from "node:test";
 
 import { mergePlatformConfigs, migrateLegacyPlatform, moveProjectConfig, readPlatformConfig, resolveConfigDir, resolveSlug, resolveVault, writePlatformConfig } from "./nerdway-config.ts";
@@ -491,7 +491,7 @@ test("resolveVault: project wiki.path wins over defaults and the implicit defaul
     const result = vaultOf(repo, env);
     assert.equal(result.status, "ok");
     if (result.status !== "ok") return;
-    assert.equal(result.path, "/from-project");
+    assert.equal(result.path, resolve("/from-project"));
     assert.equal(result.source, "project");
     assert.equal(result.exists, false);
   } finally {
@@ -507,7 +507,7 @@ test("resolveVault: defaults wiki.path wins over the implicit default", () => {
     const result = vaultOf(repo, env);
     assert.equal(result.status, "ok");
     if (result.status !== "ok") return;
-    assert.equal(result.path, "/from-defaults");
+    assert.equal(result.path, resolve("/from-defaults"));
     assert.equal(result.source, "defaults");
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -617,7 +617,7 @@ test("resolveVault: empty NERDWAY_WIKI falls through to the next source", () => 
     const result = vaultOf(repo, { ...env, NERDWAY_WIKI: "  ", NERDBRAIN_VAULT: "" });
     assert.equal(result.status, "ok");
     if (result.status !== "ok") return;
-    assert.equal(result.path, "/from-defaults");
+    assert.equal(result.path, resolve("/from-defaults"));
     assert.equal(result.source, "defaults");
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -674,7 +674,7 @@ test("readPlatformConfig: wiki and pr defaults plus a valid overlay are found an
     const vault = vaultOf(repo, env);
     assert.equal(vault.status, "ok");
     if (vault.status !== "ok") return;
-    assert.equal(vault.path, "/from-defaults");
+    assert.equal(vault.path, resolve("/from-defaults"));
     assert.equal(vault.source, "defaults");
   } finally {
     rmSync(root, { recursive: true, force: true });

@@ -103,7 +103,7 @@ New built-in checks are proposed by pull request, with a unit test for the probe
 node --test scripts/lib/setup-checks.test.ts scripts/lib/setup-state.test.ts scripts/types/nerdway-setup.test.ts
 ```
 
-**Extensions (forward-looking).** Extensions are planned and not implemented; their design is not final. When they exist, they and their configuration will live in the user's nerdway config directory (`<config dir>`), never in this repository or the nerdway skill folders. This repository holds only the core checks and the contract.
+**Extensions (forward-looking).** Extensions that add setup checks or config sections are planned and not implemented; their design is not final. When they exist, they and their configuration will live in the user's nerdway config directory (`<config dir>`), never in this repository or the nerdway skill folders. This repository holds only the core checks and the contract. Skill extensions, Markdown steps for skills, already exist and live there too, under `<config dir>/extensions/` ([ADR-0032](adr/0032-skill-extensions.md)). A new skill carries the same skill-extensions paragraph below its title as every other skill; `scripts/skill-extension-pointer.test.ts` checks it.
 
 ## Running the evals
 

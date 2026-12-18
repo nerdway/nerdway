@@ -411,6 +411,72 @@ wiki:
 
 Put it in `<config dir>/config.yml` (user defaults) or the project overlay, or set `NERDWAY_WIKI` (or the legacy `NERDBRAIN_VAULT`). A defaults file that holds only `wiki.path` (or only `pr.*`) is valid and is not a platform setup: a repository without its own overlay still looks unconfigured, so `/determine-platform` runs as on a first-time repo. The previous hardcoded default is recorded in [ADR-0021](adr/0021-configurable-wiki-location.md). The plugin does not create the wiki directory by itself.
 
+## Skill extensions
+
+A skill extension adds your own steps to any nerdway skill without forking the plugin: a house review rule before `issue-close` merges, one more question when `issue-writer` files an issue. It is a git repository of Markdown files. Once installed, every skill reads the extension's files for itself before its first step and after its last step, and applies each file whose `when` sentence fits the situation. One repository is one extension and can cover any number of skills.
+
+**Writing one.** The repository layout is the installed layout: a directory per skill, named like the skill's directory under `skills/`, with `before/` and `after/` inside, each holding Markdown files:
+
+```text
+house-rules/
+  issue-close/
+    before/
+      api-review.md
+  issue-writer/
+    after/
+      label.md
+```
+
+Each file starts with YAML frontmatter that has a `when` sentence; the body is the instructions:
+
+```markdown
+---
+when: the pull request changes a file under api/
+---
+
+Before the merge, check that the changelog names the API change. If it does not, stop and ask the user.
+```
+
+The agent judges `when` the way it judges whether a skill fits your request, so write it as one plain sentence about the situation. Files apply in a fixed order: by extension name, then by file name. A file with no frontmatter or no `when`, a symbolic link, or anything that is not a Markdown file is skipped, and the skill says which file and why. Names that start with a dot are ignored.
+
+An extension can change a skill's own rules: where its text and the skill's text conflict, the extension wins, and it may skip a step or a gate of the skill. Every time a skill applies a file it prints one line, `Applied skill extension: <extension-name> (<skill-name>/<slot>/<file>)`; when nothing applies it prints nothing. An extension changes only what skills instruct: the plugin's hooks, such as the commit gate and the private-data check, still run. Nothing in an extension is executed by the plugin, and there is no sandbox and no review beyond the install summary, so install only extensions whose author you trust.
+
+**Publishing one.** Push the repository anywhere `git clone` can reach: a public or private host, or a local path. The extension's name is the last part of the URL without `.git` (`house-rules` for `https://example.com/acme/house-rules.git`); it must be lowercase letters, digits and `-`, starting with a letter. Anything outside the skill directories, such as a README, is ignored.
+
+**Installing.** Run the command twice. The first call clones into a temporary directory, prints the commit, each skill, slot, file and `when` the extension carries, any directory that matches no skill, and the exact second command; it installs nothing:
+
+```bash
+node <plugin dir>/scripts/skill-extensions.ts install https://example.com/acme/house-rules.git
+```
+
+Read the summary. If you agree, run the command it printed, which ends in `--confirm <commit>`. The second call installs exactly that commit into `<config dir>/extensions/house-rules/` and refuses when the repository has moved on since the summary. `--name <name>` installs under another name, for example when the URL's last part is not a valid name. Installing a name that is already installed is refused.
+
+**Updating.** `update` works the same way: the first call fetches, lists the files added, removed and changed with their `when`, and prints the confirming command; nothing changes until you run it:
+
+```bash
+node <plugin dir>/scripts/skill-extensions.ts update house-rules
+```
+
+An extension whose directory you edited by hand is refused until you commit or discard the edits. Update always moves to the newest commit of the repository's default branch; pinning a tag or commit is not supported.
+
+**Removing and listing.** `remove house-rules` deletes the directory and tells you when a config file still has an entry for it. `list` prints every installed extension, on or off for the project you run it in, which config file decided, and its commit:
+
+```bash
+node <plugin dir>/scripts/skill-extensions.ts remove house-rules
+node <plugin dir>/scripts/skill-extensions.ts list
+```
+
+**Switching one off or on.** An installed extension is on in every project. Switch it with the `skill_extensions` key: in `<config dir>/config.yml` for every project, in the project's config for one project:
+
+```yaml
+skill_extensions:
+  house-rules: false
+```
+
+Unlike the other keys, this one is merged name by name: a project config overrides only the names it lists, so `house-rules: true` in one project turns it back on there while every other name keeps the value from `config.yml`. A config file that does not parse, or a value that is not `true` or `false`, makes skills apply no extension at all and tell you why, so a typo never turns on an extension you switched off. See [Config sections](CONFIG-SECTIONS.md#how-the-two-files-merge) for the merge rule.
+
+**What a skill runs.** Each skill runs `node <plugin dir>/scripts/skill-extensions.ts load <skill> before` at its start and the same with `after` at its end. In Claude Code's default permission mode that is a prompt each time; allow the command once for the session or add an allow rule for it. Extensions need Node 24 and a nerdway config directory on the machine: in a session without one, such as a cloud session, or with an older Node, no extension applies and the skills work as without extensions. The skills installed on their own with the `skills` CLI (`tdd`, `debug`, `nerd-documentation-write`) have no plugin scripts next to them and apply no extensions.
+
 ## Troubleshooting
 
 - **The wiki is reported as off or unreachable in a cloud session although a connector is connected**: the session has no config that turns the wiki on or names the connector. Set `NERDWAY_WIKI_CONNECTOR` in that environment, or `wiki.connector` in `.nerdway/config.yml` of the repository, to the server's name as your host shows it.
@@ -427,5 +493,6 @@ Put it in `<config dir>/config.yml` (user defaults) or the project overlay, or s
 - **The session opens with "nerdway needs Node 24.0.0 or newer"**: your `node` is older than the plugin needs, so its hooks are off; see [When your Node is too old](#when-your-node-is-too-old).
 - **`nerdway blocked git commit` (or `git push`)**: the branch has no issue ID; see [No commit without an issue](#no-commit-without-an-issue). Create or pick the issue and work on its branch. When the work really has no issue, set `issue_gate.enabled: false` in the nerdway config, add the branch's prefix to `issue_gate.exempt_prefixes`, or restart the agent with `NERDWAY_NO_ISSUE=1`.
 - **Commands, variables or the platform config stopped working after an update from 0.75.0 or earlier**: old names are ignored without a warning; walk through [Upgrading](UPGRADING.md).
+- **A skill printed `Skill extensions not applied`**: the `skill_extensions` key in `config.yml` or in the project config is not a map of names to `true` or `false`, or the file does not parse; fix the line the message names. See [Skill extensions](#skill-extensions).
 - **A skill doesn't trigger**: invoke it explicitly with the slash form, e.g. `/issue-workflow DEMO-123` or `/nerdway:issue-workflow DEMO-123`.
 - **The plan or review runs sequentially and slowly**: dynamic workflows are unavailable or disabled; see [Installation](#installation). The result is the same, only slower.

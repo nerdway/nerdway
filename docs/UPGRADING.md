@@ -49,6 +49,7 @@ grep '"version"' ~/.cursor/plugins/local/nerdway/.claude-plugin/plugin.json
 | [The drain reads Done issues](#0970-the-drain-reads-done-issues) | 0.97.0 | no | once, `drain since <YYYY-MM-DD>` for entries queued before the last 30 days | `/nerdway:nerd-personal-docs drain` reports the issue counts |
 | [One slug per repository, without credentials](#01000-one-slug-per-repository-without-credentials) | 0.100.0 | only if your remote carries a login, a token, `ssh://`, a port, `_` or is on Azure DevOps | rename the entity page in your wiki if its slug changed; rotate a token that reached a synced wiki or a backup | the `slug:` line at session start |
 | [Private data kept out of tracker writes](#01010-private-data-is-kept-out-of-tracker-writes) | 0.101.0 | only if your issues or PRs carry private data on purpose | none; list your own terms in `<config dir>/private-terms` | a write with a home path in its body is refused |
+| [Skill extensions, and `extensions` is a reserved name](#01030-skill-extensions-and-extensions-is-a-reserved-name) | 0.103.0 | only if a project's slug is `extensions` | none; such a project switches to the `repo` strategy or a `.nerdbrain-slug` override | `skill-extensions.ts list` |
 
 ## The plugin directory
 
@@ -373,6 +374,19 @@ If a token reached a slug, it was also written into those directory names, into 
 ## 0.101.0: private data is kept out of tracker writes
 
 A new hook reads the text of every write to the tracker or the code host (the `gh`, `glab`, `linearis`, `acli` and `az` commands the adapters use, and MCP tools that create or change issues, pull or merge requests, reviews or comments) and refuses it when the text holds a private network address, an internal host name, a home directory path, a secret, a reference to another tracker or a repository URL of another owner. Nothing needs to be done. To also block client names or code names, list them one per line in `<config dir>/private-terms`. A session in which texts must go out as written starts with `NERDWAY_NO_PRIVATE_CHECK=1` in the agent's environment. See [No private data in tracker writes](USER-GUIDE.md#no-private-data-in-tracker-writes).
+
+## 0.103.0: skill extensions, and `extensions` is a reserved name
+
+Installed skill extensions live in `<config dir>/extensions/`
+([ADR-0032](adr/0032-skill-extensions.md)), so `extensions` joins `wiki`,
+`projects` and `private-terms` as a reserved name. A project whose slug
+resolves to `extensions` reports the reserved-name error instead of writing,
+and a pre-0.90 project directory named `extensions` is no longer moved into
+`projects/`. Switch such a project to the `repo` strategy or give it a
+`.nerdbrain-slug` override. Nothing else changes: with no extension
+installed, every skill behaves as before.
+
+Skill extensions add your own steps to any skill; see [Skill extensions](USER-GUIDE.md#skill-extensions).
 
 ## Upgrade order
 

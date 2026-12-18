@@ -9,7 +9,7 @@ export interface SourceFile {
 
 const EM_DASH = "—";
 
-const HUMAN_DOC_PATH = /^(README\.md|docs\/[^/]+\.md)$/;
+const HUMAN_DOC_PATH = /^(README\.md|CHANGELOG\.md|docs\/[^/]+\.md)$/;
 
 export function humanDocErrors(files: SourceFile[]): string[] {
   const errors: string[] = [];

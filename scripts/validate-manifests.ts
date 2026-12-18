@@ -12,10 +12,13 @@ function readJson(rel: string): Record<string, unknown> {
   return JSON.parse(readFileSync(join(repoRoot, rel), "utf8")) as Record<string, unknown>;
 }
 
+const cursorMarketplace = readJson(".cursor-plugin/marketplace.json");
+
 const errors = validateManifests({
   claudePlugin: readJson(".claude-plugin/plugin.json"),
   marketplace: readJson(".claude-plugin/marketplace.json"),
   cursorPlugin: readJson(".cursor-plugin/plugin.json"),
+  cursorMarketplace,
 });
 
 errors.push(
@@ -26,7 +29,6 @@ errors.push(
   ),
 );
 
-const cursorMarketplace = readJson(".cursor-plugin/marketplace.json");
 const cursorPluginName = readJson(".cursor-plugin/plugin.json").name;
 const MARKETPLACE_KEYS = new Set(["name", "owner", "metadata", "plugins"]);
 const ENTRY_KEYS = new Set(["name", "source", "description", "minClientVersions"]);
@@ -80,6 +82,6 @@ if (errors.length > 0) {
 
 const version = readJson(".claude-plugin/plugin.json").version;
 console.log(
-  `OK: all three manifests are at ${version}; Claude Code sees no Cursor-only file; ` +
+  `OK: all four manifest versions are at ${version}; Claude Code sees no Cursor-only file; ` +
     `${skills.length} skills and ${agents.length} agents meet the claude.ai upload rules`,
 );

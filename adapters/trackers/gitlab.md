@@ -109,6 +109,7 @@ resolves to nothing: stop and ask the user for the ID — never guess it.
 | `issue.resolve-from-branch` | the loop below | prints `#<n>`, nothing when the branch carries no issue number |
 | `issue.list-active` | the active-list recipe below | open issues in `<CODE_PROJECT>` whose phase is `todo`, `in-progress` or `in-review` |
 | `issue.list-open` | the open-list recipe below | every open issue in `<CODE_PROJECT>`, Backlog included, with its phase; a value the map does not hold is phase unknown and that issue is dropped |
+| `issue.list-done` | the done-list recipe below | issues in `<CODE_PROJECT>` in phase `done` updated on or after `<SINCE>` (`YYYY-MM-DD`); closing and a note both count as an update |
 | `issue.create` | `glab issue create -R <HOST>/<CODE_PROJECT> --title "<title>" --description-file body.md --yes` | add `--label '<map.backlog>'` only under `label` with a label (not `open`) mapped to `backlog` **and** present in `label.list`; `<ID>` = `#` + the last segment of the printed URL |
 | `issue.create-child` | `glab issue view <PARENT-n> -R <HOST>/<CODE_PROJECT> --output json` (must succeed), then `glab issue create -R <HOST>/<CODE_PROJECT> --title "<title>" --description-file body.md --linked-issues <PARENT-n> --link-type relates_to --yes` | `body.md` starts with the line `Parent: #<PARENT-n>`, then a blank line; same `--label` rule as `issue.create`; create the parent first |
 | `issue.add-blocked-by` | `glab api --hostname <HOST> --method POST "projects/<ENC>/issues/<n>/links" -f target_project_id=<ENC> -f target_issue_iid=<m> -f link_type=is_blocked_by` | `#<n>` is blocked by `#<m>`; blocking links need GitLab Premium. When the call fails with a licence error (GitLab Free), the documented equivalent is the same call with `link_type=relates_to`, then `issue.comment` on `#<n>` with the body `Blocked by #<m>` |
@@ -234,6 +235,17 @@ the default map; a value the map does not hold (such as `open` under a map
 that binds `backlog` to a label) is phase unknown and that issue is dropped.
 Under `comment` keep the issues whose phase (`issue.read-status`) is
 `backlog`, `todo`, `in-progress` or `in-review`.
+
+Done-list recipe for `issue.list-done` under `label`, where a closed issue
+is `done`:
+
+```bash
+glab api --hostname <HOST> "projects/<ENC>/issues?state=closed&updated_after=<SINCE>T00:00:00Z&per_page=100" --paginate \
+  | jq '[.[] | {iid, title, web_url}]'
+```
+
+Under `comment` drop `state=closed`, then keep the issues whose phase
+(`issue.read-status`) is `done`.
 
 ## Children on close
 

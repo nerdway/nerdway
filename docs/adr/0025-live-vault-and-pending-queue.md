@@ -2,6 +2,8 @@
 
 *2026-11-23.*
 
+*Amended by ADR-0030 (2026-12-18): the wiki is opt-in. With the wiki off (`enabled: false` from `resolve-vault.ts --json`) no guide or Checkpoints entry is written, queued or recorded, `issue-close` needs no `## Personal guide` comment and the issue reaches Done; everything below holds while the wiki is on.*
+
 *Amended by #55 (2026-12-18): the drain reads the active issues and the Done issues updated in the last 30 days (tracker operation `issue.list-done`), because a checkpoint is often queued after the close-out; a `## Checkpoint` answer names the entry it answers with an `Entry:` line.*
 
 *Amended by ADR-0028 (2026-12-18): the vault a connector serves is a live wiki too, so guides and Checkpoints entries are written through the `mcp` tier and verified by read-back; the option "Writes through the `mcp` tier" below is no longer rejected. A directory on a remote machine is still never written, and the queue is the last resort.*

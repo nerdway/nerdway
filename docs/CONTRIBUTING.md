@@ -55,7 +55,7 @@ Run the session-start install check by hand, the way the hooks in `hooks/hooks.j
 echo '{"cwd":"'"$PWD"'"}' | NERDWAY_RELEASE_VERSION=9.9.9 NERDWAY_SKILL_DIRS= node scripts/check-install.ts --runtime claude
 ```
 
-Run the session-start nerdbrain inject by hand the same way. `NERDWAY_WIKI` (then the legacy `NERDBRAIN_VAULT`) points it at another vault directory (a missing one gives the `mcp` hint, which names a connector only when `NERDWAY_WIKI_CONNECTOR` or `wiki.connector` pins one), `NERDBRAIN_INJECT_BUDGET` changes the byte budget, and `--runtime cursor` prints Cursor's envelope instead. Without those env vars the path comes from `wiki.path` or `<config dir>/wiki` (`scripts/resolve-vault.ts`):
+Run the session-start nerdbrain inject by hand the same way. `NERDWAY_WIKI` (then the legacy `NERDBRAIN_VAULT`) points it at another vault directory (a missing one gives the `mcp` hint, which names a connector only when `NERDWAY_WIKI_CONNECTOR` or `wiki.connector` pins one), `NERDBRAIN_INJECT_BUDGET` changes the byte budget, and `--runtime cursor` prints Cursor's envelope instead. Without those env vars the path comes from `wiki.path` or `<config dir>/wiki` (`scripts/resolve-vault.ts`), and on a machine where nothing turns the wiki on (`enabled: false`) the inject prints nothing at all:
 
 ```bash
 echo '{"cwd":"'"$PWD"'"}' | node hooks/session-start.ts --runtime claude
@@ -91,9 +91,9 @@ CI runs the test suite and every check in this section on every pull request and
 | `preflight` | `true` when the quick pass other skills run includes the check |
 | `explain` | one or two sentences on why the check matters |
 | `handoff` | the existing skill that owns the fix; the normal case |
-| `fix` | only for an edit `nerdway-setup` owns: `{kind: "config-key", key: "wiki.path", layer}`, `{kind: "location-strategy"}`, or `{kind: "env-hint", variable}` |
+| `fix` | only for an edit `nerdway-setup` owns: `{kind: "config-key", key: "wiki.enabled" | "wiki.path" | "wiki.connector", layer}`, `{kind: "location-strategy"}`, or `{kind: "env-hint", variable}` |
 
-A check has exactly one of `handoff` and `fix`. A `fix` never runs a tracker, VCS, board or install step: those belong to the skill named in `handoff`. Order in the file is run order, and the wiki root comes first. A check that reuses an existing probe is data only. A new probe is a function in the `PROBES` table, and it only reads.
+A check has exactly one of `handoff` and `fix`. A `fix` never runs a tracker, VCS, board or install step: those belong to the skill named in `handoff`. Order in the file is run order: the question whether the user wants a wiki comes first, then the wiki root. A check that reuses an existing probe is data only. A new probe is a function in the `PROBES` table, and it only reads.
 
 `mergeChecks` is the rule any later source of checks must pass: each entry is validated against the same contract, and an id already taken (by a core check or an earlier addition) is rejected and never overrides it.
 

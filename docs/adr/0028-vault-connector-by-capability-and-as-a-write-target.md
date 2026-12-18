@@ -2,6 +2,8 @@
 
 *2026-12-18.*
 
+*Amended by ADR-0030 (2026-12-18): discovery by capability finds a candidate, but a server found by its tools alone is never written to. The tier probe uses the connector the user named (`wiki.connector` or `NERDWAY_WIKI_CONNECTOR`), or asks once and saves a yes to `wiki.connector`; where nothing can be asked the tier is `none`. With the wiki off the probe gives `none` without a tool search.*
+
 #83 undoes two rules that tied the wiki to one setup. The `mcp` tier probe
 accepted only tools carrying one connector's prefix, written into the
 adapter, two skills, the SessionStart hint, an agent's tool allowlist and a

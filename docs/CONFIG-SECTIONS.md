@@ -33,6 +33,7 @@ vcs: github
 wiki:
   path: ~/notes
   connector: my-notes
+  enabled: true
 pr:
   collapse_details: true
 issue_gate:
@@ -43,10 +44,15 @@ extensions:
     enabled: true
 ```
 
-The `wiki` section holds two optional keys. `path` is the wiki directory.
+The `wiki` section holds three optional keys. `path` is the wiki directory.
 `connector` names the MCP server that reaches the wiki on a machine without
-that directory; leave it out unless more than one connected server offers
-vault tools, because the skills find a single connector by themselves.
+that directory; a server the skills find by its tools alone is never written
+to, so they ask once and save a yes here. `enabled` records whether you want
+a wiki: `false` keeps it off even when the directory, `path` or `connector`
+exists, `true` turns it on. Without `enabled`, the wiki is on when `path`,
+`connector`, the default `<config dir>/wiki` or one of the environment
+variables `NERDWAY_WIKI`, `NERDBRAIN_VAULT` and `NERDWAY_WIKI_CONNECTOR`
+says so, and off otherwise. The environment variables win over `enabled`.
 
 The `issue_gate` section holds two optional keys for the issue gate, the
 hook that reminds the agent about the issue and blocks `git commit` and

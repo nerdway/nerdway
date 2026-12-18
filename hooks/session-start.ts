@@ -22,7 +22,6 @@ export interface DrainProbe {
 export interface SessionOptions {
   vault: string;
   connector?: string | null;
-  /** `enabled` of `resolveVault`; false prints nothing. */
   enabled?: boolean;
   drain?: DrainProbe;
   aliasesPath: string;

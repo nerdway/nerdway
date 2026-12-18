@@ -67,6 +67,13 @@ test("gh api counts as a write with a write method or a field, and reads @file f
   assert.deepEqual(texts(shellWrites("glab api -X POST projects/1/issues -f description=x", CWD, files)).at(-1), ["field description", "x"]);
 });
 
+test("glued short field flags of gh api count as fields", () => {
+  const files = reader({ [resolve(CWD, "pr.md")]: "PR body" });
+  assert.deepEqual(texts(shellWrites("gh api repos/acme/app/issues/3/comments -fbody='ip 10.0.0.5'", CWD, files)).at(-1), ["field body", "ip 10.0.0.5"]);
+  assert.deepEqual(texts(shellWrites("gh api repos/acme/app/issues/3/comments -Fbody=@pr.md", CWD, files)).at(-1), ["file pr.md", "PR body"]);
+  assert.deepEqual(shellWrites("gh api -X GET repos/acme/app/issues -fstate=open", CWD, files), []);
+});
+
 test('"$(cat <file>)" inside an argument gives the file, and the rest of the argument stays text', () => {
   const files = reader({ [resolve(CWD, "body.md")]: "BODY" });
   assert.deepEqual(texts(shellWrites('linearis issues discuss DEMO-1 --body "$(cat body.md)"', CWD, files)), [["argument 1", "DEMO-1"], ["file body.md", "BODY"]]);

@@ -126,7 +126,7 @@ function flagValue(args: readonly string[], names: ReadonlySet<string>): string 
 function isApiWrite(args: readonly string[]): boolean {
   const method = flagValue(args, METHOD_FLAGS);
   if (method !== null) return !READ_METHODS.has(method.toUpperCase());
-  return args.some((arg) => FIELD_FLAGS.has(arg) || FILE_FLAGS.has(arg) || /^--(?:raw-)?field=|^--input=/.test(arg));
+  return args.some((arg) => FIELD_FLAGS.has(arg) || FILE_FLAGS.has(arg) || /^--(?:raw-)?field=|^--input=|^-[fF]./.test(arg));
 }
 
 function isInvokeWrite(args: readonly string[]): boolean {
@@ -213,9 +213,10 @@ function writeTexts(program: string, words: readonly string[], args: readonly st
       if (arg === "<") at += 1;
       continue;
     }
+    const glued = api && /^-[fF]./.test(arg);
     const equals = arg.startsWith("--") ? arg.indexOf("=") : -1;
-    const flag = equals === -1 ? arg : arg.slice(0, equals);
-    const inline = equals === -1 ? null : arg.slice(equals + 1);
+    const flag = glued ? arg.slice(0, 2) : equals === -1 ? arg : arg.slice(0, equals);
+    const inline = glued ? arg.slice(2) : equals === -1 ? null : arg.slice(equals + 1);
     const value = (): string | null => {
       if (inline !== null) return inline;
       at += 1;

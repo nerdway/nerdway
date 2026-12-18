@@ -2,6 +2,12 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.99.0
+
+The wiki is opt-in. On a machine where you never turned it on, nothing about it is injected at session start, asked for or posted: closing an issue needs no personal guide, the pull request merges with `Fixes` and the issue reaches Done, and no `## Pending guide`, `## Pending checkpoint` or `Not needed:` comment appears on the issue. A notes server you connected is written to only when you name it in `wiki.connector` or `NERDWAY_WIKI_CONNECTOR`, or say yes when the skills ask about a server they found. `/nerdway:nerdway-setup` asks once whether you want a wiki, and a no is a complete setup. A wiki you already keep on your machine works as before; in a cloud session with a vault connector, set `NERDWAY_WIKI_CONNECTOR` there (see [Upgrading](docs/UPGRADING.md#0990-the-wiki-is-opt-in)). The write triggers of the project's wiki page now ship with the plugin.
+
+[#89](https://github.com/nerdway/nerdway/issues/89)
+
 ## 0.98.0
 
 Skills no longer write this repository's own layout into your issues. When a planning conversation settles a term or a hard-to-reverse decision, the glossary file and the ADR folder are the ones your repository already has (`GLOSSARY.md`, `docs/glossary.md`, `doc/adr/`, a folder named in `.adr-dir`, and so on), found in the repository rather than asked. The acceptance criterion for a glossary term is checked by your repository's own glossary validator when it documents one, else by `git grep` on the glossary file, never by `node scripts/validate-context-terms.ts`, which exists only in the nerdway repository. A repository with no glossary file or ADR folder keeps the decision in the issue and gets no new file unless you ask. The plan's conventions gatherer and the `repo-standards` review axis read your `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, glossary and ADRs, and say where they looked; the review's built-in list of code smells now applies only when none of them exists, so a repository whose rules live in `CONTRIBUTING.md` is reviewed against those rules.

@@ -169,6 +169,8 @@ Twenty-two skills ship in `skills/`. Invoke one with `/<name>` or `/nerdway:<nam
 
 ### Vault
 
+The wiki is optional and off until you turn it on with `/nerdway:nerdway-setup`, `wiki.path`, `wiki.connector` or `NERDWAY_WIKI`; with it off these skills write nothing and closing an issue needs no guide. See [the user guide](docs/USER-GUIDE.md#nerdbrain-wiki--nerdbrain-search---personal-second-brain-optional).
+
 | Skill | What it does |
 |---|---|
 | [`nerdbrain-search`](skills/nerdbrain-search/SKILL.md) | The four recall operations of the nerdbrain Obsidian vault: phrase search, outgoing links, backlinks, and 1-hop graph assembly. |

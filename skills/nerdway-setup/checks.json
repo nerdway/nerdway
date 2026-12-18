@@ -2,13 +2,23 @@
   "contract": 1,
   "checks": [
     {
+      "id": "wiki-wanted",
+      "title": "Whether to use a wiki is chosen",
+      "area": "wiki",
+      "scope": "global",
+      "probe": "wiki-choice",
+      "preflight": false,
+      "explain": "The wiki is optional and off until the user turns it on. With it on, finished work leaves a personal guide and a Checkpoints entry in the wiki; with it off, nothing about the wiki is injected, asked for or posted. Ask once and record the answer: no is a complete setup.",
+      "fix": { "kind": "config-key", "key": "wiki.enabled", "layer": "defaults" }
+    },
+    {
       "id": "wiki-root",
       "title": "The wiki path points at the wiki root",
       "area": "wiki",
       "scope": "global",
       "probe": "wiki-dir",
       "preflight": true,
-      "explain": "Every wiki write lands under the resolved wiki directory. A path one level too high (the vault instead of its wiki folder) or one level too deep sends pages to the wrong place, so this check runs first. A machine without the directory reaches the wiki through a vault connector; `wiki.connector` names it when more than one fits.",
+      "explain": "Every wiki write lands under the resolved wiki directory. A path one level too high (the vault instead of its wiki folder) or one level too deep sends pages to the wrong place, so this check runs right after the choice. A machine without the directory reaches the wiki through the vault connector `wiki.connector` names. With the wiki off there is nothing to check.",
       "fix": { "kind": "config-key", "key": "wiki.path", "layer": "defaults" }
     },
     {

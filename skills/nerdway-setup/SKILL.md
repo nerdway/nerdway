@@ -9,8 +9,8 @@ description: >-
   before/after, opens a key menu in a fully configured project, and runs a
   quick preflight for other skills (`preflight --caller` plus the caller
   name). Works from a check registry, hands every tracker, VCS, board and CLI step to the skill
-  that owns it, and edits only `wiki.path` and the project-config location
-  itself. Use for `/nerdway-setup` / `/nerdway:nerdway-setup`, "set up
+  that owns it, and edits only the `wiki` keys and the project-config
+  location itself. Use for `/nerdway-setup` / `/nerdway:nerdway-setup`, "set up
   nerdway", "configure this project", "reconfigure", or when another skill
   asks for a preflight.
 ---
@@ -21,7 +21,7 @@ description: >-
 asks. Every fix that belongs to another skill is that skill's job: invoke it
 and let it run its own steps. This skill never runs a tracker, VCS, board or
 install command of its own. It writes only the two things no other skill
-owns: the `wiki.path` key and the location of the project config.
+owns: the `wiki` keys and the location of the project config.
 
 ## Where things are
 
@@ -45,7 +45,9 @@ and improvise no tracker or VCS command. Use absolute paths in every command:
   prints a before/after as JSON:
   - `where` shows the project-config location;
   - `move --to user|repo` switches it;
-  - `set wiki.path <value> --layer defaults|project` sets the wiki path.
+  - `set wiki.enabled|wiki.path|wiki.connector <value> --layer
+    defaults|project` sets one wiki key (`wiki.enabled` takes `true` or
+    `false`).
 
 `<dir>` is the current working directory. The two project-config locations:
 
@@ -122,6 +124,9 @@ hand-off the same way.
   it), else the check's `layer`. When a finding says an environment variable
   sets the path, still offer the file edit, and say the variable overrides
   the file until it is changed or unset.
+- The wiki question is asked once: "no" sets `wiki.enabled` to `false`, a
+  complete setup with nothing about the wiki injected, asked or posted;
+  "yes" sets `true` and the walk goes on to the wiki path.
 - **`fix` of kind `location-strategy`**: ask where the project config should
   live. The menu is `user` (recommended: `<config dir>/<slug>/config.yml`),
   `repo` (`.nerdway/config.yml` in the repository), and an own answer. After

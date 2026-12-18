@@ -224,7 +224,11 @@ dispatching the next.
    answered, final test results, and whether the readiness description
    replaced the PR/MR description (`pr.edit-body`) or went out as a comment
    (`pr.comment`), with the reason.
-5. **Close-out.** `personal-docs` depends on `wiki-write`: do not start
+5. **Close-out.** First run `resolve-vault.ts --json` (`## Tier` of
+   `adapters/vault/mcp.md`). With the wiki off (`enabled: false`) this stage
+   runs `nerdway:issue-close` alone: no Checkpoints entry, no
+   `nerd-personal-docs`, no queue comment; report the guide as `wiki off`.
+   Otherwise `personal-docs` depends on `wiki-write`: do not start
    `nerd-personal-docs` until this run has written the session's
    `## Checkpoints` entry in the live wiki and verified it, queued it on the
    issue (`pending: queued on the issue`), or recorded the explicit skip (no
@@ -255,8 +259,8 @@ dispatching the next.
    makes one logical wiki write with `nerdway:nerdbrain-wiki` (one
    `updated:` bump, one `log.md` line, as `issue-workflow`'s session-summary
    step does) that holds two things:
-   - the write triggers of the user's global `CLAUDE.md`, applied to the
-     decisions, gotchas and commands the earlier reports carry;
+   - the write triggers of `nerdbrain-wiki`'s `triggers.md`, applied to
+     the decisions, gotchas and commands the earlier reports carry;
    - one `## Checkpoints` entry, following `nerdbrain-wiki`'s **Prepend,
      capped** mode (entry format, cap of 10, `updated:` bump and `log.md`
      line live there), with the post-merge values:
@@ -280,9 +284,9 @@ dispatching the next.
    no live wiki reachable it is queued on the issue as `## Pending
    checkpoint` for the drain. The other wiki writes of the stage are skipped
    when the vault is unreachable (`tier=none`, directory missing); the
-   checkpoint alone is skipped when the project has no entity page. Report:
-   what was written, the checkpoint with its verify line or as pending, or
-   why nothing was.
+   checkpoint alone is skipped when the project has no entity page. With
+   the wiki off this stage is not dispatched. Report: what was written, the
+   checkpoint with its verify line or as pending, or why nothing was.
 
 A version bump is a stage only when the argument asks for one or the repo's
 conventions (`CLAUDE.md`, the entity page) require it on every change; it then

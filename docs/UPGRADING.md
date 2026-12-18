@@ -316,6 +316,31 @@ The drain (`/nerdway:nerd-personal-docs drain`) now reads the issues Done in the
 
 Use the date of the oldest issue you closed from a session without your wiki. The `## Checkpoint` answer the drain posts now carries an `Entry:` line naming the entry it wrote; answers posted before still count, so nothing is written twice.
 
+## 0.99.0: the wiki is opt-in
+
+If you keep a wiki on your own machine (the default `<config dir>/wiki` exists, or `wiki.path` or `NERDWAY_WIKI` is set), nothing changes. Otherwise the wiki is now off until you turn it on, and nothing about it is injected, asked for or posted:
+
+- The session start prints no wiki block.
+- Closing an issue needs no `## Personal guide` comment. The pull request merges with `Fixes <ID>` and the issue reaches Done; no `## Pending guide`, `## Pending checkpoint` or `Not needed:` comment is posted.
+- A notes server you connected is never written to because of the tools it offers. The skills use the server you name in `wiki.connector` or `NERDWAY_WIKI_CONNECTOR`; for a server they find by its tools they ask you once, and save a yes to `wiki.connector`.
+
+Check the state; `enabled` is `true` when the wiki is on:
+
+```bash
+node <plugin dir>/scripts/resolve-vault.ts --json <your repo>
+```
+
+**Cloud sessions with a vault connector.** Where no nerdway config exists, as in a cloud session, the wiki is now off unless something there turns it on. Earlier versions found the connector by its tools. Set `NERDWAY_WIKI_CONNECTOR` to the server's name in that environment, or keep the key in a project config inside the repository (`.nerdway/config.yml`):
+
+```yaml
+wiki:
+  connector: <server name as your host shows it>
+```
+
+**Saying no.** `/nerdway:nerdway-setup` asks once whether you want a wiki. A no writes `wiki.enabled: false` to `<config dir>/config.yml`, which keeps the wiki off even when an empty `<config dir>/wiki` is left from an earlier setup. The environment variables above still turn it on.
+
+**Issues left In Review.** An issue that an earlier version left In Review with a `## Pending guide` because you had no wiki stays there. With the wiki off, move it to Done by hand.
+
 ## Upgrade order
 
 1. Rename the environment variables in your shell profiles and start a new shell.

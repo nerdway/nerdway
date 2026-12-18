@@ -7,17 +7,15 @@ description: >-
   update modes (Edit/Append/Prepend-capped), the checkpoint entry format for
   `## Checkpoints`, the vault adapter operations behind each write, the
   frontmatter `updated:` bump, the entity-page template for a new page, or steps to append to
-  the wiki index.md / log.md. Also covers advisory boundary cases. The WHEN-to-write
-  triggers and hard safety rules live in the user rules / AGENTS.md /
-  ~/.claude/CLAUDE.md.
+  the wiki index.md / log.md. Also covers advisory boundary cases. The
+  WHEN-to-write triggers and the safety rules ship with it in triggers.md.
 ---
 
 # nerdbrain-wiki: writing entity pages
 
-This skill is the **HOW**. The user rules / `AGENTS.md` / global
-`~/.claude/CLAUDE.md` decide **WHEN** to write and hold the hard safety
-rules (vault root, never git against the vault). Pages are plain Markdown
-with `[[slug]]` links.
+This skill is the **HOW**. [`triggers.md`](triggers.md) next to it says
+**WHEN** to write and holds the safety rules (wiki root, never git against
+the wiki). Pages are plain Markdown with `[[slug]]` links.
 
 Entity pages live at `<WIKI>/entities/projects/<slug>.md` and are **English-only**
 (tokenization efficiency). Index and log entries follow the language the
@@ -117,11 +115,11 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-vault.ts" "$(git rev-parse --show-to
 ```
 
 **Tier probe** (the steps are `## Tier` of `adapters/vault/mcp.md`): the
-directory `<WIKI>` exists → `file`. Otherwise a vault connector among the
-session's tools → `mcp`: any MCP server that reads and writes the wiki,
-under whatever name the user gave it (the one `wiki.connector` names when it
-is set). None → `none`. Connector tools are loaded one operation at a time,
-as the adapter says.
+wiki off (`enabled: false`) → `none`. The directory `<WIKI>` exists →
+`file`. Otherwise the connector `wiki.connector` names → `mcp`; a server
+found only by its tools, under whatever name, is asked about first. None →
+`none`. Connector tools are loaded one operation at a time, as the adapter
+says.
 
 | Step | Operation |
 |------|-----------|
@@ -144,6 +142,8 @@ a user workstation, or the vault connector. When this skill is the
 node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-vault.ts" --json --host <host> "$(git rev-parse --show-toplevel)"
 ```
 
+0. `enabled: false` (the wiki is off) → no write and no queue; the
+   Checkpoint field says `skipped: wiki off`.
 1. `live: true` → `page.prepend-capped` on the `file` tier, then verify on
    the same machine with the entry's first 60 characters:
 
@@ -167,9 +167,9 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-vault.ts" --json --host <host> "$(gi
    writes it later.
 
 A failed write or verify on the live wiki with an entity page is a failed
-step, not a skip (`killsRun`). The only allowed skip is a project with no
-entity page, named out loud (`skipped: no entity page`); a queued entry is
-named too, never silent.
+step, not a skip (`killsRun`). The only allowed skips, named out loud, are
+a project with no entity page (`skipped: no entity page`) and the wiki off
+(`skipped: wiki off`); a queued entry is named too, never silent.
 
 ## Checkpoints
 

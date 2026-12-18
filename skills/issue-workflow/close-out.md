@@ -15,12 +15,13 @@ for this close-out.
 1. **Checkpoint must already exist.** The session's `## Checkpoints` entry on
    the entity page, written to the live wiki and verified, or queued on the
    issue (`pending: queued on the issue`), or the explicit skip
-   (`skipped: no entity page`) named in the Session summary, is a
+   (`skipped: no entity page`, `skipped: wiki off`) named in the Session summary, is a
    precondition. If this
    session posted `## Session summary` without that write, the session-summary
    step failed: stop, write the checkpoint (or name the skip), and only then
    continue. Do not treat the tracker comment as enough.
-2. **Guide for the user.** Invoke **`nerdway:nerd-personal-docs`** with the
+2. **Guide for the user.** With the wiki off (`enabled: false` from
+   `resolve-vault.ts --json`) skip this step: no guide, no comment. Else invoke **`nerdway:nerd-personal-docs`** with the
    issue ID and the resolved platform, here in the main session, so the guide
    is written on the session model and not on `issue-close`'s Haiku. It writes
    or updates the guide in the live wiki and verifies it there, or queues the

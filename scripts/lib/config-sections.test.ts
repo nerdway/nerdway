@@ -302,3 +302,8 @@ test("sections read and write the repo-located project file when it exists", () 
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("wiki.enabled is a boolean key of the wiki section", () => {
+  assert.deepEqual(validateKnownSections({ wiki: { enabled: false } }, context).errors, []);
+  assert.match(validateKnownSections({ wiki: { enabled: "no" } }, context).errors.join("\n"), /wiki\.enabled: expected boolean/);
+});

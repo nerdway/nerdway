@@ -207,6 +207,7 @@ const WIKI_SCHEMA: SectionSchema = {
   properties: {
     path: { type: "string", minLength: 1, description: "Vault directory" },
     connector: { type: "string", minLength: 1, description: "MCP server that reaches the wiki, as the host names it" },
+    enabled: { type: "boolean", description: "false turns the wiki off even when a wiki directory exists; the env variables still turn it on" },
   },
   description: "Wiki location",
 };

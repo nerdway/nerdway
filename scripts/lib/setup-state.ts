@@ -71,7 +71,12 @@ function wikiRoot(context: SetupContext): ProbeResult {
   const where = `wiki directory ${vault.path} (from ${vault.source})`;
   const override = vault.source === "env" ? ["NERDWAY_WIKI or NERDBRAIN_VAULT sets this path and overrides the config file until it is changed or unset"] : [];
   if (!vault.exists) {
-    if (vault.machine !== "workstation") return { status: "warn", findings: [`${where} is not on this machine; wiki writes are queued for a workstation`] };
+    if (vault.connector !== null) {
+      return { status: "ok", findings: [`${where} is not on this machine; the wiki is reached through the connector ${vault.connector} (wiki.connector)`] };
+    }
+    if (vault.machine !== "workstation") {
+      return { status: "warn", findings: [`${where} is not on this machine; the wiki is reached through a vault connector when one is connected, and wiki writes are queued on the issue otherwise`] };
+    }
     return { status: "missing", findings: [`${where} does not exist yet`] };
   }
   if (looksLikeWiki(vault.path)) return { status: "ok", findings: [where] };

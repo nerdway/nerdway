@@ -20,6 +20,7 @@ export interface DrainProbe {
 
 export interface SessionOptions {
   vault: string;
+  connector?: string | null;
   drain?: DrainProbe;
   aliasesPath: string;
   killSwitchPath: string;
@@ -195,7 +196,8 @@ function buildContext(options: SessionOptions): string {
     ctx += `_Path: \`entities/projects/${slug}.md\` in the wiki directory \`${options.vault}\`. To update it, follow the write triggers in user rules / AGENTS.md / CLAUDE.md and invoke the \`nerdbrain-wiki\` skill for the procedure._\n`;
   } else if (tier === "none") {
     ctx += "## Nerdbrain vault not on this machine\n\n";
-    ctx += `No vault directory here. If \`ToolSearch\` with the query \`+nerdbrain\` lists \`mcp__claude_ai_nerdbrain__*\` tools, the tier is \`mcp\`: read the sections ${[...ALWAYS].join(", ")} of \`<WIKI>/entities/projects/${slug}.md\` (\`<WIKI>\` as the adapter's \`## Paths\` finds it in the connector vault) with the operation \`page.read-section\` of the nerdway plugin's \`adapters/vault/mcp.md\`, one section at a time, by the heading path \`<H1>::<Section>\`, where \`<H1>\` is the page's H1 text from the document map (\`page.read\`), not the slug. Without those tools the tier stays \`none\` and the wiki is off for this session.\n`;
+    const named = options.connector ? ` (\`wiki.connector\` names \`${options.connector}\`)` : "";
+    ctx += `No vault directory here. If a vault connector is connected${named}, an MCP server that reads and writes the wiki under whatever name the user gave it, the tier is \`mcp\`; the probe is \`## Tier\` of the nerdway plugin's \`adapters/vault/mcp.md\`. Then read the sections ${[...ALWAYS].join(", ")} of \`<WIKI>/entities/projects/${slug}.md\` (\`<WIKI>\` as the adapter's \`## Paths\` finds it in the connector vault) with the operation \`page.read-section\` of that adapter, one section at a time, by the heading path \`<H1>::<Section>\`, where \`<H1>\` is the page's H1 text from the document map (\`page.read\`), not the slug. Without a connector the tier stays \`none\` and the wiki is off for this session.\n`;
   } else {
     ctx += "## Project not yet in nerdbrain wiki\n\n";
     ctx += `No page at \`entities/projects/${slug}.md\` in the wiki directory \`${options.vault}\` yet. Build understanding during the session and, when a write trigger fires (see user rules / AGENTS.md / CLAUDE.md), invoke the \`nerdbrain-wiki\` skill to create it.\n`;
@@ -256,10 +258,10 @@ function drainProbe(projectDir: string, env: NodeJS.ProcessEnv, home: string, ru
   };
 }
 
-function sessionVault(projectDir: string, env: NodeJS.ProcessEnv, home: string): string {
+function sessionVault(projectDir: string, env: NodeJS.ProcessEnv, home: string): { vault: string; connector: string | null } {
   const result = resolveVault(projectDir, env, { home });
-  if (result.status === "ok") return result.path;
-  return join(resolveConfigDir(env, process.platform, home), "wiki");
+  if (result.status === "ok") return { vault: result.path, connector: result.connector };
+  return { vault: join(resolveConfigDir(env, process.platform, home), "wiki"), connector: null };
 }
 
 const invoked = process.argv[1];
@@ -273,7 +275,7 @@ if (invoked !== undefined && import.meta.url === pathToFileURL(resolve(invoked))
   const legacyMoved = migrateLegacyProjectConfigs(configDir);
   const aliasesPath = process.env.NERDBRAIN_ALIASES ?? join(home, ".claude", "nerdbrain.aliases");
   const options: SessionOptions = {
-    vault: sessionVault(projectDir, process.env, home),
+    ...sessionVault(projectDir, process.env, home),
     drain: drainProbe(projectDir, process.env, home, runtime, aliasesPath),
     aliasesPath,
     killSwitchPath: join(home, ".claude", "nerdbrain.disabled"),

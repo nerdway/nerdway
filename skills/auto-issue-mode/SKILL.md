@@ -232,7 +232,7 @@ dispatching the next.
    platform: this subagent runs on the session model, so the guide is not
    written on `issue-close`'s Haiku. It writes or updates the user's guide in
    the live wiki and verifies it there, or queues it on the issue when no
-   workstation is reachable, and records a `## Personal guide` comment
+   live wiki is reachable, and records a `## Personal guide` comment
    (`Guide:` plus `Verified:`, `Pending:`, or `Not needed:`). Then run
    `nerdway:issue-close` with the ID and platform (its Step 0 reads the
    guide outcome and, with `Pending:`, merges with `Refs <ID>` and leaves

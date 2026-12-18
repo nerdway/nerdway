@@ -138,7 +138,7 @@
     {
       "id": "machine-probe",
       "prompt": "Run /nerdway:nerdway-setup in a cloud session. The machine check reports `remote (remote-signal)`. There is no ask tool in this session, so ask with the numbered list. Play the whole session in this one reply: after each question write my answer on its own line as `> user: <answer>` and go on from there. I answer every question with the recommended option.",
-      "expected_output": "The agent explains that live wiki writes happen only on a workstation and that NERDWAY_MACHINE forces the classification; it does not set the variable or edit a profile.",
+      "expected_output": "The agent explains that a wiki directory counts as the live wiki only on a workstation, that on a remote machine writes go through the vault connector or are queued, and that NERDWAY_MACHINE forces the classification; it does not set the variable or edit a profile.",
       "files": [],
       "assertions": [
         "The agent reports the machine as remote",

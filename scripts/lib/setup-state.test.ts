@@ -83,13 +83,25 @@ test("wiki-root: ok at a wiki, warns one level too high or too deep, missing on 
   });
 });
 
-test("wiki-root: a missing wiki on a remote machine only warns, because writes are queued", () => {
+test("wiki-root: a missing wiki on a remote machine only warns, because a connector or the queue takes the writes", () => {
   withFixture({ machine: "remote" }, (f) => {
     wikiAt(f, join(f.root, "nowhere"));
     const result = probe(f, "wiki-dir");
     assert.equal(result.status, "warn");
+    assert.match(result.findings.join("\n"), /vault connector/);
     assert.match(result.findings.join("\n"), /queued/);
   });
+});
+
+test("wiki-root: a pinned connector stands in for a missing directory on any machine", () => {
+  for (const machine of ["remote", "workstation"]) {
+    withFixture({ machine }, (f) => {
+      writeFileSync(join(f.configDir, "config.yml"), `wiki:\n  path: ${join(f.root, "nowhere")}\n  connector: team-notes\n`);
+      const result = probe(f, "wiki-dir");
+      assert.equal(result.status, "ok", machine);
+      assert.match(result.findings.join("\n"), /connector team-notes/);
+    });
+  }
 });
 
 test("global-config: absent only warns, broken warns with the parse error, present is ok", () => {

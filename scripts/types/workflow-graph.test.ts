@@ -1288,6 +1288,8 @@ test("PlatformConfig includes an optional wiki.path string", () => {
   assert.ok(wiki);
   assert.equal(wiki.type, "object");
   assert.equal(wiki.properties?.path?.type, "string");
+  assert.equal(wiki.properties?.connector?.type, "string");
+  assert.ok(!wiki.required?.includes("connector"));
   assert.ok(!schema?.schema.required?.includes("wiki"));
   assert.ok(!wiki.required?.includes("path"));
 });
@@ -1298,6 +1300,8 @@ test("the real contract freezes vault-write-live-and-verified and close enforces
   assert.match(rule.rule, /live wiki/);
   assert.match(rule.rule, /verify/);
   assert.match(rule.rule, /queued on the issue/);
+  assert.match(rule.rule, /connector/);
+  assert.doesNotMatch(rule.rule, /`mcp` tier, never/);
   const gated = realContract.nodes.filter((node) => node.gates.some((gate) => gate.rule === "vault-write-live-and-verified"));
   assert.deepEqual(gated.map((node) => node.id), ["close"]);
   const checkpointRule = realContract.frozenRules?.find((entry) => entry.id === "session-summary-requires-checkpoint");

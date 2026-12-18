@@ -46,7 +46,9 @@ arrived **without** a plan does not unlock Start on this turn.
 A Cursor session in the local editor runs on the user's workstation: run the
 command with the session's shell tool. A cloud worker (`CURSOR_AGENT_WORKER_ID`
 or `CURSOR_WORKER_POOL_NAME` set) cannot reach a workstation, so the recipe is
-`—` there and the write is queued on the issue.
+`—` there: the write goes through the vault connector
+(`adapters/vault/mcp.md`), and is queued on the issue only when no connector
+is connected.
 
 Run the three steps of a guide or Checkpoints write on the same machine:
 the live-wiki probe (`node <plugin dir>/scripts/resolve-vault.ts --json --host <host>`,

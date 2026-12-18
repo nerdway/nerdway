@@ -48,10 +48,10 @@ No guide for work that needs one means the issue is not finished.
 ## Live wiki and paths
 
 A guide is written only to the **live wiki**: the wiki directory
-`resolveVault` returns, on a user workstation. A copy of that directory on a
-remote agent machine (a cloud session, a chat bot's box, a sandbox) is never
-written, even when it is complete, because nothing guarantees it ever reaches
-the user (ADR-0025).
+`resolveVault` returns on a user workstation, or the vault the user's
+connector serves (tier `mcp`). A copy of the directory on a remote agent
+machine is never written, even when it is complete, because nothing
+guarantees it ever reaches the user (ADR-0025, ADR-0028).
 
 - Detect the host first (`host.detect` of `${CLAUDE_PLUGIN_ROOT}/adapters/hosts/`),
   then resolve and probe the wiki once:
@@ -63,18 +63,21 @@ the user (ADR-0025).
   If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
   directories up from this skill's base directory. `path` is `<WIKI>`, the
   wiki directory itself; every path below is relative to it.
-- `live: true`: write here, then verify (below).
-- `live: false`: read the host adapter's `workstation.exec`. When it has a
-  recipe and a user workstation is reachable, run the probe there (it must
-  print `live: true`), then the write and the verify, all on that machine.
-  When the recipe is `—`, no workstation is reachable or the probe there is
-  not live, queue the guide on the issue (below). Never write into a
-  directory whose probe says `live: false`.
+- Take the first target that is reachable:
+  1. `live: true`: write the file here, then verify (below).
+  2. A vault connector is connected (the probe of `## Tier` in
+     `${CLAUDE_PLUGIN_ROOT}/adapters/vault/mcp.md`): write the guide through
+     it and verify by reading it back, as that adapter's `## Verify` says.
+  3. The host adapter's `workstation.exec` has a recipe and a user
+     workstation is reachable: run the probe there (it must print
+     `live: true`), then the write and the verify, all on that machine.
+  4. None of them: queue the guide on the issue (below).
+
+  Never write into a directory whose probe says `live: false`.
 - Guides live in `<WIKI>/guides/{topic}.md`, one file per tool, service or
   solution, named with a short kebab-case slug (`home-assistant.md`,
   `pangolin.md`). Search first with `nerdway:nerdbrain-search` and update
-  the existing guide instead of creating a near-duplicate. Reads may use any
-  tier, including `mcp`; the write may not.
+  the existing guide instead of creating a near-duplicate.
 - The project's entity page (`<WIKI>/entities/projects/{slug}.md`) links to
   its guides in a `## Documentation` section; add the section when it is
   missing. A page that lists its guides under another heading (an older
@@ -87,7 +90,9 @@ the user (ADR-0025).
 
 ### Verify
 
-Right after the write, on the same machine:
+Right after a write to the directory, on the same machine (a write through
+the connector uses `verify-vault-file.ts --content`, as the `mcp` adapter's
+`## Verify` says, and prints the same line):
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/verify-vault-file.ts" <WIKI> guides/{topic}.md --contains <issue URL>
@@ -97,13 +102,14 @@ Exit 0 prints one line, `verified guides/{topic}.md <bytes> bytes
 sha256:<hash> <date>`; that line is the evidence for the
 `Verified:` line of [Finishing](#finishing). Any other exit means the guide
 does not count: exit 1 (missing, empty, no issue URL) is fixed and verified
-once more; exit 3 (not the live wiki) means queue instead. "Written" without
-this line is never reported.
+once more; exit 3 (not the live wiki) means the next target of the list
+above. "Written" without this line is never reported.
 
 ### Queue
 
 With no live wiki reachable, post the full guide text on the issue so any
-workstation session can write it later. Write the text to a file, then:
+session that reaches the live wiki can write it later. Write the text to a
+file, then:
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/pending-vault.ts" format-guide --path guides/{topic}.md --mode create --entity <slug> --out <dir> < <guide file>
@@ -235,10 +241,11 @@ Reversed, because the reader is the user inside their own stack:
 
 ## Drain
 
-Runs on a workstation, from `/nerdway:nerd-personal-docs drain` or the
-SessionStart line "drain pending guides". It needs the platform config and
-the live wiki; when the probe of [Live wiki and paths](#live-wiki-and-paths)
-says `live: false`, report "not the live wiki here, nothing drained" and stop.
+Runs wherever the live wiki is reachable, from
+`/nerdway:nerd-personal-docs drain` or the SessionStart line "drain pending
+guides". It needs the platform config and a write target of
+[Live wiki and paths](#live-wiki-and-paths); when the list there ends at
+step 4, report "no live wiki here, nothing drained" and stop.
 
 1. List the active issues with the tracker adapter's `issue.list-active`.
 2. For each issue, read it with `issue.read`, take the comment bodies oldest

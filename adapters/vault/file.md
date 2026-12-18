@@ -18,14 +18,18 @@ connector) selects no adapter: nothing is read and nothing is written.
 
 Reads work on every machine that has the directory. Writes of a personal
 guide or a Checkpoints entry need the **live wiki**: `resolve-vault.ts
---json` prints `live: true` only when the directory exists and the session
-runs on a user workstation. A directory on a remote agent machine is a copy,
-even when it is complete, and is never written. After the write, run
+--json` prints `live: true` when the directory exists and the session runs
+on a user workstation (`NERDWAY_MACHINE=workstation` says so where the probe
+cannot tell). A directory on a remote agent machine is a copy, even when it
+is complete, and is never written: there the write goes through the vault
+connector when one is connected (`adapters/vault/mcp.md`). After a write
+here, run
 `node "<plugin root>/scripts/verify-vault-file.ts" <WIKI> <path> --contains <issue URL>`
 on the same machine; the write counts only when it exits 0, and its printed
-line is the evidence on the issue. With no live wiki, or a host without
-`workstation.exec`, the text is queued on the issue as a `## Pending guide`
-or `## Pending checkpoint` comment (ADR-0025).
+line is the evidence on the issue. Only with no live wiki at all (no
+connector either, and a host without `workstation.exec`) is the text queued
+on the issue as a `## Pending guide` or `## Pending checkpoint` comment
+(ADR-0025, ADR-0028).
 
 ## Paths
 
@@ -42,9 +46,10 @@ holds `guides/`, `entities/`, `index.md` and `log.md`: any directory, for
 example the wiki subfolder of an Obsidian vault. Every path below is
 relative to it; no skill appends a fixed segment. Older prompts call the
 same path `<VAULT>`. `--json` prints
-`{path, source, exists, live, machine, reason}` where `source` is `env`,
-`project`, `defaults` or `default`, `machine` is `workstation` or `remote`
-and `reason` is `workstation`, `remote` or `missing`; pass `--host <host>`
+`{path, source, exists, live, machine, reason, connector}` where `source` is
+`env`, `project`, `defaults` or `default`, `machine` is `workstation` or
+`remote`, `reason` is `workstation`, `remote` or `missing` and `connector`
+is the MCP server the user named for the wiki, or `null`; pass `--host <host>`
 with the detected host so a chat host counts as remote. The command
 does not create the directory. Resolution order is documented on
 `resolveVault` in `scripts/lib/nerdway-config.ts`: env `NERDWAY_WIKI`,

@@ -29,13 +29,12 @@ directories up from this skill's base directory.
 node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-vault.ts" "$(git rev-parse --show-toplevel)"
 ```
 
-**Tier probe** (the same steps as `## Tier` of `adapters/vault/mcp.md`): the
-directory `<WIKI>` exists → `file`. Otherwise `ToolSearch` with
-the query `+nerdbrain` and `max_results` 1: a result naming a
-`mcp__claude_ai_nerdbrain__*` tool → `mcp`; none → `none`. The connector tools
-stay deferred: an operation loads only the names it needs
-(`select:mcp__claude_ai_nerdbrain__vault_read,...`) right before the call, as
-the adapter says. On `none` there is no adapter and no recall.
+**Tier probe** (the steps are `## Tier` of `adapters/vault/mcp.md`): the
+directory `<WIKI>` exists → `file`. Otherwise a vault connector among the
+session's tools → `mcp`: any MCP server that reads and writes the wiki,
+under whatever name the user gave it (the one `wiki.connector` names when it
+is set). None → `none`. Connector tools are loaded one operation at a time,
+as the adapter says. On `none` there is no adapter and no recall.
 
 On tier `mcp` the graph operations (`graph.links`, `graph.backlinks`,
 `graph.hop1`) are `—` in the adapter: skip them and add the annotation

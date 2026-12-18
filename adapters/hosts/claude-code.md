@@ -47,7 +47,9 @@ arrived **without** a plan does not unlock Start on this turn.
 A local Claude Code session already runs on the user's workstation: run the
 command with the session's shell tool, as any other command. A cloud session
 (`CLAUDE_CODE_REMOTE=true`) has no way to reach a workstation, so the
-recipe is `—` there and the write is queued on the issue.
+recipe is `—` there: the write goes through the vault connector
+(`adapters/vault/mcp.md`), and is queued on the issue only when no connector
+is connected.
 
 Run the three steps of a guide or Checkpoints write on the same machine:
 the live-wiki probe (`node <plugin dir>/scripts/resolve-vault.ts --json --host <host>`,

@@ -259,8 +259,8 @@ git checkout <base> && git pull
 With **guide pending** from Step 0, write the phase `in-review` with
 `issue.set-status` instead of `done`, and report "guide pending on [<ID>](<url>):
 the merge is done, the issue stays In Review until
-`nerdway:nerd-personal-docs drain` writes and verifies the guide on a
-workstation". Otherwise:
+`nerdway:nerd-personal-docs drain` writes and verifies the guide in the
+live wiki". Otherwise:
 
 
 Run `issue.set-status` from the tracker adapter with the phase `done`: the

@@ -54,9 +54,9 @@ workstation: the live-wiki probe
 no `--host`), then the write, then
 `node <plugin dir>/scripts/verify-vault-file.ts <WIKI> <path> --contains <issue URL>`.
 When the wiki is not reachable from this session (for example a sandboxed
-session), the recipe is `—` and the write is queued on the issue as
-`## Pending guide` / `## Pending checkpoint`; a later drain on the machine
-writes it.
+session), the recipe is `—`: the write goes through the vault connector
+(`adapters/vault/mcp.md`) when one is connected, and is otherwise queued on
+the issue as `## Pending guide` / `## Pending checkpoint` for a later drain.
 
 ### Runtime notes
 

@@ -199,7 +199,9 @@ test("without a vault directory the inject points at the mcp adapter", () => {
     assert.equal(text.includes("slug: `demo`"), true);
     assert.equal(text.includes("tier: `none`"), true);
     assert.equal(text.includes("## Project not yet in nerdbrain wiki"), false);
-    assert.equal(text.includes("`mcp__claude_ai_nerdbrain__*`"), true);
+    assert.equal(/mcp__[a-z]/i.test(text), false);
+    assert.equal(text.includes("whatever name the user gave it"), true);
+    assert.equal(text.includes("`wiki.connector`"), false);
     assert.equal(text.includes("the tier is `mcp`"), true);
     assert.equal(text.includes("Purpose, Stack, Commands, Conventions, Active context"), true);
     assert.equal(text.includes("`<WIKI>/entities/projects/demo.md`"), true);
@@ -207,6 +209,19 @@ test("without a vault directory the inject points at the mcp adapter", () => {
     assert.equal(text.includes("`adapters/vault/mcp.md`"), true);
     assert.equal(text.includes("`<H1>::<Section>`"), true);
     assert.equal(text.includes("document map (`page.read`), not the slug"), true);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the mcp hint names the connector the user pinned and no other", () => {
+  const root = mkdtempSync(join(tmpdir(), "session-start-"));
+  try {
+    const project = join(root, "demo");
+    mkdirSync(project);
+    const text = contextOf(renderSession({ ...options(root, project), connector: "team-notes" }));
+    assert.equal(text.includes("(`wiki.connector` names `team-notes`)"), true);
+    assert.equal(/mcp__[a-z]/i.test(text), false);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

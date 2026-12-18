@@ -61,7 +61,7 @@
     },
     {
       "id": "vault-write-live-and-verified",
-      "rule": "A guide or Checkpoints entry is written only to the live wiki, the directory `resolveVault` returns on a user workstation, and counts only after the verify command passed there; otherwise it is queued on the issue. A wiki copy on a remote machine, and the `mcp` tier, never receive these writes."
+      "rule": "A guide or Checkpoints entry is written only to the live wiki: the directory `resolveVault` returns on a user workstation, or the vault the user's connector serves (tier `mcp`). It counts only after the verify command passed for it; with no live wiki reachable it is queued on the issue. A wiki copy on a remote machine never receives these writes."
     }
   ],
   "adapters": {
@@ -419,12 +419,17 @@
           "wiki": {
             "type": "object",
             "title": "Wiki",
-            "description": "Optional location of the personal wiki / vault. `path` is any directory; `~` is expanded and a relative path is resolved against the config directory. Absent, `resolveVault` uses env `NERDWAY_WIKI` then `NERDBRAIN_VAULT`, then this key from the project file then the defaults file, then `<config dir>/wiki`. The platform-config writer does not inject the key.",
+            "description": "Optional location of the personal wiki / vault: `path` for the directory, `connector` for the MCP server that reaches it where the directory is absent. `path` is any directory; `~` is expanded and a relative path is resolved against the config directory. Absent, `resolveVault` uses env `NERDWAY_WIKI` then `NERDBRAIN_VAULT`, then this key from the project file then the defaults file, then `<config dir>/wiki`. The platform-config writer does not inject the key.",
             "properties": {
               "path": {
                 "type": "string",
                 "title": "Path",
                 "description": "Directory of the wiki. Existing Obsidian users set this to their current vault directory (or set `NERDWAY_WIKI`)."
+              },
+              "connector": {
+                "type": "string",
+                "title": "Connector",
+                "description": "Optional name of the MCP server that reaches the wiki where the directory is absent, as the host shows it (or set `NERDWAY_WIKI_CONNECTOR`). Absent, the tier probe takes the connected server that offers the vault tools; set it only to choose between several."
               }
             }
           }
@@ -1373,7 +1378,7 @@
           "verification": {
             "type": "string",
             "title": "Verification",
-            "description": "The line `verify-vault-file.ts` printed on the workstation (`verified <path> <bytes> bytes sha256:<hash> <date>`); present when the outcome is written or updated, which count only with it."
+            "description": "The line `verify-vault-file.ts` printed for the guide in the live wiki (`verified <path> <bytes> bytes sha256:<hash> <date>`); present when the outcome is written or updated, which count only with it."
           },
           "reason": {
             "type": "string",
@@ -1455,7 +1460,7 @@
           "tier": {
             "type": "string",
             "title": "Tier",
-            "description": "The vault transport the write went through, as the skill's tier probe found it. Names the file under `adapters/vault/`. Guide and Checkpoints writes go through `file` on the live wiki only; `mcp` serves reads.",
+            "description": "The vault transport the write went through, as the skill's tier probe found it. Names the file under `adapters/vault/`. Guide and Checkpoints writes go through `file` on a workstation or through `mcp`; a directory on a remote machine serves reads only.",
             "enum": [
               "file",
               "mcp"
@@ -2015,7 +2020,7 @@
       ],
       "failure": {
         "retries": 0,
-        "fallback": "stop before issue-close and report; with no live wiki reachable (no workstation, or a remote host with no `workstation.exec`) the guide text is queued on the issue as `## Pending guide` and the outcome is pending, never written; a write counts only with the verify line",
+        "fallback": "stop before issue-close and report; with no live wiki reachable (no wiki directory on a workstation, no vault connector, and no `workstation.exec`) the guide text is queued on the issue as `## Pending guide` and the outcome is pending, never written; a write counts only with the verify line",
         "killsRun": true,
         "reporting": "chat"
       },

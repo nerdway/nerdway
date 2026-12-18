@@ -12,7 +12,6 @@ const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
 const SKILLS = ["skills/nerdbrain-wiki/SKILL.md", "skills/nerdbrain-search/SKILL.md"];
 const FILE_ADAPTER = "adapters/vault/file.md";
 const MCP_ADAPTER = "adapters/vault/mcp.md";
-const CONNECTOR_PREFIX = "mcp__claude_ai_nerdbrain__";
 
 const VAULT_OPERATIONS = [
   "page.read",
@@ -144,47 +143,44 @@ test(`${MCP_ADAPTER} carries no connector credential`, () => {
 });
 
 for (const file of [...SKILLS, MCP_ADAPTER]) {
-  test(`${file} names the connector tool prefix the tier probe looks for`, () => {
-    assert.ok(read(file).includes(CONNECTOR_PREFIX));
+  test(`${file} finds the connector by what it offers, under any name`, () => {
+    const source = read(file);
+    assert.doesNotMatch(source, /mcp__[A-Za-z0-9]/);
+    assert.match(source, /wiki\.connector/);
+    assert.match(source, /whatever[\s\S]{0,40}name|any name/);
   });
 }
 
-const GATHERER = "agents/plan-gatherer.md";
-const GATHERER_READ_OPERATIONS = ["page.read", "page.read-section", "vault.search"];
-
-function connectorTools(recipe: string): string[] {
-  return [...recipe.matchAll(/\b(vault_[a-z_]+|search_[a-z_]+)\b/g)].map((match) => CONNECTOR_PREFIX + match[1]);
-}
-
-function gathererTools(): string[] {
-  const line = read(GATHERER)
-    .split("\n")
-    .find((candidate) => candidate.startsWith("tools:"));
-  assert.ok(line !== undefined, `${GATHERER} needs a tools: frontmatter line`);
-  return line
-    .slice("tools:".length)
-    .split(",")
-    .map((tool) => tool.trim());
-}
-
-test(`${GATHERER} can load and call every connector tool the mcp read operations use`, () => {
-  const tools = gathererTools();
-  assert.ok(tools.includes("ToolSearch"), "the connector tools stay deferred, so the gatherer needs ToolSearch");
-  const rows = operationRows(MCP_ADAPTER).filter((row) => GATHERER_READ_OPERATIONS.includes(row[0]));
-  assert.equal(rows.length, GATHERER_READ_OPERATIONS.length);
-  for (const row of rows) {
-    for (const tool of connectorTools(row[1])) assert.ok(tools.includes(tool), `${row[0]} calls ${tool}`);
-  }
+test(`${MCP_ADAPTER} probes the pinned connector first, then the vault tools, and asks when several fit`, () => {
+  const tier = sectionBody(read(MCP_ADAPTER), "Tier") ?? "";
+  assert.match(tier, /NERDWAY_WIKI_CONNECTOR/);
+  assert.match(tier, /`vault_read`/);
+  assert.match(tier, /Several → ask the user/);
+  assert.match(tier, /None → tier `none`/);
 });
 
-test(`${GATHERER} holds no connector tool outside the mcp read operations`, () => {
-  const readTools = new Set(
-    operationRows(MCP_ADAPTER)
-      .filter((row) => GATHERER_READ_OPERATIONS.includes(row[0]))
-      .flatMap((row) => connectorTools(row[1])),
-  );
-  const offenders = gathererTools().filter((tool) => tool.startsWith(CONNECTOR_PREFIX) && !readTools.has(tool));
-  assert.deepEqual(offenders, []);
+const GATHERER = "agents/plan-gatherer.md";
+const CURSOR_GATHERER = ".cursor/agents/plan-gatherer.md";
+
+function frontmatter(path: string): string[] {
+  const lines = read(path).split("\n");
+  return lines.slice(1, lines.indexOf("---", 1));
+}
+
+test(`${GATHERER} reaches any connector and cannot edit files`, () => {
+  const lines = frontmatter(GATHERER);
+  assert.equal(lines.some((line) => line.startsWith("tools:")), false, "an allowlist would have to name the user's connector");
+  const denied = lines.find((line) => line.startsWith("disallowedTools:"));
+  assert.ok(denied !== undefined, `${GATHERER} needs a disallowedTools: frontmatter line`);
+  const tools = denied.slice("disallowedTools:".length).split(",").map((tool) => tool.trim());
+  for (const tool of ["Edit", "Write", "NotebookEdit"]) assert.ok(tools.includes(tool), `${tool} stays denied`);
+  assert.match(read(GATHERER), /never call a connector tool that writes/);
+});
+
+test(`${CURSOR_GATHERER} reads the vault through the adapter, not a fixed folder`, () => {
+  const source = read(CURSOR_GATHERER);
+  assert.doesNotMatch(source, /5-wiki/);
+  assert.match(source, /vault adapter file the prompt names/);
 });
 
 test(`${FILE_ADAPTER} writes guides and Checkpoints only to the live wiki and relies on no sync tool`, () => {
@@ -195,9 +191,26 @@ test(`${FILE_ADAPTER} writes guides and Checkpoints only to the live wiki and re
   assert.doesNotMatch(read(FILE_ADAPTER), /Obsidian Sync/);
 });
 
-test(`${MCP_ADAPTER} is read-only for guides and Checkpoints entries`, () => {
-  const tier = sectionBody(read(MCP_ADAPTER), "Tier") ?? "";
-  assert.match(tier, /never receives a guide or a Checkpoints entry/);
-  assert.match(tier, /queued on the issue/);
-  assert.doesNotMatch(read(MCP_ADAPTER), /propagation to the other machines is\s+Obsidian Sync/);
+test(`${MCP_ADAPTER} receives guides and Checkpoints entries and verifies them by read-back`, () => {
+  const source = read(MCP_ADAPTER);
+  const tier = sectionBody(source, "Tier") ?? "";
+  assert.match(tier, /guides and Checkpoints entries included/);
+  assert.doesNotMatch(tier, /never receives/);
+  const verify = sectionBody(source, "Verify") ?? "";
+  assert.match(verify, /verify-vault-file\.ts" --content/);
+  assert.match(verify, /read the text back/);
+  assert.doesNotMatch(source, /propagation to the other machines is\s+Obsidian Sync/);
+});
+
+test(`${MCP_ADAPTER} serves connectors with other tool names`, () => {
+  const other = sectionBody(read(MCP_ADAPTER), "Other connectors") ?? "";
+  assert.match(other, /by its description/);
+});
+
+test("the index recipes take the projects heading from the file, in whatever language it is", () => {
+  for (const adapter of [FILE_ADAPTER, MCP_ADAPTER]) {
+    const row = operationRows(adapter).find((entry) => entry[0] === "index.append");
+    assert.ok(row);
+    assert.doesNotMatch(row.join(" "), /Projekty|Wiki Index/, adapter);
+  }
 });

@@ -24,7 +24,7 @@ for this close-out.
    issue ID and the resolved platform, here in the main session, so the guide
    is written on the session model and not on `issue-close`'s Haiku. It writes
    or updates the guide in the live wiki and verifies it there, or queues the
-   text on the issue when no workstation is reachable, and records the
+   text on the issue when no live wiki is reachable, and records the
    outcome as a `## Personal guide` comment (`Guide:` plus `Verified:`,
    `Pending:`, or `Not needed:`). Report the guide as verified or pending,
    never as "written" alone. If it stops with an error, stop and report; do

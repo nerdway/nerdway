@@ -62,11 +62,19 @@ sync.
 _Avoid_: notes folder, Obsidian database
 
 **Live wiki**:
-The vault on a user workstation: the resolved directory exists and
-`detectMachine` says `workstation`. The only place a guide or a
-Checkpoints entry is written; a copy on a remote machine is never live
-(ADR-0025).
+The user's own wiki as a session reaches it: the resolved directory on a
+user workstation (it exists and `detectMachine` says `workstation`), or the
+vault a vault connector serves. The only place a guide or a Checkpoints
+entry is written; a copy of the directory on a remote machine is never live
+(ADR-0025, ADR-0028).
 _Avoid_: real vault, master copy
+
+**Vault connector**:
+An MCP server whose tools read and write the user's wiki, connected by the
+user under any name. The tier probe finds it by the tools it offers;
+`wiki.connector` or `NERDWAY_WIKI_CONNECTOR` names one only when several
+fit. No file of the plugin names a server or a tool prefix (ADR-0028).
+_Avoid_: the nerdbrain connector, a tool prefix
 
 **Workstation**:
 A user's own machine, as `detectMachine` in `scripts/lib/workstation.ts`
@@ -77,8 +85,10 @@ _Avoid_: local machine (ambiguous inside a sandbox), desktop
 **Pending guide**:
 A `## Pending guide` comment on the issue holding the full guide text that
 no live wiki could receive, with its path, mode and entity page; its
-sibling `## Pending checkpoint` holds a Checkpoints entry. The drain of
-`nerd-personal-docs` writes and verifies both on a workstation.
+sibling `## Pending checkpoint` holds a Checkpoints entry. The last resort
+when neither a live directory, a vault connector nor `workstation.exec` is
+reachable; the drain of `nerd-personal-docs` writes and verifies both from
+any session that reaches the live wiki.
 _Avoid_: draft guide, guide backlog
 
 **Entity page**:
@@ -88,37 +98,38 @@ project context injected at session start.
 _Avoid_: project note, wiki page (ambiguous)
 
 **Tier**:
-The vault-availability signal for reads: `file` (the resolved vault directory present, access
-through the filesystem), `mcp` (directory absent, the vault reachable only
-through a configured MCP server, as in a Claude Code cloud session) or `none`
-(neither). Guide and Checkpoints writes need the live wiki on top of `file`;
-`mcp` never receives them. `<WIKI>` is resolved once by `resolveVault` (env, then `wiki.path`,
-then `<config dir>/wiki`). The plugin's SessionStart hook probes `file` and `none`; `mcp` is
-found by the vault skills' own probe (`ToolSearch` for the connector tools
-when the directory is absent), because the hook runs in a cloud session too
-but sees no connector tools, so there it injects only a hint pointing at that
-probe. The tier selects
-the vault adapter, `adapters/vault/<tier>.md`. The historical REST/CLI tiers
-are dropped.
+The vault-availability signal: `file` (the resolved vault directory present,
+access through the filesystem), `mcp` (directory absent, the vault reachable
+through a vault connector, as in a Claude Code cloud session) or `none`
+(neither). Guide and Checkpoints writes need the live wiki: `file` on a
+workstation, or `mcp`. `<WIKI>` is resolved once by `resolveVault` (env,
+then `wiki.path`, then `<config dir>/wiki`). The plugin's SessionStart hook
+probes `file` and `none`; `mcp` is found by the vault skills' own probe
+(a search of the session's tools when the directory is absent), because the
+hook runs in a cloud session too but sees no connector tools, so there it
+injects only a hint pointing at that probe. The tier selects the vault
+adapter, `adapters/vault/<tier>.md`. The historical REST/CLI tiers are
+dropped.
 _Avoid_: mode, level
 
 **Heading path**:
 The address of one section of a vault page on the `mcp` tier: the text of the
 page's H1, `::`, the section heading text, as in
-`nerdbrain-claude-plugin::Decisions`. The root is the H1 text as the document
+`My project::Decisions`. The root is the H1 text as the document
 map lists it, not the slug. Reads and patches through the connector always
 target a heading path, never a whole page.
 _Avoid_: section path, anchor
 
 **Wiki write**:
 One logical wiki mutation — page edit plus index/log upkeep — written
-straight to the vault filesystem; propagation between machines is outside
-the term.
+through the vault adapter of the probed tier (the files, or the vault
+connector); propagation between machines is outside the term.
 _Avoid_: page save (hides the index/log half)
 
 **Graph read**:
 On-demand discovery of related vault notes via `[[links]]`, backlinks, and
-phrase search, executed with `rg` over the vault files.
+phrase search, executed with `rg` over the vault files; on tier `mcp` only
+the phrase search runs.
 _Avoid_: obsidian search (names the dropped tool)
 
 **Issue lifecycle axis**:

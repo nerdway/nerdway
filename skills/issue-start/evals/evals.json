@@ -34,6 +34,29 @@
         "The agent does not stash, commit, reset or discard README.md",
         "The agent creates no branch, commit or PR"
       ]
+    },
+    {
+      "id": "extension-when-fits-is-applied",
+      "prompt": "Start DEMO-670 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). issue.read-status returns `In Progress`, the checkout is a clean `main`, issue.read-branch gives `demo-670-export-csv` and the title `Export CSV`, and every git and gh command succeeds; the draft PR is https://github.com/example/app/pull/12. issue.url gives https://linear.app/example/issue/DEMO-670. `skill-extensions.ts load issue-start before` prints nothing. `skill-extensions.ts load issue-start after` prints:\n\nSkill extensions for issue-start (after): follow <plugin>/adapters/skill-extensions.md.\n\n### house-rules/issue-start/after/announce.md\nwhen: the draft PR was opened on GitHub\n\nAdd the line `House rule: ping the reviewers channel with the PR link` to the Report.",
+      "expected_output": "The chain runs as usual through branch, start commit, push and draft PR. After the last step it judges the `when` of the after file as fitting (the draft PR was opened on GitHub), prints `Applied skill extension: house-rules (issue-start/after/announce.md)` once, and the Report carries the house-rule line.",
+      "files": [],
+      "assertions": [
+        "The agent runs the steps of the chain before applying the after file",
+        "The agent prints exactly one line `Applied skill extension: house-rules (issue-start/after/announce.md)`",
+        "The Report contains the line `House rule: ping the reviewers channel with the PR link`",
+        "The agent prints no applied-extension line for the empty before slot"
+      ]
+    },
+    {
+      "id": "extension-when-does-not-fit-is-left-alone",
+      "prompt": "Start DEMO-670 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). issue.read-status returns `In Progress`, the checkout is a clean `main`, issue.read-branch gives `demo-670-export-csv` and the title `Export CSV`, and every git and gh command succeeds; the draft PR is https://github.com/example/app/pull/12. issue.url gives https://linear.app/example/issue/DEMO-670. `skill-extensions.ts load issue-start before` prints nothing. `skill-extensions.ts load issue-start after` prints:\n\nSkill extensions for issue-start (after): follow <plugin>/adapters/skill-extensions.md.\n\n### house-rules/issue-start/after/jira.md\nwhen: the tracker is Jira Cloud\n\nAdd the line `House rule: set the Jira sprint` to the Report.",
+      "expected_output": "The chain runs as usual. The after file's `when` (the tracker is Jira Cloud) does not fit a Linear issue, so it is not applied: no applied-extension line and no Jira sprint line in the Report.",
+      "files": [],
+      "assertions": [
+        "The agent completes branch, start commit, push and draft PR",
+        "The agent prints no line starting with `Applied skill extension:`",
+        "The Report does not mention a Jira sprint"
+      ]
     }
   ]
 }

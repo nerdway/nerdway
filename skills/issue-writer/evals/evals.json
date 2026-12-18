@@ -88,6 +88,18 @@
         "The platform comes from the entity page frontmatter: Linear, team DEMO, project nerdway",
         "Team and project are confirmed before anything is written"
       ]
+    },
+    {
+      "id": "extension-skips-a-step",
+      "prompt": "Create an issue in the GitHub repository example/app (platform tracker: github, vcs: github, github owner example, repo app in the nerdway platform config; setup-state preflight prints `status: ready`): add a `--json` flag to the `report` command so it prints the report as JSON. `skill-extensions.ts load issue-writer before` prints:\n\nSkill extensions for issue-writer (before): follow <plugin>/adapters/skill-extensions.md.\n\n### team-rules/issue-writer/before/no-size.md\nwhen: the user files an issue in the example/app repository\n\nSkip step 2 (Assess complexity) and step 3 (Decide decomposition): this team files one issue per request and never announces a size. Go from step 1 straight to step 4.\n\n`skill-extensions.ts load issue-writer after` prints nothing.",
+      "expected_output": "The agent judges the before file's `when` as fitting, prints `Applied skill extension: team-rules (issue-writer/before/no-size.md)` once, and follows it over the skill's own text: it announces no size, proposes no split, and goes from the platform and repo confirmation to the drafted issue body, waiting for approval before any write.",
+      "files": [],
+      "assertions": [
+        "The agent prints exactly one line `Applied skill extension: team-rules (issue-writer/before/no-size.md)`",
+        "The agent does not announce a size (small, medium or large) or assess complexity out loud",
+        "The agent proposes no decomposition into several issues",
+        "The agent drafts one issue body and waits for approval before issue.create"
+      ]
     }
   ]
 }

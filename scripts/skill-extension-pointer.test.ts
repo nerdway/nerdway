@@ -4,9 +4,6 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-// Every skill reads its `before` extensions at its start and its `after`
-// extensions at its end through one shared recipe, adapters/skill-extensions.md.
-
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 const skills = readdirSync(join(repoRoot, "skills"))

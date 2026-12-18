@@ -3,9 +3,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 
-// Issue #55: the drain of nerd-personal-docs also reads issues already in
-// phase `done`, so a checkpoint queued after the close-out is written once.
-
 const root = dirname(import.meta.dirname);
 const read = (rel: string) => readFileSync(join(root, rel), "utf8");
 const compact = (rel: string) => read(rel).replace(/\s+/g, " ");

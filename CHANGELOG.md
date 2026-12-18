@@ -2,6 +2,12 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.97.0
+
+The drain of pending guides and Checkpoints entries (`/nerdway:nerd-personal-docs drain`) also reads the issues Done in the last 30 days. A cloud session queues the last Checkpoints entry of a run on the issue after closing it, and the drain used to read only Todo, In Progress and In Review, so those entries were never written to your wiki. `drain since <YYYY-MM-DD>` reaches further back, for entries stranded before this version (see [Upgrading](docs/UPGRADING.md#0970-the-drain-reads-done-issues)). Each written entry is answered on its issue with a comment that names it, so two entries queued for one page are written one by one and a second drain writes nothing twice. The tracker adapters gain the operation `issue.list-done`.
+
+[#55](https://github.com/nerdway/nerdway/issues/55)
+
 ## 0.96.0
 
 The check that blocks commits and pushes on a branch without an issue ID follows the branch names a project already uses. On GitHub Issues, GitLab Issues and Azure DevOps Boards, `fix/123-login`, `jane/123-login` and `issue-123` now pass, while `release/1.4` and `2026-12-fix` still need an issue. A new `issue_gate` config key turns the check off or sets the branch prefixes that need no issue ID, for one project or for all of them, without a restart; `NERDWAY_NO_ISSUE=1` keeps working. A commit message given with `-F <file>` is read, a commit whose message is not known yet is no longer blocked, and in Claude Code the reminder comes once per session instead of on every prompt.

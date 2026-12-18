@@ -2,6 +2,12 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.101.0
+
+The agent can no longer post private data to your tracker or code host by accident. Before an issue, a pull or merge request, a review or a comment goes out, through the `gh`, `glab`, `linearis`, `acli` or `az` commands or through an MCP tool that writes to a tracker, its text is checked, including the files and heredocs the command reads it from. A private network address, an internal host name (`.local`, `.lan`, `.internal`, `.home.arpa`), a home directory path, a token or other secret, a link or issue key of another tracker or of another of your projects, or a repository URL of another owner blocks the write, and the agent is told what it found and where, with secrets masked. Add client names and code names of your own to `private-terms` in the nerdway config directory; start a session with `NERDWAY_NO_PRIVATE_CHECK=1` to send texts as written (see [No private data in tracker writes](docs/USER-GUIDE.md#no-private-data-in-tracker-writes)).
+
+[#68](https://github.com/nerdway/nerdway/issues/68)
+
 ## 0.100.0
 
 A project's slug no longer carries a login or a token from the git remote URL, and one repository gets one slug whatever URL form it was cloned with. The slug is now built from the host and the repository path of the `origin` remote only, and holds only `a-z`, `0-9` and `-`: `https://x-access-token:<token>@github.com/acme/app.git`, `ssh://git@github.com:22/acme/app.git` and `git@github.com:acme/app.git` all give `github-com-acme-app`, and the HTTPS and SSH forms of an Azure DevOps repository give one slug. Before, a token in the URL reached the session context, the config directory name and the entity page name. A project config stored under the old slug moves to the new one the first time the repository is opened. Slugs that were already clean, such as `github-com-acme-app`, do not change. If a project's slug changed, rename its entity page in your wiki by hand (see [Upgrading](docs/UPGRADING.md#01000-one-slug-per-repository-without-credentials)).

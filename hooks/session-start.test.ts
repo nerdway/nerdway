@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -395,6 +395,80 @@ test("the drain probe counts a user-located or a repo-located project config as 
     mkdirSync(join(configDir, "projects", "demo"), { recursive: true });
     writeFileSync(join(configDir, "projects", "demo", "config.yml"), "tracker: none\n");
     assert.equal(projectConfigured(project, env, root, aliases), true);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+const FAKE_TOKEN = "fakesecret123";
+
+test("the context of a repository whose remote carries a token holds no token", () => {
+  const root = mkdtempSync(join(tmpdir(), "session-start-token-"));
+  try {
+    const project = join(root, "demo");
+    mkdirSync(project);
+    for (const remote of [
+      `https://x-access-token:${FAKE_TOKEN}@github.com/acme/app.git`,
+      `https://${FAKE_TOKEN}@github.com/acme/app.git`,
+    ]) {
+      const none = contextOf(renderSession(options(root, project, { gitRemote: () => remote })));
+      assert.equal(none.includes("tier: `none`"), true);
+      assert.equal(none.includes("slug: `github-com-acme-app`"), true, remote);
+      assert.equal(none.includes(FAKE_TOKEN), false, remote);
+      mkdirSync(join(root, "vault"), { recursive: true });
+      const file = contextOf(renderSession(options(root, project, { gitRemote: () => remote })));
+      assert.equal(file.includes("tier: `file`"), true);
+      assert.equal(file.includes(FAKE_TOKEN), false, remote);
+      rmSync(join(root, "vault"), { recursive: true });
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+function namesUnder(dir: string): string[] {
+  return readdirSync(dir, { recursive: true }).map(String);
+}
+
+test("after one run of the hook no output and no file name carries the remote's token", () => {
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), "session-start-token-")));
+  try {
+    const project = join(root, "demo");
+    const configDir = join(root, "config");
+    const cache = join(root, "cache");
+    const wiki = join(root, "wiki");
+    mkdirSync(wiki);
+    assert.equal(spawnSync("git", ["init", "-q", project]).status, 0);
+    const remote = `https://${FAKE_TOKEN}@github.com/acme/app.git`;
+    assert.equal(spawnSync("git", ["-C", project, "remote", "add", "origin", remote]).status, 0);
+    const legacy = `${FAKE_TOKEN}@github-com-acme-app`;
+    mkdirSync(join(configDir, "projects", legacy), { recursive: true });
+    writeFileSync(join(configDir, "projects", legacy, "config.yml"), "tracker: github\n");
+    mkdirSync(join(cache, "drain"), { recursive: true });
+    writeFileSync(join(cache, "drain", `${legacy}.stamp`), "seeded\n");
+
+    const result = spawnSync(process.execPath, [join("hooks", "session-start.ts"), "--runtime", "claude"], {
+      input: JSON.stringify({ cwd: project }),
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        HOME: root,
+        NERDWAY_CONFIG_DIR: configDir,
+        NERDWAY_CACHE_DIR: cache,
+        NERDWAY_MACHINE: "workstation",
+        NERDWAY_WIKI: wiki,
+        NERDBRAIN_ALIASES: join(root, "aliases"),
+      },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout.includes("github-com-acme-app"), true);
+    assert.equal(result.stdout.includes(FAKE_TOKEN), false);
+    assert.equal(result.stderr.includes(FAKE_TOKEN), false);
+    for (const dir of [configDir, cache]) {
+      assert.deepEqual(namesUnder(dir).filter((name) => name.includes(FAKE_TOKEN)), [], dir);
+    }
+    assert.equal(readFileSync(join(configDir, "projects", "github-com-acme-app", "config.yml"), "utf8"), "tracker: github\n");
+    assert.equal(readFileSync(join(cache, "drain", "github-com-acme-app.stamp"), "utf8"), "seeded\n");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

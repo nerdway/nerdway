@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 
 import { cacheDir } from "../scripts/lib/cache-dir.ts";
 import { renderContextOutput, type Runtime } from "../scripts/lib/install-check.ts";
-import { hasProjectConfigPath, projectConfigLocation } from "../scripts/lib/config-location.ts";
+import { hasProjectConfigPath, projectConfigLocation, resolveSlugMovingFile } from "../scripts/lib/config-location.ts";
 import { migrateLegacyProjectConfigs, resolveConfigDir, resolveSlug, resolveVault } from "../scripts/lib/nerdway-config.ts";
 import { detectMachine } from "../scripts/lib/workstation.ts";
 
@@ -246,11 +246,12 @@ export function projectConfigured(projectDir: string, env: NodeJS.ProcessEnv, ho
 }
 
 function drainProbe(projectDir: string, env: NodeJS.ProcessEnv, home: string, runtime: Runtime, aliasesPath: string): DrainProbe {
-  const slug = resolveSlug(projectDir, { aliasesPath });
+  const drainDir = join(cacheDir(env, home), "drain");
+  const slug = resolveSlugMovingFile(projectDir, { aliasesPath }, drainDir, ".stamp");
   return {
     workstation: detectMachine({ env, host: runtime === "cursor" ? "cursor" : "claude-code" }).kind === "workstation",
     configured: projectConfigured(projectDir, env, home, aliasesPath),
-    stampPath: join(cacheDir(env, home), "drain", `${slug}.stamp`),
+    stampPath: join(drainDir, `${slug}.stamp`),
     now: Date.now(),
   };
 }

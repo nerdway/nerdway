@@ -2,6 +2,12 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.104.0
+
+The nerdway plugin installs on the Hermes agent runtime. The repository now ships an Agent Plugins v1 manifest at its root, the only format Hermes installs, so `hermes plugins install nerdway/nerdway --enable` puts every skill into a Hermes profile and `hermes plugins update nerdway` keeps it current; Hermes loads no hooks, so the issue gate stays prose-enforced there. Nothing changes for Claude Code and Cursor users, and the version now moves in five manifest fields instead of four (see [Hermes](README.md#hermes)).
+
+[#108](https://github.com/nerdway/nerdway/issues/108)
+
 ## 0.103.0
 
 You can add your own steps to any nerdway skill without forking the plugin. A skill extension is a git repository of Markdown files, one directory per skill with `before/` and `after/` inside, each file holding a `when` sentence and instructions. Install one with `node <plugin dir>/scripts/skill-extensions.ts install <git-url>`: the first call shows each skill, slot and `when` it touches and installs nothing, the command it prints installs exactly that commit. Every skill then applies the files whose `when` fits before its first step and after its last, names each one it applies, and lets it override its own text. An installed extension is on; `skill_extensions: { <name>: false }` switches it off in `config.yml` for every project or in a project config for one project, name by name. `update`, `remove` and `list` work the same way (see [Skill extensions](docs/USER-GUIDE.md#skill-extensions)). The name `extensions` is now reserved in the config directory (see [Upgrading](docs/UPGRADING.md#01030-skill-extensions-and-extensions-is-a-reserved-name)).

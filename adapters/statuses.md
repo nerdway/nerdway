@@ -172,14 +172,15 @@ for the forms the workflow writes, with `<ID>` as the tracker adapter's
 ```bash
 git log origin/<default> --oneline -i -E \
   --grep '^<ID>:' \
-  --grep '^Rozpoczęcie prac nad <ID>([^0-9]|$)' \
+  --grep '^(Start work on|Rozpoczęcie prac nad) <ID>([^0-9]|$)' \
   --grep 'Fixes <ID>([^0-9]|$)' \
   --grep '\(<ID>\)'
 git log origin/<default> --oneline -F --grep '<branch>'
 ```
 
 The first command finds the PR/MR title (`<ID>: <title>`, kept in the merge
-commit), the start commit, the `Fixes <ID>` line a squash merge keeps from
+commit), the start commit (`Start work on <ID>`, or the subject older
+versions wrote), the `Fixes <ID>` line a squash merge keeps from
 the PR/MR body, and a subject ending in `(<ID>)`. For `#<n>` IDs drop the
 last pattern: GitHub appends `(#<PR>)` to squash-merged subjects, and PRs
 share the issue numbers. The second finds the merge

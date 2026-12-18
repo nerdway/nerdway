@@ -6,8 +6,6 @@ You describe the work in Linear, GitHub Issues, GitLab Issues, Azure DevOps Boar
 
 ## Install
 
-Upgrading from 0.75.0 or earlier? Several names and the config location changed; follow [Upgrading](docs/UPGRADING.md) first.
-
 ### Claude Code
 
 Add the marketplace:
@@ -103,6 +101,10 @@ npx skills update
 ```
 
 Those agents read global skills from `~/.agents/skills/` (Cursor also reads `~/.cursor/skills/`), and the CLI installs there automatically. Restart the agent after installing. This path ships skills only, without the Cursor agents or hooks.
+
+### Upgrading from 0.75.0 or earlier
+
+Several names and the config location changed; follow [Upgrading](docs/UPGRADING.md) before you update. What each later version changed is in [the changelog](CHANGELOG.md).
 
 ## Quick start
 

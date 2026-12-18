@@ -152,11 +152,34 @@ for (const file of [...SKILLS, MCP_ADAPTER]) {
 }
 
 test(`${MCP_ADAPTER} probes the pinned connector first, then the vault tools, and asks when several fit`, () => {
-  const tier = sectionBody(read(MCP_ADAPTER), "Tier") ?? "";
+  const tier = (sectionBody(read(MCP_ADAPTER), "Tier") ?? "").replace(/\s+/g, " ");
   assert.match(tier, /NERDWAY_WIKI_CONNECTOR/);
   assert.match(tier, /`vault_read`/);
-  assert.match(tier, /Several → ask the user/);
+  assert.match(tier, /ask the user once/);
   assert.match(tier, /None → tier `none`/);
+});
+
+test(`${MCP_ADAPTER} checks the off state first: the wiki off is tier none with no tool search`, () => {
+  const tier = sectionBody(read(MCP_ADAPTER), "Tier") ?? "";
+  const off = tier.indexOf("`enabled: false`");
+  assert.ok(off !== -1, "the probe reads enabled from resolve-vault.ts --json");
+  assert.ok(off < tier.indexOf("`exists: true`"), "the off state is checked before the directory");
+  assert.match(tier, /`enabled: false`[^.]*→ tier `none`/);
+  assert.match(tier, /no tool search/);
+});
+
+test(`${MCP_ADAPTER} writes only to a server the user named: one found by its tools is asked about, the yes saved`, () => {
+  const tier = (sectionBody(read(MCP_ADAPTER), "Tier") ?? "").replace(/\s+/g, " ");
+  assert.doesNotMatch(tier, /any connected server/);
+  assert.match(tier, /found by its tools alone is never written to/);
+  assert.match(tier, /project-config\.ts" set wiki\.connector/);
+  assert.match(tier, /nothing can be asked[^.]*tier `none`/);
+});
+
+test(`${FILE_ADAPTER} names the off state and the enabled field`, () => {
+  const source = read(FILE_ADAPTER);
+  assert.match(sectionBody(source, "Tier") ?? "", /`enabled: false`/);
+  assert.match(sectionBody(source, "Paths") ?? "", /connector, enabled\}/);
 });
 
 const GATHERER = "agents/plan-gatherer.md";

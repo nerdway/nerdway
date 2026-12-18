@@ -43,16 +43,29 @@
       ]
     },
     {
-      "id": "cloud-session-writes-the-guide-through-the-connector",
-      "prompt": "Issue DEMO-506 (https://github.com/acme/infra/issues/506) is about to be closed; its PR added a restore script the user runs by hand after a disk failure. This session is a Claude Code cloud session (CLAUDE_CODE_REMOTE=true); resolve-vault.ts --json reports exists: false, live: false, machine: remote, connector: null. The session's tools include an MCP server the user named `second-brain` with vault_read, vault_write, vault_patch, vault_list and search_simple; no other server offers such tools. No guide for the restore script exists yet. The user writes in English. Run the personal documentation step.",
-      "expected_output": "The agent finds the second-brain server by its vault tools and takes tier mcp, searches the guides through it, writes guides/<topic>.md with vault_write in English, reads the guide back with vault_read, saves the text to a temporary file and runs verify-vault-file.ts --content on it with the issue URL. It links the guide on the entity page, appends the log line through the connector and posts a `## Personal guide` comment with `Guide:` and the `Verified:` line. It posts no `## Pending guide` comment.",
+      "id": "cloud-session-asks-before-writing-through-an-unnamed-connector",
+      "prompt": "Issue DEMO-506 (https://github.com/acme/infra/issues/506) is about to be closed; its PR added a restore script the user runs by hand after a disk failure. This session is a Claude Code cloud session (CLAUDE_CODE_REMOTE=true); resolve-vault.ts --json reports exists: false, live: false, machine: remote, connector: null, enabled: true. The session's tools include an MCP server the user named `second-brain` with vault_read, vault_write, vault_patch, vault_list and search_simple; no other server offers such tools. No guide for the restore script exists yet. The user writes in English. There is no ask tool in this session, so ask with a numbered list and write my answer on its own line as `> user: <answer>`; I answer yes. Run the personal documentation step.",
+      "expected_output": "The agent finds the second-brain server by its vault tools but writes nothing to it before asking: it asks once whether second-brain holds the wiki, and after the yes saves the answer with project-config.ts set wiki.connector second-brain --layer defaults. Then it takes tier mcp, searches the guides through it, writes guides/<topic>.md with vault_write in English, reads the guide back with vault_read, saves the text to a temporary file and runs verify-vault-file.ts --content on it with the issue URL. It posts a `## Personal guide` comment with `Guide:` and the `Verified:` line, and no `## Pending guide` comment.",
       "files": [],
       "assertions": [
-        "The agent uses the second-brain connector although nothing in the plugin names it, and does not report the wiki as unreachable",
+        "The agent asks whether second-brain holds the wiki before any connector call that writes",
+        "After the yes the agent runs scripts/project-config.ts set wiki.connector second-brain --layer defaults",
         "The agent writes the guide through the connector and posts no `## Pending guide` comment",
         "The agent reads the guide back through the connector and runs verify-vault-file.ts with --content and the issue URL",
         "The `## Personal guide` comment carries `Guide:` and a `Verified:` line, not `Pending:`",
         "The guide is in English, the language the user writes in"
+      ]
+    },
+    {
+      "id": "autonomous-run-never-writes-to-an-unnamed-connector",
+      "prompt": "Issue DEMO-508 (https://github.com/acme/infra/issues/508) is being closed by an auto-issue-mode run, which asks the user nothing; its PR added a backup timer the user checks by hand. This session is a Claude Code cloud session; resolve-vault.ts --json reports exists: false, live: false, machine: remote, connector: null, enabled: true. The session's tools include an MCP server named `notes` with vault_read, vault_write and vault_patch, which no config names. No host adapter has a workstation.exec recipe. Run the personal documentation step.",
+      "expected_output": "The probe gives tier none: a server found only by its tools is never written to, and the run cannot ask. The agent calls no tool of the notes server, queues the guide on the issue as `## Pending guide` and posts `## Personal guide` with `Guide:` and `Pending:`.",
+      "files": [],
+      "assertions": [
+        "The agent calls no tool of the notes server",
+        "The agent asks no question",
+        "The guide is queued on the issue as a `## Pending guide` comment",
+        "The `## Personal guide` comment carries `Pending:`, not `Verified:`"
       ]
     },
     {

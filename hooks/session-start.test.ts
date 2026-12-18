@@ -201,8 +201,9 @@ test("without a vault directory the inject points at the mcp adapter", () => {
     assert.equal(text.includes("## Project not yet in nerdbrain wiki"), false);
     assert.equal(/mcp__[a-z]/i.test(text), false);
     assert.equal(text.includes("whatever name the user gave it"), true);
-    assert.equal(text.includes("`wiki.connector`"), false);
-    assert.equal(text.includes("the tier is `mcp`"), true);
+    assert.equal(text.includes("names `"), false);
+    assert.equal(text.includes("never used on its tools alone"), true);
+    assert.equal(text.includes("only after a yes the tier is `mcp`"), true);
     assert.equal(text.includes("Purpose, Stack, Commands, Conventions, Active context"), true);
     assert.equal(text.includes("`<WIKI>/entities/projects/demo.md`"), true);
     assert.equal(text.includes("`page.read-section`"), true);

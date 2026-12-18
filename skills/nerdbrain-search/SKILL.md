@@ -33,11 +33,11 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-vault.ts" "$(git rev-parse --show-to
 ```
 
 **Tier probe** (the steps are `## Tier` of `adapters/vault/mcp.md`): the
-directory `<WIKI>` exists → `file`. Otherwise a vault connector among the
-session's tools → `mcp`: any MCP server that reads and writes the wiki,
-under whatever name the user gave it (the one `wiki.connector` names when it
-is set). None → `none`. Connector tools are loaded one operation at a time,
-as the adapter says. On `none` there is no adapter and no recall.
+wiki off (`enabled: false`) → `none`. The directory `<WIKI>` exists →
+`file`. Otherwise the connector `wiki.connector` names → `mcp`; a server
+found only by its tools, under whatever name, is asked about first. None →
+`none`. Connector tools are loaded one operation at a time, as the adapter
+says. On `none` there is no adapter and no recall.
 
 On tier `mcp` the graph operations (`graph.links`, `graph.backlinks`,
 `graph.hop1`) are `—` in the adapter: skip them and add the annotation

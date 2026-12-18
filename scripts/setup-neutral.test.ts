@@ -76,3 +76,22 @@ for (const literal of LITERALS) {
     assert.deepEqual(offenders(literal), []);
   });
 }
+
+const DOCUMENTATION_STYLE_SKILL = "skills/nerd-documentation-write/";
+const POLISH_LETTER = /[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/;
+const POLISH_WORD = /\b(?:nie|jest|oraz|przez|dla|tego|jak|czy|lub|bez|albo|tylko|jako|przy)\b/i;
+
+test("no file of nerd-documentation-write holds Polish text", () => {
+  const scanned = files.filter((path) => path.startsWith(DOCUMENTATION_STYLE_SKILL));
+  assert.ok(scanned.includes(`${DOCUMENTATION_STYLE_SKILL}SKILL.md`), "the skill itself is scanned");
+
+  const found: string[] = [];
+  for (const path of scanned) {
+    readFileSync(join(repoRoot, path), "utf8")
+      .split("\n")
+      .forEach((line, index) => {
+        if (POLISH_LETTER.test(line) || POLISH_WORD.test(line)) found.push(`${path}:${index + 1}`);
+      });
+  }
+  assert.deepEqual(found, []);
+});

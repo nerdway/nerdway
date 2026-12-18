@@ -43,13 +43,14 @@ Hermes needs.
    The README `### Hermes` section carries the commands.
    `adapters/hosts/hermes.md` stays a runtime adapter and gains no
    operation id.
-6. **Scanner.** The Hermes install scanner scores text, not intent: a
-   `<repo>/CLAUDE.md` placeholder reads as a shell redirect, `curl … | sh`
-   quoted as an anti-pattern as download-and-execute, `echo … | node` as
-   piped execution, `env | grep` as an environment dump. Documentation
-   writes such commands in a shape the scanner does not score
-   (`"$REPO"/CLAUDE.md`, a here-string, `export -p`), so the verdict is
-   `safe` without disabling the scan.
+6. **Scanner.** The Hermes install scanner scores text, not intent: an
+   angle-bracket repository placeholder in front of `CLAUDE.md` reads as
+   a shell redirect, a piped download-to-shell one-liner quoted as an
+   anti-pattern as download-and-execute, an `echo` piped into `node` as
+   piped execution, `env` piped into `grep` as an environment dump.
+   Documentation writes such commands in a shape the scanner does not
+   score (`"$REPO"/CLAUDE.md`, a here-string, `export -p`), so the verdict
+   is `safe` without disabling the scan.
 
 ## Considered Options
 

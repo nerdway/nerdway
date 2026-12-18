@@ -114,7 +114,7 @@ To turn the version check off, set `NERDWAY_NO_UPDATE_CHECK=1` in the environmen
 
 The plugin's hooks and scripts need Node 24 or newer (the minimum in [Requirements](../README.md#requirements)). With an older Node the hooks do not run at all, and you get one line at session start instead of an error on every prompt and every commit:
 
-`nerdway needs Node 24.0.0 or newer, found 20.20.2: its hooks are off (no session context, no update check, no issue reminder, no commit gate) and its scripts will fail until Node is updated.`
+`nerdway needs Node 24.0.0 or newer, found 20.20.2: its hooks are off (no session context, no update check, no issue reminder, no commit gate, no private-data check) and its scripts will fail until Node is updated.`
 
 Claude Code shows the line as a system message; Cursor hands it to the agent. Prompts, commits and pushes go on as if the plugin had no hooks, so nothing stops a commit on a branch without an issue. Skills that run the plugin's scripts fail until Node is updated. Update Node, then start a new session.
 
@@ -135,6 +135,35 @@ issue_gate:
 `exempt_prefixes` replaces the default list, so keep `feature/` and `hotfix/` in it if you still want them. An entry without a trailing `/`, such as `main`, also matches that exact branch, which suits a project that commits straight to `main`. Branches made by tools (`dependabot/`, `renovate/`, a Claude Code cloud session's `claude/` branch, `cursor/`) are not exempt until you list them. To turn the check off for one session only, start the agent with `NERDWAY_NO_ISSUE=1` in its environment (for example `NERDWAY_NO_ISSUE=1 claude`); the agent cannot set it for itself. It could edit the config file, which is why the block message tells it to ask you instead.
 
 Agents that do not run the plugin's hooks get the same rule from the `issue-workflow` and `auto-issue-mode` skills: the first step is the issue and its number, before any work.
+
+### No private data in tracker writes
+
+Issues, pull requests and comments are read by other people, often in public. Before the agent sends text to the tracker or the code host, the plugin reads that text and refuses the write when it holds private data. It checks the shell commands of the tracker and host CLIs the plugin drives (`gh`, `glab`, `linearis`, `acli`, `az`): titles, bodies and comments, the files named with `--body-file` or `-F body=@<file>` or read with `"$(cat <file>)"`, and a heredoc. It also checks the MCP tools that create or change an issue, a pull or merge request, a review or a comment, whatever server provides them. Reads, wiki writes, commits and the files in the repository are never checked.
+
+It blocks:
+
+- a private network address: the RFC 1918 ranges, the carrier-grade NAT range, link-local addresses, and IPv6 unique-local and link-local addresses, with or without a prefix length. Loopback and documentation addresses pass.
+- an internal host name ending in `.local`, `.lan`, `.internal` or `.home.arpa`. File names such as `.env.local` pass.
+- a home directory path under `/Users/`, `/home/` or `C:\Users\` with a real user name. Placeholders such as `<name>` or `$USER` pass.
+- a secret: a token with a known prefix (GitHub, GitLab, Slack, OpenAI, Anthropic, AWS, Google, Linear, npm, PyPI, Atlassian), a private key block, a password inside a URL, or a secret-manager reference (1Password `op://`, AWS Secrets Manager and Parameter Store, Azure Key Vault, Google Secret Manager).
+- a reference to another tracker: a Linear or Atlassian link that is not the project's own, or an issue key whose prefix is the key of one of your other projects.
+- a repository URL on GitHub, GitLab, Bitbucket or Azure DevOps of another owner than the project's, the repository the command targets or your own `gh` login. Placeholder owners such as `acme` or `<owner>` pass. This also blocks a link to a public upstream repository: name it in words, or send that text in a session with the check off.
+
+The last two need the project's nerdway platform config. In a repository without one, the first four and your own terms still apply.
+
+When a write is blocked, the agent gets every finding with the place it sits in, such as `argument --body line 3: home directory path /home/<you>`; a secret is shown only by its first four characters and its length. The agent is told to remove the data and send the text again, or to ask you when you want it sent as written. You see one line.
+
+**Your own terms.** Client names, code names and anything else the plugin cannot know go into the file `private-terms` in the nerdway config directory (`~/.config/nerdway/private-terms` on Linux and macOS, `%APPDATA%\nerdway\private-terms` on Windows; `NERDWAY_CONFIG_DIR` or `XDG_CONFIG_HOME` moves it), one term per line, with `#` starting a comment:
+
+```text
+# clients
+BigBank
+project falcon
+```
+
+A term matches as a whole word or phrase, in any letter case. The file is read only from the config directory, never from a repository, so it is never committed and nobody else sees it. Your own `gh` login and email never match a term, and your login counts as one of your own repository owners. The plugin asks `gh api user` for them only when a finding could be cleared by them, and keeps the answer for 24 hours in its cache directory. When that lookup fails, a repository URL of another owner passes, because it may be yours.
+
+**Turning it off.** Start the agent with `NERDWAY_NO_PRIVATE_CHECK=1` in its environment (for example `NERDWAY_NO_PRIVATE_CHECK=1 claude`) for a session in which texts go out as written. The same text as a prefix of one command does not count, so the agent cannot switch the check off for itself. If the check breaks (no `node`, a Node older than 24, a timeout, an input it cannot read), the write goes through. It sees only what the command shows: text in a shell variable, a script that calls the CLI, or a direct HTTP call is not read. Like the commit gate, it is a guard against forgetting, not a security boundary.
 
 ## Telling the plugin which platform a project uses
 

@@ -12,7 +12,7 @@ Run the test suite (keep the glob quoted, so Node expands it rather than the she
 node --test 'scripts/**/*.test.ts' 'hooks/*.test.ts'
 ```
 
-The hook tests sit next to the hooks. They cover the session-start inject, the issue reminder and gate of `hooks/require-issue.ts` (including runs against throwaway git repos), the commands in `hooks/hooks.json` and `hooks/cursor.hooks.json`, and the hook launcher `hooks/launch.cjs` (`hooks/launch.test.ts`). The suite runs on Node 24 only, so it cannot show that the launcher still parses on an older Node; its syntax guard rejects what an old Node cannot parse. Before a release that changes `hooks/launch.cjs`, run it once on an old Node and check that it exits 0 with no error text:
+The hook tests sit next to the hooks. They cover the session-start inject, the issue reminder and gate of `hooks/require-issue.ts` and the private-data check of `hooks/private-data.ts` (both including runs against throwaway git repos), the commands in `hooks/hooks.json` and `hooks/cursor.hooks.json`, and the hook launcher `hooks/launch.cjs` (`hooks/launch.test.ts`). The suite runs on Node 24 only, so it cannot show that the launcher still parses on an older Node; its syntax guard rejects what an old Node cannot parse. Before a release that changes `hooks/launch.cjs`, run it once on an old Node and check that it exits 0 with no error text:
 
 ```bash
 echo '{}' | npx -y node@20 hooks/launch.cjs require-issue --runtime claude --event gate

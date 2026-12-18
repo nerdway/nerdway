@@ -35,7 +35,6 @@ const AGENT_PLUGIN_KEYS = new Set([
   "repository",
   "license",
   "keywords",
-  "extensions",
 ]);
 const CLAUDE_CODE_HOOK_EVENT = /^[A-Z][A-Za-z]+$/;
 

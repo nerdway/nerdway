@@ -150,6 +150,12 @@ test("rejects a root plugin.json that carries component paths under an Agent Plu
   assert.ok(errors.some((error) => error.startsWith("plugin.json:")));
 });
 
+test("rejects a root plugin.json that carries an extensions block, whose contents the guard cannot see", () => {
+  const nested = agentPlugins({ extensions: { "com.example.client": { hooks: "./hooks/cursor.hooks.json" } } });
+  const errors = validateClaudeCodeIsolation(cursorPlugin(), inRepo(["plugin.json"]), readingPluginJson(nested));
+  assert.ok(errors.some((error) => error.startsWith("plugin.json:")));
+});
+
 test("rejects a Cursor manifest pointing hooks at hooks/hooks.json", () => {
   const errors = validateClaudeCodeIsolation(
     cursorPlugin({ hooks: "./hooks/hooks.json" }),

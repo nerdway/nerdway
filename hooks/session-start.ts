@@ -265,7 +265,7 @@ function drainProbe(projectDir: string, env: NodeJS.ProcessEnv, home: string, ru
 function sessionVault(projectDir: string, env: NodeJS.ProcessEnv, home: string): { vault: string; connector: string | null; enabled: boolean } {
   const result = resolveVault(projectDir, env, { home });
   if (result.status === "ok") return { vault: result.path, connector: result.connector, enabled: result.enabled };
-  return { vault: join(resolveConfigDir(env, process.platform, home), "wiki"), connector: null, enabled: true };
+  return { vault: join(resolveConfigDir(env, process.platform, home), "wiki"), connector: null, enabled: false };
 }
 
 const invoked = process.argv[1];

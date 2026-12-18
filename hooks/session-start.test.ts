@@ -454,3 +454,24 @@ test("the inject sends the reader to the write triggers the plugin ships, not to
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("the script prints no wiki text when the config cannot be read, since the wiki state is unknown", () => {
+  const root = mkdtempSync(join(tmpdir(), "session-start-invalid-"));
+  try {
+    const project = join(root, "demo");
+    const configDir = join(root, "config");
+    mkdirSync(project);
+    mkdirSync(configDir);
+    writeFileSync(join(configDir, "config.yml"), "wiki:\n  path:\n    nested: x\n");
+    const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(NERDWAY_|NERDBRAIN_|XDG_CONFIG_HOME$|APPDATA$)/.test(key)));
+    const result = spawnSync(process.execPath, ["hooks/session-start.ts", "--runtime", "claude"], {
+      input: JSON.stringify({ cwd: project }),
+      encoding: "utf8",
+      env: { ...env, HOME: root, USERPROFILE: root, NERDWAY_CONFIG_DIR: configDir },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, "");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

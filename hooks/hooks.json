@@ -1,5 +1,5 @@
 {
-  "description": "Injects the nerdbrain project page at session start; migrates a legacy ## Platform section to the user config; warns when the installed nerdway plugin is older than main or stale copies of its skills sit in user skill directories; reminds about the issue and blocks git commit and git push on a branch without an issue ID in repos with a nerdway platform config",
+  "description": "Injects the nerdbrain project page at session start; migrates a legacy ## Platform section to the user config; warns when the installed nerdway plugin is older than the newest release or stale copies of its skills sit in user skill directories; reminds about the issue and blocks git commit and git push on a branch without an issue ID in repos with a nerdway platform config",
   "hooks": {
     "SessionStart": [
       {

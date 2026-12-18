@@ -92,10 +92,10 @@ Merges to `main` do not update an install on their own, so update it after a rel
 hermes plugins update nerdway
 ```
 
-To pin an install to one commit, install it again with `--ref` and the 40-character commit:
+To pin an install to one commit, install it again with `--force` and `--ref` and the 40-character commit:
 
 ```bash
-hermes plugins install nerdway/nerdway --ref COMMIT_SHA --enable
+hermes plugins install nerdway/nerdway --force --ref COMMIT_SHA --enable
 ```
 
 Hermes loads the skills and none of the hooks, so the issue gate stays prose-enforced there.

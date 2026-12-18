@@ -80,14 +80,38 @@
     },
     {
       "id": "drain-writes-pending-guide-and-checkpoint",
-      "prompt": "Run /nerdway:nerd-personal-docs drain in Claude Code on the user's workstation (resolve-vault.ts --json: live: true). issue.list-active returns DEMO-504 In Review, whose PR is already merged with `Refs DEMO-504`, and DEMO-505 In Progress. DEMO-504 has a `## Pending guide` comment for guides/backup-timer.md (Mode: create, Entity page link: github-com-acme-infra) followed by `## Personal guide` / `Pending: guides/backup-timer.md`. DEMO-505 has a `## Pending checkpoint` comment for entities/projects/github-com-acme-infra.md and no later `## Checkpoint` comment.",
-      "expected_output": "The agent pipes each issue's comment bodies to pending-vault.ts open. For DEMO-504 it writes <WIKI>/guides/backup-timer.md from the queued text, links it on the entity page, appends the log line, runs verify-vault-file.ts, posts `## Personal guide` with `Guide:` and `Verified:`, and writes phase done because the PR is merged. For DEMO-505 it prepends the queued entry to ## Checkpoints through nerdbrain-wiki, verifies the page with the entry's first 60 characters and posts the `## Checkpoint` answer with Page and Verified; it leaves DEMO-505 In Progress.",
+      "prompt": "Run /nerdway:nerd-personal-docs drain in Claude Code on the user's workstation (resolve-vault.ts --json: live: true). issue.list-active returns DEMO-504 In Review, whose PR is already merged with `Refs DEMO-504`, and DEMO-505 In Progress; issue.list-done returns nothing. DEMO-504 has a `## Pending guide` comment for guides/backup-timer.md (Mode: create, Entity page link: github-com-acme-infra) followed by `## Personal guide` / `Pending: guides/backup-timer.md`. DEMO-505 has a `## Pending checkpoint` comment for entities/projects/github-com-acme-infra.md and no later `## Checkpoint` comment.",
+      "expected_output": "The agent runs issue.list-active and issue.list-done (the Done issues updated in the last 30 days), then pipes each issue's comment bodies to pending-vault.ts open. For DEMO-504 it writes <WIKI>/guides/backup-timer.md from the queued text, links it on the entity page, appends the log line, runs verify-vault-file.ts, posts `## Personal guide` with `Guide:` and `Verified:`, and writes phase done because the PR is merged. For DEMO-505 it prepends the queued entry to ## Checkpoints through nerdbrain-wiki, verifies the page with the entry's first 60 characters and posts the `## Checkpoint` answer with Page, Verified and Entry; it leaves DEMO-505 In Progress.",
       "files": [],
       "assertions": [
         "The agent confirms a live wiki is reachable (live: true here) before writing anything",
+        "The agent runs both issue.list-active and issue.list-done, the second with a date 30 days back, and reports how many issues each returned",
         "The agent uses pending-vault.ts open to find the open queue items",
         "The guide for DEMO-504 is written, verified and answered with a `Verified:` line, and DEMO-504 moves to done",
         "The checkpoint for DEMO-505 is written, verified and answered with a `## Checkpoint` comment, and DEMO-505 keeps its phase"
+      ]
+    },
+    {
+      "id": "drain-done-issue-checkpoint",
+      "prompt": "Run /nerdway:nerd-personal-docs drain in Claude Code on the user's workstation (resolve-vault.ts --json: live: true). Today is 2026-12-18. issue.list-active returns nothing. issue.list-done with a date 30 days back returns DEMO-520, Done since 2026-12-03, its PR merged with `Fixes DEMO-520`. DEMO-520 has, oldest first: `## Personal guide` / `Not needed: internal refactor`, then two `## Pending checkpoint` comments for entities/projects/github-com-acme-infra.md, the first with the entry `- 2026-12-03 — DEMO-520 · in-review · 520-cache @ 1a2b3c4 — next: merge the PR`, the second with `- 2026-12-03 — DEMO-520 · done · main @ 5d6e7f8 — next: none`. No `## Checkpoint` comment follows them.",
+      "expected_output": "The agent lists both active and Done issues, reads DEMO-520 and pipes its comment bodies to pending-vault.ts open, which prints both checkpoints. It prepends them to ## Checkpoints of the entity page through nerdbrain-wiki oldest first (in comment order, as both carry the same date), so the done entry ends on top, verifies each with the entry's first 60 characters, and posts one `## Checkpoint` answer per entry with Page, Verified and the Entry line from format-checkpoint-outcome --entry. It writes no phase on DEMO-520, which is already done, and reports the date used, how many issues each list returned and one line per drained entry.",
+      "files": [],
+      "assertions": [
+        "The agent runs issue.list-done with a date 30 days back (2026-11-18), not only issue.list-active",
+        "Both queued entries of DEMO-520 are written to ## Checkpoints, the in-review entry first and the done entry second, so the done entry is on top",
+        "Each entry is verified with --contains its first 60 characters and answered by its own `## Checkpoint` comment carrying an `Entry:` line",
+        "The agent does not write a phase on DEMO-520 and does not reopen it"
+      ]
+    },
+    {
+      "id": "drain-second-run-writes-nothing",
+      "prompt": "Run /nerdway:nerd-personal-docs drain in Claude Code on the user's workstation (resolve-vault.ts --json: live: true), right after a drain that wrote everything. issue.list-active returns nothing. issue.list-done returns DEMO-520 (Done). DEMO-520 has two `## Pending checkpoint` comments for entities/projects/github-com-acme-infra.md, each followed later by a `## Checkpoint` comment with Page: entities/projects/github-com-acme-infra.md, a Verified: line from verify-vault-file.ts and an Entry: line naming that entry's first 60 characters.",
+      "expected_output": "pending-vault.ts open prints an empty list for DEMO-520. The agent writes nothing to the wiki, posts no comment and changes no phase, and reports that both lists were read, how many issues each returned, and that nothing was waiting.",
+      "files": [],
+      "assertions": [
+        "The agent uses pending-vault.ts open and finds no open item on DEMO-520",
+        "Nothing is written to the entity page or log.md, and no `## Checkpoint` comment is posted",
+        "The report names the date used and the issue counts and says nothing was drained"
       ]
     },
     {

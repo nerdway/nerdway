@@ -2,6 +2,12 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.95.0
+
+With a Node older than 24, the plugin's hooks no longer fail on every prompt, commit and push. Session start shows one line instead, naming the Node found and the Node needed, and the hooks stay off until Node is updated; commits and pushes go through. This includes Node 22.18 to 23.x, where the hooks used to run. Every hook now starts through one launcher, `hooks/launch.cjs`, and the install check no longer needs bash.
+
+[#87](https://github.com/nerdway/nerdway/issues/87)
+
 ## 0.94.0
 
 The README path for other coding agents installs only the three skills that work there: `debug`, `nerd-documentation-write` and `tdd`. The `skills` CLI copies the skill folders without the adapters and scripts the other skills need, so those skills now stop with `nerdway plugin root not found: this skill needs the nerdway plugin install (README, Install)` instead of improvising tracker commands. The install check no longer calls a copy of a current skill stale: it reports it as loaded twice, and only when your agent loads the folder it sits in.

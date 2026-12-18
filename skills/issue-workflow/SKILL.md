@@ -33,10 +33,10 @@ This rule binds every agent that reads this skill, including bots that run no
 hooks: for them nothing else checks it. Where the plugin's hooks run (Claude
 Code, Cursor), a repo with a configured tracker gets a reminder at the start
 of work, and `git commit` and `git push` are blocked on a branch whose name
-carries no issue ID; `NERDWAY_NO_ISSUE=1` in the agent's environment turns
-both off. A push of tags only (`git push origin <tag>`, `git push --tags`)
-always passes, and a `feature/` or `hotfix/` branch needs no issue ID for
-commit or push.
+carries no issue ID. Only the user turns both off (`issue_gate.enabled:
+false` in the nerdway config, or `NERDWAY_NO_ISSUE=1`). Tag-only pushes and
+branches under `issue_gate.exempt_prefixes` (default `feature/`, `hotfix/`)
+always pass.
 
 ## Platform and adapters
 

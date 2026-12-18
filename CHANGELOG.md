@@ -2,6 +2,12 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.99.0
+
+A project's slug no longer carries a login or a token from the git remote URL, and one repository gets one slug whatever URL form it was cloned with. The slug is now built from the host and the repository path of the `origin` remote only, and holds only `a-z`, `0-9` and `-`: `https://x-access-token:<token>@github.com/acme/app.git`, `ssh://git@github.com:22/acme/app.git` and `git@github.com:acme/app.git` all give `github-com-acme-app`, and the HTTPS and SSH forms of an Azure DevOps repository give one slug. Before, a token in the URL reached the session context, the config directory name and the entity page name. A project config stored under the old slug moves to the new one the first time the repository is opened. Slugs that were already clean, such as `github-com-acme-app`, do not change. If a project's slug changed, rename its entity page in your wiki by hand (see [Upgrading](docs/UPGRADING.md#0990-one-slug-per-repository-without-credentials)).
+
+[#85](https://github.com/nerdway/nerdway/issues/85)
+
 ## 0.98.0
 
 Skills no longer write this repository's own layout into your issues. When a planning conversation settles a term or a hard-to-reverse decision, the glossary file and the ADR folder are the ones your repository already has (`GLOSSARY.md`, `docs/glossary.md`, `doc/adr/`, a folder named in `.adr-dir`, and so on), found in the repository rather than asked. The acceptance criterion for a glossary term is checked by your repository's own glossary validator when it documents one, else by `git grep` on the glossary file, never by `node scripts/validate-context-terms.ts`, which exists only in the nerdway repository. A repository with no glossary file or ADR folder keeps the decision in the issue and gets no new file unless you ask. The plan's conventions gatherer and the `repo-standards` review axis read your `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, glossary and ADRs, and say where they looked; the review's built-in list of code smells now applies only when none of them exists, so a repository whose rules live in `CONTRIBUTING.md` is reviewed against those rules.

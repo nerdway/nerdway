@@ -316,7 +316,7 @@ The drain (`/nerdway:nerd-personal-docs drain`) now reads the issues Done in the
 
 Use the date of the oldest issue you closed from a session without your wiki. The `## Checkpoint` answer the drain posts now carries an `Entry:` line naming the entry it wrote; answers posted before still count, so nothing is written twice.
 
-## 0.98.0: the wiki is opt-in
+## 0.99.0: the wiki is opt-in
 
 If you keep a wiki on your own machine (the default `<config dir>/wiki` exists, or `wiki.path` or `NERDWAY_WIKI` is set), nothing changes. Otherwise the wiki is now off until you turn it on, and nothing about it is injected, asked for or posted:
 

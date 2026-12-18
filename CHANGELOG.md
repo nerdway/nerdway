@@ -2,6 +2,12 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.100.0
+
+Starting and closing an issue no longer assume `main` and a merge commit. The start chain branches from `pr.base_branch` when you set it, else from the repository's default branch on GitHub, GitLab or Azure DevOps, else from `origin/HEAD`, and its stop message names the branch it expected. The close-out merges with `pr.merge_method`: `merge` (the default, as before) or `squash`; `rebase` is not offered yet, because no host has been shown to keep the empty start commit, the only trace a rebase leaves. A method the host refuses stops the close-out with a message that names the key, and it never tries another method by itself. The close-out now commits only changes to tracked files: an untracked file stops it before anything is committed, with the list of paths and the ways out (`git add`, `.gitignore`, or delete it). A squash-merged issue is no longer reported as lost by `/nerdway:project-continue`, and an Azure DevOps squash commit counts as a trace of the work (see [Base branch and merge method](docs/USER-GUIDE.md#base-branch-and-merge-method)).
+
+[#91](https://github.com/nerdway/nerdway/issues/91)
+
 ## 0.99.0
 
 The wiki is opt-in. On a machine where you never turned it on, nothing about it is injected at session start, asked for or posted: closing an issue needs no personal guide, the pull request merges with `Fixes` and the issue reaches Done, and no `## Pending guide`, `## Pending checkpoint` or `Not needed:` comment appears on the issue. A notes server you connected is written to only when you name it in `wiki.connector` or `NERDWAY_WIKI_CONNECTOR`, or say yes when the skills ask about a server they found. `/nerdway:nerdway-setup` asks once whether you want a wiki, and a no is a complete setup. A wiki you already keep on your machine works as before; in a cloud session with a vault connector, set `NERDWAY_WIKI_CONNECTOR` there (see [Upgrading](docs/UPGRADING.md#0990-the-wiki-is-opt-in)). The write triggers of the project's wiki page now ship with the plugin.

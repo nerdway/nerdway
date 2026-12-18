@@ -197,8 +197,8 @@ git status --porcelain
   nothing. Report each untracked path and the three ways out: `git add
   <path>` to keep it in the PR/MR, a `.gitignore` entry, or deleting it;
   then run the close-out again.
-- **Otherwise** → commit the tracked changes (a file staged by hand is
-  tracked and goes in too) with a message in the repository's own
+- **Otherwise** → commit the tracked changes (staged files included) with
+  a message in the repository's own
   convention: the language and form `git log --oneline -15` shows, or a
   plain English imperative (`Add …`, `Fix …`, `Update …`) when the history
   shows none; **no co-author, no self-attribution**. Derive the summary
@@ -255,12 +255,10 @@ From the VCS adapter, in this order:
    ```
 
    It prints `"merge"` (also when the key is absent), `"squash"` or
-   `"rebase"`; any other exit → stop and report its stderr. Find that
-   method's row in the adapter's `## Merge methods`. A `—` row → stop
-   before the merge and write no phase; report that the host does not
-   offer `<method>` in this plugin version and that `pr.merge_method`
-   (`merge`, `squash`, `rebase`) must name a method the table gives a
-   command for.
+   `"rebase"`; a non-zero exit → stop and report its stderr. A `—` row
+   for it in the adapter's `## Merge methods` → stop before the merge,
+   write no phase, and report that the host does not offer `<method>`
+   here and `pr.merge_method` must name a method with a command.
 2. `pr.view-base` — **before merging**; capture the base branch for Step 4,
    the draft flag, and the PR `<id>` when the adapter returns one.
 3. `pr.mark-ready` — only when `pr.view-base` reports a draft

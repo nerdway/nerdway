@@ -68,11 +68,11 @@ something done.
 
 **How to apply:** applies to every reader-facing doc (README, setup guide,
 step-by-step tutorial, etc.) - keep this rule in mind for all of them even
-though only a couple of names are called out here. When a
-section narrates investigation instead of stating a conclusion, compress it
-to the fact plus its consequence. If the investigation itself has lasting
-value, it belongs in a memory, a wiki page, or a commit message - not in a
-document meant for a human to read.
+though only a couple of names are called out here. When a section narrates
+investigation instead of stating a conclusion, compress it to the fact plus
+its consequence. If the investigation itself has lasting value, it belongs
+in a memory, a wiki page, or a commit message - not in a document meant for
+a human to read.
 
 ### No internal issue-tracker references in reader-facing prose
 

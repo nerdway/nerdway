@@ -74,6 +74,14 @@ test("glued short field flags of gh api count as fields", () => {
   assert.deepEqual(shellWrites("gh api -X GET repos/acme/app/issues -fstate=open", CWD, files), []);
 });
 
+test("a glued method flag of gh api takes no argument with it, so the path keeps its owner", () => {
+  const writes = shellWrites("gh api -XPOST repos/acme/app/issues -f body=hi", CWD, reader({}));
+  assert.equal(writes.length, 1);
+  assert.deepEqual(writes[0].owners, ["acme"]);
+  assert.deepEqual(texts(writes), [["argument 1", "repos/acme/app/issues"], ["field body", "hi"]]);
+  assert.deepEqual(shellWrites("gh api -XGET repos/acme/app/issues -f state=open", CWD, reader({})), []);
+});
+
 test('"$(cat <file>)" inside an argument gives the file, and the rest of the argument stays text', () => {
   const files = reader({ [resolve(CWD, "body.md")]: "BODY" });
   assert.deepEqual(texts(shellWrites('linearis issues discuss DEMO-1 --body "$(cat body.md)"', CWD, files)), [["argument 1", "DEMO-1"], ["file body.md", "BODY"]]);

@@ -213,7 +213,7 @@ function writeTexts(program: string, words: readonly string[], args: readonly st
       if (arg === "<") at += 1;
       continue;
     }
-    const glued = api && /^-[fF]./.test(arg);
+    const glued = api && /^-[fFX]./.test(arg);
     const equals = arg.startsWith("--") ? arg.indexOf("=") : -1;
     const flag = glued ? arg.slice(0, 2) : equals === -1 ? arg : arg.slice(0, equals);
     const inline = glued ? arg.slice(2) : equals === -1 ? null : arg.slice(equals + 1);

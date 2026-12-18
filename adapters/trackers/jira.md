@@ -111,6 +111,7 @@ candidate resolves, stop and ask the user for the ID — never guess it.
 | `issue.resolve-from-branch` | the loop below | prints `<ID>`, nothing when no candidate of `<PROJECT>` resolves |
 | `issue.list-active` | the active-list recipe below | work items of `<PROJECT>` whose phase is `todo`, `in-progress` or `in-review` |
 | `issue.list-open` | the open-list recipe below | every open work item of `<PROJECT>`, Backlog included, with its phase; a value the map does not hold is phase unknown and that item is dropped |
+| `issue.list-done` | the done-list recipe below | work items of `<PROJECT>` in phase `done` updated on or after `<SINCE>` (`YYYY-MM-DD`); a comment counts as an update |
 | `issue.create` | `acli jira workitem create --summary "<title>" --project "<PROJECT>" --type "<TYPE>" --description "$(cat body.md)" --json` | `<TYPE>` from `jira.issueType` or the type-discovery recipe; add `--label "<names>"` only when the user specified labels; take `.key` as `<ID>` (JSON also has `fields.status.name`); under `native` run `issue.set-status` with `backlog` afterwards unless the new item already reads as `backlog` |
 | `issue.create-child` | `acli jira workitem create --summary "<title>" --project "<PROJECT>" --type "<TYPE>" --parent <PARENT-ID> --description "$(cat body.md)" --json` | `<PARENT-ID>` must resolve (`issue.read` first); same `<TYPE>` and backlog status rule as `issue.create`; create the parent first |
 | `issue.add-blocked-by` | `acli jira workitem link create --out <OTHER-ID> --in <ID> --type Blocks --yes` | `<ID>` is blocked by `<OTHER-ID>` (`<OTHER-ID>` Blocks `<ID>`), shown on both; `<OTHER-ID>` must be a work item of `<PROJECT>` |
@@ -279,6 +280,17 @@ Open-list recipe for `issue.list-open` — the active-list recipe with the
 never matches. Under `comment` the JQL is the active-list `comment` branch,
 then keep the issues whose phase (`issue.read-status`) is `backlog`,
 `todo`, `in-progress` or `in-review`.
+
+Done-list recipe for `issue.list-done`. Under `native`:
+
+```bash
+acli jira workitem search --jql "project = <PROJECT> AND status = \"<map.done>\" AND updated >= \"<SINCE>\"" --fields key,summary,status --limit 200 --json \
+  | jq '[.[] | {key: (.key // .), title: (.fields.summary // .summary)}]'
+```
+
+Under `comment` the JQL is `project = <PROJECT> AND updated >=
+"<SINCE>"`, then keep the issues whose phase (`issue.read-status`) is
+`done`.
 
 ## Children on close
 

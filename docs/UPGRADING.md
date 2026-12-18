@@ -46,6 +46,7 @@ grep '"version"' ~/.cursor/plugins/local/nerdway/.claude-plugin/plugin.json
 | [Live wiki and wiki root](#live-wiki-and-wiki-root) | 0.87.0 | yes, if `wiki.path` or `NERDWAY_WIKI` points at a vault root that holds the wiki in a subfolder | append that subfolder to the value | `resolve-vault.ts --json` |
 | [Setup skill and project-config location](#setup-skill-and-project-config-location) | 0.88.0 | no | none; run `/nerdway:nerdway-setup` to check a vault-root `wiki.path` | `setup-state.ts --preflight` |
 | [Any vault connector, and writes through it](#0920-any-vault-connector-and-writes-through-it) | 0.92.0 | no | none, or set `wiki.connector` when several servers fit | `resolve-vault.ts --json` |
+| [The drain reads Done issues](#0970-the-drain-reads-done-issues) | 0.97.0 | no | once, `drain since <YYYY-MM-DD>` for entries queued before the last 30 days | `/nerdway:nerd-personal-docs drain` reports the issue counts |
 
 ## The plugin directory
 
@@ -304,6 +305,16 @@ No action is needed. The check that blocks `git commit` and `git push` on a bran
 - A commit whose message comes from a file (`git commit -F <file>`) is judged by that file. A commit with no message on the command line, or `git commit --amend --no-edit`, is no longer blocked; the push of the branch still is.
 - In Claude Code the reminder comes once per session instead of on every prompt. It keeps a small stamp per session under `reminder/` in the cache directory (`~/.cache/nerdway`, or the directory `NERDWAY_CACHE_DIR` or `CLAUDE_PLUGIN_DATA` names), and removes stamps older than a week.
 - The new `issue_gate` config key turns the check off (`enabled: false`) or changes the exempt branch prefixes (`exempt_prefixes`), for one project or for all of them, with no restart. `NERDWAY_NO_ISSUE=1` keeps working. See [No commit without an issue](USER-GUIDE.md#no-commit-without-an-issue).
+
+## 0.97.0: the drain reads Done issues
+
+The drain (`/nerdway:nerd-personal-docs drain`) now reads the issues Done in the last 30 days as well as the active ones. Earlier versions read only Todo, In Progress and In Review, so a Checkpoints entry queued on the issue after it was closed, as a cloud session does at the end of a run, was never written. Entries stranded longer ago than 30 days are drained once by hand:
+
+```text
+/nerdway:nerd-personal-docs drain since <YYYY-MM-DD>
+```
+
+Use the date of the oldest issue you closed from a session without your wiki. The `## Checkpoint` answer the drain posts now carries an `Entry:` line naming the entry it wrote; answers posted before still count, so nothing is written twice.
 
 ## Upgrade order
 

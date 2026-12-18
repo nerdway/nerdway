@@ -93,6 +93,7 @@
         "issue.resolve-from-branch",
         "issue.list-active",
         "issue.list-open",
+        "issue.list-done",
         "issue.create",
         "issue.create-child",
         "issue.add-blocked-by",

@@ -242,37 +242,11 @@ Reversed, because the reader is the user inside their own stack:
 
 ## Drain
 
-Runs wherever the live wiki is reachable, from
-`/nerdway:nerd-personal-docs drain` or the SessionStart line "drain pending
-guides". It needs the platform config and a write target of
-[Live wiki and paths](#live-wiki-and-paths); when the list there ends at
-step 4, report "no live wiki here, nothing drained" and stop.
-
-1. List the active issues with the tracker adapter's `issue.list-active`.
-2. For each issue, read it with `issue.read`, take the comment bodies oldest
-   first as a JSON array of strings (GitHub's `issue.read` JSON may be passed
-   as it is) and pipe them to
-   `node "${CLAUDE_PLUGIN_ROOT}/scripts/pending-vault.ts" open`. It prints the
-   items still waiting: a guide whose newest `## Personal guide` outcome is
-   `Pending:`, and every `## Pending checkpoint` no later verified
-   `## Checkpoint` comment answers. Guides are drained on In Review issues
-   only; checkpoints on every active issue (Todo, In Progress, In Review),
-   because a Checkpoints entry is queued after any working session.
-3. A pending guide: write it to `<WIKI>/<path>` (`create`: a new file, or an
-   update of the guide that appeared since; `update`: replace the guide with
-   the queued text), link it under the guides section of the entity page the
-   item names, append the log line, run [Verify](#verify), and post the
-   `Verified:` outcome of [Finishing](#finishing) step 3. When the issue's
-   PR/MR is already merged (the close-out left the issue In Review only for
-   the guide), write phase `done` with the tracker adapter's
-   `issue.set-status`; otherwise leave the phase as it is.
-4. A pending checkpoint: prepend the entry to `## Checkpoints` of
-   `<WIKI>/<page>` through `nerdway:nerdbrain-wiki` (`page.prepend-capped`,
-   cap 10, `updated:` bumped), verify with `--contains` the entry's first 60
-   characters, and post the answer printed by
-   `pending-vault.ts format-checkpoint-outcome --page <page> --verification <verify line>`.
-5. Report one line per drained item and per item that failed, with its
-   reason. A failed item stays queued; the queue comments stay as history.
+`/nerdway:nerd-personal-docs drain`, or the SessionStart line "drain
+pending guides", writes the queued items to the live wiki: it reads the
+active issues and the Done issues of the last 30 days, and `drain since
+<YYYY-MM-DD>` reaches further back. Read `drain.md` beside this file and
+follow it; it is needed only in drain mode.
 
 ## Checklist
 

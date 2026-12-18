@@ -111,3 +111,46 @@ test("openPending keeps a guide until a verified outcome follows and a checkpoin
   assert.deepEqual(openPending([...drainedGuide, ...queuedCheckpoint, answered]), []);
   assert.deepEqual(openPending([answered, ...queuedCheckpoint]), [checkpoint]);
 });
+
+test("a Checkpoint answer with an Entry line answers only the checkpoint it names", () => {
+  const verification = "verified entities/projects/github-com-acme-app.md 9 bytes sha256:111111111111 2026-12-18";
+  const first: PendingCheckpoint = { ...checkpoint, entry: "- 2026-12-01 — #7 · in-review · 7-acme @ abc1234 — next: merge the pull request" };
+  const second: PendingCheckpoint = { ...checkpoint, entry: "- 2026-12-02 — #7 · done · main @ def5678 — next: none" };
+  const queued = [...formatPending(first), ...formatPending(second)];
+
+  const answerFirst = formatCheckpointOutcome({ page: checkpoint.page, verification, entry: first.entry });
+  assert.equal(answerFirst, `## Checkpoint\n\nPage: ${checkpoint.page}\nVerified: ${verification}\nEntry: ${first.entry.slice(0, 60)}\n`);
+  assert.deepEqual(openPending([...queued, answerFirst]), [second]);
+
+  const answerSecond = formatCheckpointOutcome({ page: checkpoint.page, verification, entry: second.entry });
+  assert.deepEqual(openPending([...queued, answerSecond, answerFirst]), []);
+});
+
+test("a Checkpoint answer without an Entry line still answers every earlier checkpoint of its page", () => {
+  const verification = "verified entities/projects/github-com-acme-app.md 9 bytes sha256:111111111111 2026-12-18";
+  const other: PendingCheckpoint = { ...checkpoint, entry: "- 2026-12-02 — #7 · done · main @ def5678 — next: none" };
+  const elsewhere: PendingCheckpoint = { kind: "checkpoint", page: "entities/projects/github-com-acme-api.md", entry: "- 2026-12-02 — #9 · done · main @ 0a1b2c3 — next: none" };
+  const legacy = `## Checkpoint\n\nPage: ${checkpoint.page}\nVerified: ${verification}\n`;
+  assert.deepEqual(formatCheckpointOutcome({ page: checkpoint.page, verification }), legacy);
+  assert.deepEqual(openPending([...formatPending(checkpoint), ...formatPending(other), ...formatPending(elsewhere), legacy]), [elsewhere]);
+});
+
+test("an Entry line matches on the entry's first 60 characters, so a second drain finds nothing to write", () => {
+  const verification = "verified entities/projects/github-com-acme-app.md 9 bytes sha256:111111111111 2026-12-18";
+  const long: PendingCheckpoint = { ...checkpoint, entry: `- 2026-12-02 — #7 · done · main @ def5678 — next: ${"a long follow-up ".repeat(8)}` };
+  const answer = formatCheckpointOutcome({ page: long.page, verification, entry: long.entry });
+  assert.equal(answer.split("\n")[4], `Entry: ${long.entry.slice(0, 60)}`);
+  const afterFirstDrain = [...formatPending(long), answer];
+  assert.deepEqual(openPending(afterFirstDrain), []);
+  assert.deepEqual(openPending(afterFirstDrain), []);
+  const unverified = `## Checkpoint\n\nPage: ${long.page}\nVerified: written\nEntry: ${long.entry.slice(0, 60)}\n`;
+  assert.deepEqual(openPending([...formatPending(long), unverified]), [long]);
+});
+
+test("comments read from a closed issue list its queued checkpoint until the answer names it", () => {
+  const verification = "verified entities/projects/github-com-acme-app.md 9 bytes sha256:111111111111 2026-12-18";
+  const closed = { number: 7, state: "CLOSED", comments: [{ body: "## Implementation plan\n\n..." }, ...formatPending(checkpoint).map((body) => ({ body }))] };
+  assert.deepEqual(openPending(commentBodies(closed)), [checkpoint]);
+  const answered = { ...closed, comments: [...closed.comments, { body: formatCheckpointOutcome({ page: checkpoint.page, verification, entry: checkpoint.entry }) }] };
+  assert.deepEqual(openPending(commentBodies(answered)), []);
+});

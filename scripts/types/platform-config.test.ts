@@ -375,13 +375,53 @@ test("readPlatform: no file or no line-start section is absent, so the caller mo
   assert.equal(readPlatform("## Platform and adapters\n\n```yaml\ntracker: linear\n```\n", vocabulary, new Map()).status, "absent");
 });
 
-test("readPlatform: a broken section is invalid, never absent, so the caller stops instead of guessing", () => {
-  const noBlock = readPlatform("## Platform\n\nprose only\n", vocabulary, new Map());
-  assert.equal(noBlock.status, "invalid");
-  assert.match(noBlock.errors[0], /yaml/);
+test("readPlatform: a broken section that names tracker or vcs is invalid, never absent, so the caller stops instead of guessing", () => {
   const badValue = readPlatform("## Platform\n\n```yaml\ntracker: basecamp\nvcs: github\n```\n", vocabulary, new Map());
   assert.equal(badValue.status, "invalid");
   assert.match(badValue.errors[0], /basecamp/);
+  const vcsOnly = readPlatform("## Platform\n\n```yaml\nvcs: github\n```\n", vocabulary, new Map());
+  assert.equal(vcsOnly.status, "invalid");
+  assert.match(vcsOnly.errors[0], /tracker undefined/);
+  const trackerOnly = readPlatform("## Platform\n\n```yaml\ntracker: linear\n```\n", vocabulary, new Map());
+  assert.equal(trackerOnly.status, "invalid");
+  assert.match(trackerOnly.errors[0], /vcs undefined/);
+  const secondBlock = readPlatform(
+    "## Platform\n\n```yaml\nruntime: node\n```\n\n```yaml\ntracker: linear\nvcs: github\n```\n",
+    vocabulary,
+    new Map(),
+  );
+  assert.equal(secondBlock.status, "invalid");
+  assert.match(secondBlock.errors[0], /exactly one fenced yaml block, found 2/);
+});
+
+test("readPlatform: a block that does not parse is invalid when a line starts with tracker: or vcs:", () => {
+  const duplicateKey = readPlatform("## Platform\n\n```yaml\ntracker: linear\ntracker: github\nvcs: github\n```\n", vocabulary, new Map());
+  assert.equal(duplicateKey.status, "invalid");
+  assert.ok(duplicateKey.errors.length > 0);
+  const brokenIndent = readPlatform("## Platform\n\n```yaml\nvcs: github\n  owner: [acme\n```\n", vocabulary, new Map());
+  assert.equal(brokenIndent.status, "invalid");
+  assert.ok(brokenIndent.errors.length > 0);
+});
+
+test("readPlatform: a ## Platform section that names neither tracker nor vcs is absent, like a file without the heading", () => {
+  const foreign: Record<string, string> = {
+    "prose only": "## Platform\n\nWe target iOS 17+ and Android 14+.\n",
+    "an empty section": "## Platform\n\n## Other\n\nbody\n",
+    "a yaml block without the keys": "## Platform\n\n```yaml\nios: 17\nandroid: 14\n```\n",
+    "two yaml blocks without the keys": "## Platform\n\n```yaml\nios: 17\n```\n\n```yaml\nandroid: 14\n```\n",
+    "CRLF line ends": "## Platform\r\n\r\n```yaml\r\nios: 17\r\nandroid: 14\r\n```\r\n",
+    "the keys nested under another key": "## Platform\n\n```yaml\nci:\n  tracker: jenkins\n  vcs: git\n```\n",
+    "the keys in a block of another language": "## Platform\n\n```yml\ntracker: linear\nvcs: github\n```\n",
+    "the keys in prose": "## Platform\n\ntracker: we use a spreadsheet\nvcs: git\n",
+    "a block that does not parse and names neither key": "## Platform\n\n```yaml\nios: [17\nandroid: 14\n```\n",
+  };
+  for (const [name, markdown] of Object.entries(foreign)) {
+    assert.deepEqual(
+      readPlatform(markdown, vocabulary, new Map()),
+      { status: "absent", errors: ["## Platform section names neither tracker nor vcs"] },
+      name,
+    );
+  }
 });
 
 test("pr.collapse_details: absent is valid and defaults to true", () => {

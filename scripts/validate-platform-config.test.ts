@@ -92,6 +92,30 @@ test("--print: a conflicting legacy section exits 5", () => {
   }
 });
 
+const FOREIGN_SECTIONS: Record<string, string> = {
+  "prose only": "# App\n\n## Platform\n\nWe target iOS 17+ and Android 14+.\n",
+  "a yaml block without tracker or vcs": "# App\n\n## Platform\n\n```yaml\nios: 17\nandroid: 14\n```\n",
+};
+
+test("--print: a ## Platform section that is not a nerdway config exits 3 without a user config and 0 with one", () => {
+  for (const [name, markdown] of Object.entries(FOREIGN_SECTIONS)) {
+    const missing = repoWithConfig(null, markdown);
+    const present = repoWithConfig(VALID, markdown);
+    try {
+      const withoutConfig = run(["--print", missing.repo], missing.env);
+      assert.equal(withoutConfig.status, 3, `${name}: ${withoutConfig.stderr}`);
+      assert.equal(withoutConfig.stdout, "", name);
+      const withConfig = run(["--print", present.repo], present.env);
+      assert.equal(withConfig.status, 0, `${name}: ${withConfig.stderr}`);
+      assert.deepEqual(JSON.parse(withConfig.stdout), { tracker: "github", vcs: "github", github: { owner: "acme", repo: "app" } }, name);
+      assert.equal(readFileSync(join(present.repo, "CLAUDE.md"), "utf8"), markdown, name);
+    } finally {
+      rmSync(missing.root, { recursive: true, force: true });
+      rmSync(present.root, { recursive: true, force: true });
+    }
+  }
+});
+
 test("--print: clear-case migration writes the user config then prints it", () => {
   const { root, repo, env } = repoWithConfig(null, LEGACY);
   try {

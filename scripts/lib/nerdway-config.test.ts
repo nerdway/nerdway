@@ -270,16 +270,62 @@ test("conflict when the project config differs writes nothing and reports", () =
   }
 });
 
-test("an unreadable legacy section writes nothing and reports", () => {
+test("an unreadable legacy section that names tracker writes nothing and reports", () => {
   const root = mkdtempSync(join(tmpdir(), "nerdway-migrate-bad-"));
   try {
-    const { env, repo } = configEnv(root);
-    writeFileSync(join(repo, "CLAUDE.md"), "## Platform\n\nprose only\n");
+    const { env, repo, configDir } = configEnv(root);
+    const broken = "## Platform\n\n```yaml\ntracker: basecamp\nvcs: github\n```\n";
+    writeFileSync(join(repo, "CLAUDE.md"), broken);
     const result = migrateLegacyPlatform(repo, env, optionsOf(repo));
     assert.equal(result.status, "conflict");
-    assert.equal(readFileSync(join(repo, "CLAUDE.md"), "utf8").includes("## Platform"), true);
+    if (result.status !== "conflict") return;
+    assert.match(result.errors[0], /basecamp/);
+    assert.equal(readFileSync(join(repo, "CLAUDE.md"), "utf8"), broken);
+    assert.equal(existsSync(join(configDir, "projects")), false);
+    assert.equal(readOf(repo, env).status, "migration-needed");
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+const FOREIGN_SECTIONS: Record<string, string> = {
+  "prose only": "# App\n\n## Platform\n\nWe target iOS 17+ and Android 14+.\n",
+  "a yaml block without tracker or vcs": "# App\n\n## Platform\n\n```yaml\nios: 17\nandroid: 14\n```\n",
+};
+
+test("a ## Platform section that is not a nerdway config is left alone: nothing migrates, nothing is written", () => {
+  for (const [name, markdown] of Object.entries(FOREIGN_SECTIONS)) {
+    const root = mkdtempSync(join(tmpdir(), "nerdway-migrate-foreign-"));
+    try {
+      const { env, repo, configDir } = configEnv(root);
+      writeFileSync(join(repo, "CLAUDE.md"), markdown);
+      assert.deepEqual(migrateLegacyPlatform(repo, env, optionsOf(repo)), { status: "unchanged" }, name);
+      assert.equal(readFileSync(join(repo, "CLAUDE.md"), "utf8"), markdown, name);
+      assert.equal(existsSync(join(configDir, "projects")), false, name);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+});
+
+test("readPlatformConfig: a ## Platform section that is not a nerdway config never hides the store", () => {
+  for (const [name, markdown] of Object.entries(FOREIGN_SECTIONS)) {
+    const root = mkdtempSync(join(tmpdir(), "nerdway-read-foreign-"));
+    try {
+      const { env, repo, configDir } = configEnv(root);
+      writeFileSync(join(repo, "CLAUDE.md"), markdown);
+      assert.deepEqual(readOf(repo, env), { status: "absent", errors: ["no platform config"], notices: [] }, name);
+      mkdirSync(join(configDir, "projects", "repo"), { recursive: true });
+      writeFileSync(join(configDir, "projects", "repo", "config.yml"), "tracker: github\nvcs: github\ngithub:\n  owner: acme\n  repo: app\n");
+      assert.deepEqual(
+        readOf(repo, env),
+        { status: "found", value: { tracker: "github", vcs: "github", github: { owner: "acme", repo: "app" } }, errors: [], notices: [] },
+        name,
+      );
+      assert.equal(existsSync(resolvedSidecar(configDir)), false, name);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   }
 });
 

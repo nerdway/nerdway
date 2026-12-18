@@ -8,6 +8,13 @@ a sidecar `<configDir>/<slug>/legacy-platform.resolved` records the sha256
 fingerprint of the section's canonical JSON, and a later identical leftover
 is `stale-differs` until the section changes.*
 
+*Amended 2026-12-18: a `## Platform` section is a leftover only when one of
+its fenced yaml blocks names `tracker` or `vcs` as a top-level key; a block
+that does not parse counts when a line starts with one of the two keys. Any
+other section under that heading is the repository's own text and reads as
+no section at all, so "the section is unreadable" below means a section of
+that kind.*
+
 The grilling session of GitHub issue #13 chose a hard migration: the
 platform config (tracker, VCS, identifiers, status bindings) leaves the
 repo `CLAUDE.md` and lives in a user-owned store. nerdway must not leave

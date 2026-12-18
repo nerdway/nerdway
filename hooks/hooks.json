@@ -7,17 +7,17 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/check-install.sh\" claude",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/launch.cjs\" check-install --runtime claude",
             "timeout": 10
           },
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/migrate-platform.ts\" --runtime claude",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/launch.cjs\" migrate-platform --runtime claude",
             "timeout": 5
           },
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.ts\" --runtime claude",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/launch.cjs\" session-start --runtime claude",
             "timeout": 5
           }
         ]
@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/require-issue.ts\" --runtime claude --event reminder",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/launch.cjs\" require-issue --runtime claude --event reminder",
             "timeout": 5
           }
         ]
@@ -41,13 +41,13 @@
           {
             "type": "command",
             "if": "Bash(git commit *)",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/require-issue.ts\" --runtime claude --event gate",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/launch.cjs\" require-issue --runtime claude --event gate",
             "timeout": 5
           },
           {
             "type": "command",
             "if": "Bash(git push *)",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/require-issue.ts\" --runtime claude --event gate",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/launch.cjs\" require-issue --runtime claude --event gate",
             "timeout": 5
           }
         ]

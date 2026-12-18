@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { test } from "node:test";
+
+const { TARGETS } = createRequire(import.meta.url)("./launch.cjs") as { TARGETS: Record<string, string> };
 
 const hooks = JSON.parse(readFileSync("hooks/cursor.hooks.json", "utf8")) as {
   hooks: Record<string, Array<{ command: string; failClosed?: boolean; matcher?: string; timeout?: number }>>;
@@ -10,18 +13,18 @@ function commands(event: string): string[] {
   return hooks.hooks[event].map((entry) => entry.command);
 }
 
-test("sessionStart calls node for the platform migration, the inject, the install check and the issue reminder", () => {
+test("sessionStart runs the platform migration, the inject, the install check and the issue reminder through the launcher", () => {
   assert.deepEqual(commands("sessionStart"), [
-    "node ./hooks/migrate-platform.ts --runtime cursor",
-    "node ./hooks/session-start.ts --runtime cursor",
-    "node ./scripts/check-install.ts --runtime cursor",
-    "node ./hooks/require-issue.ts --runtime cursor --event reminder",
+    "node ./hooks/launch.cjs migrate-platform --runtime cursor",
+    "node ./hooks/launch.cjs session-start --runtime cursor",
+    "node ./hooks/launch.cjs check-install --runtime cursor",
+    "node ./hooks/launch.cjs require-issue --runtime cursor --event reminder",
   ]);
 });
 
 test("the issue gate runs only on git commit and git push and fails open", () => {
   assert.deepEqual(hooks.hooks.beforeShellExecution, [
-    { command: "node ./hooks/require-issue.ts --runtime cursor --event gate", matcher: "git (commit|push)", timeout: 5 },
+    { command: "node ./hooks/launch.cjs require-issue --runtime cursor --event gate", matcher: "git (commit|push)", timeout: 5 },
   ]);
   const matcher = new RegExp(hooks.hooks.beforeShellExecution[0].matcher ?? "");
   for (const command of ["git commit -m x", "git push", "npm test && git push origin HEAD"]) {
@@ -45,7 +48,18 @@ test("cursor hook commands do not start a shell script", () => {
   assert.equal(all.some((command) => command.includes(".sh")), false);
 });
 
-test("the Claude Code install wrapper stays and the session-start shell hook is gone", () => {
-  assert.equal(existsSync("hooks/check-install.sh"), true);
+test("every cursor hook command starts the launcher with a hook name whose file exists", () => {
+  const all = Object.values(hooks.hooks).flat().map((entry) => entry.command);
+  for (const command of all) {
+    const match = /^node \.\/hooks\/launch\.cjs ([a-z-]+)( |$)/.exec(command);
+    assert.ok(match, command);
+    const target = TARGETS[match[1]];
+    assert.ok(target !== undefined, command);
+    assert.equal(existsSync(target), true, target);
+  }
+});
+
+test("the shell wrappers of the install check and the session start are gone", () => {
+  assert.equal(existsSync("hooks/check-install.sh"), false);
   assert.equal(existsSync("hooks/session-start.sh"), false);
 });

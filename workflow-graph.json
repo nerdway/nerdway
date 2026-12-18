@@ -2096,7 +2096,7 @@
       ],
       "failure": {
         "retries": 0,
-        "fallback": "stop and report (merge conflict, missing gh/glab, a guide that is neither verified, pending nor not needed while the wiki is on)",
+        "fallback": "stop and report (merge conflict, missing gh/glab, a guide that is neither verified, pending nor not needed while the wiki is on, an untracked file, a `pr.merge_method` the adapter does not offer or the host refuses; never another method)",
         "killsRun": true,
         "reporting": "chat"
       },

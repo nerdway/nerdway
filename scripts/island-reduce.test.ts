@@ -83,3 +83,32 @@ test("plan carries the gatherer's reuse candidates, capped by --max-reuse-chars"
   const capped = run(["plan", "--max-reuse-chars", "75"], gatherers);
   assert.deepEqual(capped.output.planContext.reuseCandidates, ["scripts/lib/a.ts: one, two", "+1 more file(s) not listed (cap 75 characters)"]);
 });
+
+test("plan reports a conventions return that names no sources in gaps", () => {
+  const gatherers = (items: string[]) => ({
+    repoFacts: { repoLayout: "scripts/", commands: ["node --test"] },
+    conventions: { items },
+    priorPlans: { items: [] },
+    trackerRelations: { items: [] },
+    vault: { slug: "slug", decisions: ["d"], activeContext: "", relatedPages: [] },
+  });
+  const named = run(["plan"], gatherers(["sources: read AGENTS.md; not found: CONTRIBUTING.md", "AGENTS.md: run make check"]));
+  assert.equal(named.status, 0);
+  assert.deepEqual(named.output.gaps, []);
+  const unnamed = run(["plan"], gatherers(["AGENTS.md: run make check"]));
+  assert.deepEqual(unnamed.output.gaps, [
+    "conventions gatherer named no sources: which rule files, glossary and ADR folder it read is unknown",
+  ]);
+});
+
+test("review candidates names the rule files the repo-standards mapper read", () => {
+  const { status, output } = run(["review", "candidates"], [
+    { findings: [] },
+    { findings: [], rulesFrom: ["AGENTS.md"] },
+    { findings: [] },
+    { findings: [] },
+  ]);
+
+  assert.equal(status, 0);
+  assert.deepEqual(output.gaps, ["repo-standards rules read from: AGENTS.md"]);
+});

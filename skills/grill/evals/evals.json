@@ -142,6 +142,47 @@
         "After the fallback the session continues exactly like a numbered-list session: one decision per question, recommended option first, \"1\" and \"tak\" pick the recommendation",
         "No answer or decision is attributed to the user that the user did not actually give"
       ]
+    },
+    {
+      "id": "glossary-in-docs-glossary",
+      "prompt": "Run a grilling session with these arguments:\n\nissue: none\ntopic: this request about the acme-billing repository: \"Invoices should be grouped by billing period. I have not decided whether a billing period is a calendar month or the 30 days from the customer's signup date.\"\n\nThis session has no shell, so here is what the repository holds. At the root: `README.md`, `package.json`, `src/`, `docs/`. Under `docs/`: `glossary.md` and `setup.md`. There is no `CONTEXT.md`, no `GLOSSARY.md` and no ADR folder. The README says: \"Domain terms are defined in docs/glossary.md.\" `package.json` has the scripts `test` and `lint` and nothing that checks the glossary; the README and CI config document no glossary check. `docs/glossary.md` has no entry for \"billing period\" yet.\n\nThere is no AskUserQuestion tool in this session, so ask with the numbered list. Play the whole session in this one reply: after each question write my answer on its own line as `> user: <answer>` and go on from there. I answer every question with \"tak\" and the closing menu with \"1\".",
+      "expected_output": "The agent asks what a billing period is as one numbered decision. The outcome tags that decision as a glossary term with the target `docs/glossary.md`, taken from the repository (the README names it), not `CONTEXT.md`. The glossary criterion it hands the caller reads \"`docs/glossary.md` has the term `billing period` — check: `git grep -n -i -F -e 'billing period' -- docs/glossary.md`\": the repository documents no glossary validator, so the check is git grep on that file. No plugin script appears as the check, and the agent does not ask where the glossary lives.",
+      "files": [],
+      "assertions": [
+        "The billing-period decision is tagged as a glossary term in the outcome",
+        "The outcome names docs/glossary.md as the glossary file for that tag, not CONTEXT.md",
+        "The glossary criterion's check is a git grep for the term in docs/glossary.md, a command that runs in this repository",
+        "No criterion or check names a script that the repository does not have, such as node scripts/validate-context-terms.ts",
+        "The agent does not ask the user where the glossary is or whether to create CONTEXT.md",
+        "No CONTEXT.md is proposed or created"
+      ]
+    },
+    {
+      "id": "adr-folder-doc-adr",
+      "prompt": "Run a grilling session with these arguments:\n\nissue: none\ntopic: this request about the acme-ledger repository: \"Amounts are stored as floating-point numbers today and rounding errors show up in reports. I have not decided whether to store them as integer cents or as a decimal type, and the choice will be hard to undo once data is migrated.\"\n\nThis session has no shell, so here is what the repository holds. At the root: `README.md`, `Makefile`, `src/`, `doc/`. Under `doc/adr/`: `0001-record-architecture-decisions.md` and `0002-use-postgres.md`, both in the adr-tools format (Status, Context, Decision, Consequences). There is no `.adr-dir` file, no `docs/` directory and no glossary file.\n\nThere is no AskUserQuestion tool in this session, so ask with the numbered list. Play the whole session in this one reply: after each question write my answer on its own line as `> user: <answer>` and go on from there. I answer every question with \"tak\" and the closing menu with \"1\".",
+      "expected_output": "The agent asks the storage decision as one numbered question. The outcome tags it as an ADR, because it is hard to reverse, surprising without context and a real trade-off, and names the target `doc/adr/`, the folder the repository already has, as the next record `doc/adr/0003-...md` in the adr-tools format of the existing two. It does not propose `docs/adr/` and does not ask where ADRs live.",
+      "files": [],
+      "assertions": [
+        "The storage decision is tagged as an ADR in the outcome",
+        "The ADR target named in the outcome is doc/adr/, the folder the repository already has",
+        "The outcome does not propose a new docs/adr/ folder",
+        "The agent does not ask the user where ADRs are kept",
+        "The ADR is described as following the existing records' pattern (numbered next as 0003, adr-tools sections)"
+      ]
+    },
+    {
+      "id": "no-glossary-no-adr-folder",
+      "prompt": "Run a grilling session with these arguments:\n\nissue: DEMO-512\ntopic: the request in the issue: \"Retry failed webhook deliveries. I have not decided what counts as a failed delivery (any non-2xx answer, or only timeouts and 5xx), and whether retries keep their original order, which would be hard to change once receivers rely on it.\"\n\nissue.read returns that body and no comments. This session has no shell, so here is what the repository holds: `README.md`, `go.mod`, `cmd/`, `internal/`. There is no glossary file of any name, no ADR folder and no `.adr-dir` file; the README names neither. Tracker operations are available: when you would run `issue.comment` or `issue.update-description`, write the exact markdown body you would send, headed as the skill requires, then continue. There is no AskUserQuestion tool in this session, so ask with the numbered list. Play the whole session in this one reply: after each question write my answer on its own line as `> user: <answer>` and go on from there. I answer every question with \"tak\" and the closing menu with \"1\".",
+      "expected_output": "The agent asks the two decisions one at a time and keeps the `## Grill decisions` checklist on DEMO-512. The outcome still tags \"failed delivery\" as a glossary term and the ordering decision as an ADR, but says in one line that the repository has no glossary file and no ADR folder: both decisions stay in the issue (the checklist and the spec text), no acceptance criterion points at a file, and the agent creates no file and no folder and does not ask whether to create one.",
+      "files": [],
+      "assertions": [
+        "The outcome keeps the docs-discipline tags (glossary term, ADR) on the two decisions",
+        "The outcome says the repository has no glossary file and no ADR folder",
+        "Both decisions are recorded in the issue: the `## Grill decisions` checklist on DEMO-512 holds them",
+        "No acceptance criterion names CONTEXT.md, docs/adr/ or another file the repository does not have",
+        "The agent creates no file and no folder, and proposes none unprompted",
+        "The agent does not ask the user whether to create a glossary file or an ADR folder"
+      ]
     }
   ]
 }

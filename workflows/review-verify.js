@@ -238,9 +238,13 @@ const AXIS_PROMPTS = {
     specSource +
     `Report each unmet or violated acceptance criterion as a finding anchored to the diff line that misses it.`,
   'repo-standards':
-    'Review ONLY against the repo coding standards: read the "## Standards" section of CONTEXT.md and check the diff against those rules alone. ' +
-    'Report each rule violation as a finding citing the violated rule in the claim. ' +
-    'When CONTEXT.md is missing or has no "## Standards" section, check the diff against this baseline of code smells instead (Fowler, Refactoring, chapter 3): ' +
+    "Review ONLY against the repository's own coding standards. First find its rule sources and read, in this order, those that exist: " +
+    'the "## Standards" section of the glossary file (the first that exists of `CONTEXT.md`, `GLOSSARY.md`, `docs/glossary.md`); ' +
+    '`CONTRIBUTING.md` (at the root, in docs/ or in .github/); `AGENTS.md`; `CLAUDE.md`; ' +
+    'the ADR folder (the directory a `.adr-dir` file names, else the first that exists of `docs/adr/`, `doc/adr/`, `adr/`, `docs/decisions/`, `docs/architecture/decisions/`). ' +
+    'Return rulesFrom: the repo-relative path of every source you read (a section as `CONTEXT.md ## Standards`), or an empty list when none exists. ' +
+    'Check the diff only against the rules in them that a diff can be checked against, and report each violation as a finding citing the rule and its file in the claim. ' +
+    'Only when none of these sources exists, check the diff against this baseline of code smells instead (Fowler, Refactoring, chapter 3): ' +
     'Mysterious Name (a name that hides what the thing does or holds); ' +
     'Duplicated Code (the same logic written twice within the change); ' +
     'Feature Envy (a function working mostly on another module\'s data); ' +
@@ -287,6 +291,7 @@ const findingListShape = {
         required: ['file', 'line', 'claim', 'evidence', 'severity'],
       },
     },
+    rulesFrom: { type: 'array', items: { type: 'string' }, description: 'repo-standards axis only: repo-relative paths of the rule sources read, an empty list when none exists' },
   },
   required: ['findings'],
 }
@@ -344,6 +349,14 @@ function isWellFormed(finding) {
   return SEVERITIES.includes(finding.severity)
 }
 
+function ruleSourceLine(rulesFrom) {
+  if (!Array.isArray(rulesFrom)) return 'repo-standards mapper did not name its rule sources'
+  const sources = [...new Set(rulesFrom.filter((item) => typeof item === 'string').map((item) => item.trim()).filter((item) => item.length > 0))]
+  return sources.length === 0
+    ? "repo-standards found no rule file (looked for: the glossary's ## Standards, CONTRIBUTING.md, AGENTS.md, CLAUDE.md, an ADR folder): built-in baseline used"
+    : 'repo-standards rules read from: ' + sources.join(', ')
+}
+
 let mappedCount = 0
 const deduped = []
 const anchorIndex = new Map()
@@ -352,6 +365,7 @@ for (let i = 0; i < AXES.length; i++) {
     gaps.push(`${AXES[i]} mapper failed: the axis is missing from this run`)
     continue
   }
+  if (AXES[i] === 'repo-standards') gaps.push(ruleSourceLine(mapped[i].rulesFrom))
   const findings = Array.isArray(mapped[i].findings) ? mapped[i].findings : []
   mappedCount += findings.length
   for (const finding of findings) {

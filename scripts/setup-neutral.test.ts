@@ -77,6 +77,20 @@ for (const literal of LITERALS) {
   });
 }
 
+// A check written into a user's issue must run in the user's repository. A script of
+// this plugin (`node scripts/<name>.ts`) exists only here, so no agent-facing text may
+// hand it out as a check. The text is folded first: the offending phrase wraps lines.
+const PLUGIN_SCRIPT_CHECK = /check: `?node (?:"?\$\{CLAUDE_PLUGIN_ROOT\}"?\/)?scripts\/[\w.-]+\.ts/g;
+
+test("no agent-facing file hands out a script of this plugin as the check of a user's criterion", () => {
+  const found: string[] = [];
+  for (const path of files.filter((candidate) => AGENT_FACING.test(candidate))) {
+    const text = readFileSync(join(repoRoot, path), "utf8").replace(/\s+/g, " ");
+    for (const match of text.matchAll(PLUGIN_SCRIPT_CHECK)) found.push(`${path}: ${match[0]}`);
+  }
+  assert.deepEqual(found, []);
+});
+
 const DOCUMENTATION_STYLE_SKILL = "skills/nerd-documentation-write/";
 const POLISH_LETTER = /[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/;
 const POLISH_WORD = /\b(?:nie|jest|oraz|przez|dla|tego|jak|czy|lub|bez|albo|tylko|jako|przy)\b/i;

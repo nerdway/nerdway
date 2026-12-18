@@ -58,18 +58,36 @@ issue".
 Each settled decision in the outcome carries one tag:
 
 - **ADR** when the decision is hard to reverse, surprising without its
-  context, and carries a real trade-off — all three — written in the repo's
-  `docs/adr/` following its existing pattern.
+  context, and carries a real trade-off — all three — written in the
+  repository's ADR folder following its existing pattern.
 - **glossary term** when the session sharpened a word the project uses — an
-  entry in the repo's `CONTEXT.md`. The caller turns it into an acceptance
-  criterion of the issue, "`CONTEXT.md ## Language` has the term `<Term>` —
-  check: `node scripts/validate-context-terms.ts`", and lists `CONTEXT.md`
-  among the plan's affected files; the entry itself is written during
-  implementation.
+  entry in the repository's glossary file. The caller turns it into the
+  glossary criterion below and lists the glossary file among the plan's
+  affected files; the entry itself is written during implementation.
 - **entity-page decision** when it is a project-level decision — the
   `## Decisions` write trigger of the nerdbrain entity page, through
   `nerdway:nerdbrain-wiki`.
 - **none** otherwise; most decisions carry no tag.
+
+The targets are facts of the repository the issue is about: check them
+there, never ask, and print the resolved target beside each ADR or glossary
+tag in the outcome, so the caller copies it.
+
+- **Glossary file**: the file the repository's own docs name as its
+  glossary, else the first that exists of `CONTEXT.md`, `GLOSSARY.md`,
+  `docs/glossary.md`.
+- **ADR folder**: the directory a `.adr-dir` file names, else the first that
+  exists of `docs/adr/`, `doc/adr/`, `adr/`, `docs/decisions/`,
+  `docs/architecture/decisions/`.
+- **Glossary criterion**: "`<glossary file>` has the term `<Term>` — check:
+  `<check>`". The check is the glossary validator the repository documents
+  (README, CONTRIBUTING, CI config) when it has one, else
+  `git grep -n -i -F -e '<Term>' -- <glossary file>`. Never a script of this
+  plugin: the user's repository does not have it.
+- **No target found**: the tag stays, the decision stays in the issue (the
+  `## Grill decisions` checklist and the spec text) and the outcome says in
+  one line which target was not found; no criterion points at a file, and
+  no file or folder is created unless the user asks.
 
 ## Numbered-list fallback
 

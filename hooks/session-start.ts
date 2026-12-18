@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { cacheDir } from "../scripts/lib/cache-dir.ts";
 import { renderContextOutput, type Runtime } from "../scripts/lib/install-check.ts";
 import { hasProjectConfigPath, projectConfigLocation } from "../scripts/lib/config-location.ts";
 import { migrateLegacyProjectConfigs, resolveConfigDir, resolveSlug, resolveVault } from "../scripts/lib/nerdway-config.ts";
@@ -236,10 +237,6 @@ function budgetFrom(value: string | undefined): number {
   const parsed = Number(value);
   if (!Number.isInteger(parsed) || parsed < 0) return 8192;
   return parsed;
-}
-
-function cacheDir(env: NodeJS.ProcessEnv, home: string): string {
-  return env.NERDWAY_CACHE_DIR || env.CLAUDE_PLUGIN_DATA || join(home, ".cache", "nerdway");
 }
 
 /** True when the project has a config file in its location (user or repo strategy). */

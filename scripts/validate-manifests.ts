@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { changelogErrors } from "./lib/changelog.ts";
 import { validateComponentsForClaudeAi, validatePluginForClaudeAi, type ComponentFile } from "./types/claude-ai.ts";
 import { validateClaudeCodeIsolation, validateManifests } from "./types/manifests.ts";
 
@@ -20,6 +21,14 @@ const errors = validateManifests({
   cursorPlugin: readJson(".cursor-plugin/plugin.json"),
   cursorMarketplace,
 });
+
+const changelogPath = join(repoRoot, "CHANGELOG.md");
+errors.push(
+  ...changelogErrors(
+    existsSync(changelogPath) ? readFileSync(changelogPath, "utf8") : null,
+    String(readJson(".claude-plugin/plugin.json").version),
+  ),
+);
 
 errors.push(
   ...validateClaudeCodeIsolation(
@@ -82,6 +91,6 @@ if (errors.length > 0) {
 
 const version = readJson(".claude-plugin/plugin.json").version;
 console.log(
-  `OK: all four manifest versions are at ${version}; Claude Code sees no Cursor-only file; ` +
+  `OK: all four manifest versions are at ${version} and CHANGELOG.md has its entry; Claude Code sees no Cursor-only file; ` +
     `${skills.length} skills and ${agents.length} agents meet the claude.ai upload rules`,
 );

@@ -13,6 +13,7 @@ const read = (path: string) => readFileSync(join(root, path), "utf8");
 const fold = (text: string) => text.replace(/\s+/g, " ");
 
 const FANOUT = "workflows/plan-context-fanout.js";
+const REVIEW = "workflows/review-verify.js";
 const REDUCER = "scripts/lib/island-reducer.ts";
 const GRILL_REFERENCE = "skills/grill/reference.md";
 
@@ -32,6 +33,10 @@ function conventionsPrompt(): string {
   return slice(read(FANOUT), "Collect the in-repo rules", "label: 'gather:conventions'");
 }
 
+function repoStandardsPrompt(): string {
+  return slice(read(REVIEW), "'repo-standards':", "'correctness-regressions':");
+}
+
 function inOrder(text: string, parts: string[]): void {
   let last = -1;
   for (const part of parts) {
@@ -42,8 +47,8 @@ function inOrder(text: string, parts: string[]): void {
   }
 }
 
-test("the glossary and ADR candidate lists are the same in the grill recipe and the conventions prompt", () => {
-  for (const text of [fold(read(GRILL_REFERENCE)), conventionsPrompt()]) {
+test("the glossary and ADR candidate lists are the same in the grill recipe and both island prompts", () => {
+  for (const text of [fold(read(GRILL_REFERENCE)), conventionsPrompt(), repoStandardsPrompt()]) {
     assert.ok(text.includes(GLOSSARY_CANDIDATES), `glossary candidates in: ${text.slice(0, 60)}`);
     assert.ok(text.includes(ADR_CANDIDATES), `ADR candidates in: ${text.slice(0, 60)}`);
     assert.ok(text.includes(ADR_DIR_FILE), `the .adr-dir rule in: ${text.slice(0, 60)}`);
@@ -63,9 +68,23 @@ test("the conventions gatherer names where it looked in a sources item and creat
   assert.match(prompt, /Never create a file/);
 });
 
+test("the repo-standards axis reads the repository's rule sources before the baseline and returns rulesFrom", () => {
+  const prompt = repoStandardsPrompt();
+  inOrder(prompt, ['"## Standards"', "`CONTRIBUTING.md`", "`AGENTS.md`", "`CLAUDE.md`", ADR_CANDIDATES, "rulesFrom", "Only when none of these sources exists", "Mysterious Name"]);
+  assert.match(prompt, /citing the rule and its file/);
+  assert.match(prompt, /severity minor, never higher/);
+  assert.match(fold(read(REVIEW)), /rulesFrom: \{ type: 'array'/);
+});
+
 const PLAN_GAPS = [
   "conventions gatherer failed: the repo's rule files, glossary and ADR constraints are missing",
   "conventions gatherer named no sources: which rule files, glossary and ADR folder it read is unknown",
+];
+
+const REVIEW_LINES = [
+  "repo-standards rules read from: ",
+  "repo-standards found no rule file (looked for: the glossary's ## Standards, CONTRIBUTING.md, AGENTS.md, CLAUDE.md, an ADR folder): built-in baseline used",
+  "repo-standards mapper did not name its rule sources",
 ];
 
 test("every gap line of the plan island is the same literal in the script and the shared reducer", () => {
@@ -75,4 +94,11 @@ test("every gap line of the plan island is the same literal in the script and th
   }
   assert.ok(!read(FANOUT).includes("CONTEXT.md/ADR constraints"));
   assert.ok(!read(REDUCER).includes("CONTEXT.md/ADR constraints"));
+});
+
+test("every rule-source line of the review island is the same literal in the script and the shared reducer", () => {
+  for (const line of REVIEW_LINES) {
+    assert.ok(read(REVIEW).includes(line), `${REVIEW} emits: ${line}`);
+    assert.ok(read(REDUCER).includes(line), `${REDUCER} emits: ${line}`);
+  }
 });

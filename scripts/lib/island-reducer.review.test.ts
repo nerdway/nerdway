@@ -49,6 +49,7 @@ test("reduceMappedFindings filters, sorts and caps", () => {
 
   assert.equal(mappedCount, 9);
   assert.deepEqual(gaps, [
+    "repo-standards mapper did not name its rule sources",
     "correctness-regressions mapper failed: the axis is missing from this run",
   ]);
   assert.deepEqual(candidates, [
@@ -97,7 +98,10 @@ test("reduceMappedFindings with a wide cap keeps every well-formed finding sorte
   );
 
   assert.equal(mappedCount, 9);
-  assert.deepEqual(gaps, ["correctness-regressions mapper failed: the axis is missing from this run"]);
+  assert.deepEqual(gaps, [
+    "repo-standards mapper did not name its rule sources",
+    "correctness-regressions mapper failed: the axis is missing from this run",
+  ]);
   assert.deepEqual(
     candidates.map((f) => `${f.file}:${f.line}@${f.severity}`),
     ["b.ts:5@critical", "a.ts:1@major", "b.ts:5@minor", "f.ts:2@minor"],
@@ -458,4 +462,41 @@ test("a duplicates-existing finding is voted on like any other finding and keeps
   const rejected = reduceVerdicts([duplicate], [refutes, refutes, stands], { mappedCount: 1, overflowCount: 0 }, REVIEW_LIMITS);
   assert.deepEqual(rejected.verified, []);
   assert.equal(rejected.stats.rejected, 1);
+});
+
+function rulesFromFixture(rulesFrom: unknown) {
+  return [{ findings: [] }, { findings: [], ...(rulesFrom === undefined ? {} : { rulesFrom }) }, { findings: [] }, { findings: [] }];
+}
+
+test("the repo-standards mapper's rule files become one line in gaps, deduped and in its order", () => {
+  const { gaps, candidates } = reduceMappedFindings(
+    rulesFromFixture([" CONTRIBUTING.md ", "AGENTS.md", "CONTRIBUTING.md", "", 7, "doc/adr/"]),
+    [...AXES],
+    REVIEW_LIMITS,
+  );
+
+  assert.deepEqual(gaps, ["repo-standards rules read from: CONTRIBUTING.md, AGENTS.md, doc/adr/"]);
+  assert.deepEqual(candidates, []);
+});
+
+test("an empty rulesFrom says no rule file was found and the built-in baseline was used", () => {
+  const { gaps } = reduceMappedFindings(rulesFromFixture([]), [...AXES], REVIEW_LIMITS);
+
+  assert.deepEqual(gaps, [
+    "repo-standards found no rule file (looked for: the glossary's ## Standards, CONTRIBUTING.md, AGENTS.md, CLAUDE.md, an ADR folder): built-in baseline used",
+  ]);
+});
+
+test("a repo-standards mapper without rulesFrom is named in gaps, and a failed one only as failed", () => {
+  assert.deepEqual(reduceMappedFindings(rulesFromFixture(undefined), [...AXES], REVIEW_LIMITS).gaps, [
+    "repo-standards mapper did not name its rule sources",
+  ]);
+  assert.deepEqual(reduceMappedFindings(rulesFromFixture("CONTRIBUTING.md"), [...AXES], REVIEW_LIMITS).gaps, [
+    "repo-standards mapper did not name its rule sources",
+  ]);
+  const failed = rulesFromFixture([]);
+  failed[1] = null as unknown as { findings: never[] };
+  assert.deepEqual(reduceMappedFindings(failed, [...AXES], REVIEW_LIMITS).gaps, [
+    "repo-standards mapper failed: the axis is missing from this run",
+  ]);
 });

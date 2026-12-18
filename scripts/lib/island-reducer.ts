@@ -266,6 +266,23 @@ function isWellFormed(finding: MappedFinding): finding is MappedFinding & {
   return SEVERITIES.includes(finding.severity as Severity);
 }
 
+// The repo-standards mapper reads the repository's own rule files before the built-in
+// baseline and returns them as rulesFrom; the run reports where it looked in one line
+// of gaps. These literals equal the ones of workflows/review-verify.js
+// (scripts/island-prompts.test.ts holds them equal).
+const RULES_READ_FROM = "repo-standards rules read from: ";
+const RULES_NOT_FOUND =
+  "repo-standards found no rule file (looked for: the glossary's ## Standards, CONTRIBUTING.md, AGENTS.md, CLAUDE.md, an ADR folder): built-in baseline used";
+const RULES_NOT_NAMED = "repo-standards mapper did not name its rule sources";
+
+function ruleSourceLine(rulesFrom: unknown): string {
+  if (!Array.isArray(rulesFrom)) return RULES_NOT_NAMED;
+  const sources = [
+    ...new Set(rulesFrom.filter((item): item is string => typeof item === "string").map((item) => item.trim()).filter((item) => item.length > 0)),
+  ];
+  return sources.length === 0 ? RULES_NOT_FOUND : RULES_READ_FROM + sources.join(", ");
+}
+
 export function reduceMappedFindings(
   mapped: unknown[],
   axes: ReadonlyArray<ReviewAxis>,
@@ -283,6 +300,7 @@ export function reduceMappedFindings(
       gaps.push(`${axis} mapper failed: the axis is missing from this run`);
       continue;
     }
+    if (axis === "repo-standards") gaps.push(ruleSourceLine((result as { rulesFrom?: unknown }).rulesFrom));
     const findings = (result as { findings?: unknown }).findings;
     if (!Array.isArray(findings)) continue;
     mappedCount += findings.length;

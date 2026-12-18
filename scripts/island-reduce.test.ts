@@ -100,3 +100,15 @@ test("plan reports a conventions return that names no sources in gaps", () => {
     "conventions gatherer named no sources: which rule files, glossary and ADR folder it read is unknown",
   ]);
 });
+
+test("review candidates names the rule files the repo-standards mapper read", () => {
+  const { status, output } = run(["review", "candidates"], [
+    { findings: [] },
+    { findings: [], rulesFrom: ["AGENTS.md"] },
+    { findings: [] },
+    { findings: [] },
+  ]);
+
+  assert.equal(status, 0);
+  assert.deepEqual(output.gaps, ["repo-standards rules read from: AGENTS.md"]);
+});

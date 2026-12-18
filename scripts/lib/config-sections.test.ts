@@ -201,7 +201,7 @@ test("readSection applies schema defaults and scopes errors to the section", () 
     writeFileSync(join(configDir, "config.yml"), "pr: {}\n");
     const found = readSection("pr", { repoRoot: repo, env, gitRemote: () => "" });
     assert.equal(found.status, "found");
-    assert.deepEqual(found.value, { collapse_details: true });
+    assert.deepEqual(found.value, { collapse_details: true, merge_method: "merge" });
     writeFileSync(join(configDir, "config.yml"), "pr:\n  collapse_details: yes\n");
     const invalid = readSection("pr", { repoRoot: repo, env, gitRemote: () => "" });
     assert.equal(invalid.status, "invalid");
@@ -306,4 +306,33 @@ test("sections read and write the repo-located project file when it exists", () 
 test("wiki.enabled is a boolean key of the wiki section", () => {
   assert.deepEqual(validateKnownSections({ wiki: { enabled: false } }, context).errors, []);
   assert.match(validateKnownSections({ wiki: { enabled: "no" } }, context).errors.join("\n"), /wiki\.enabled: expected boolean/);
+});
+
+test("pr.merge_method is merge, squash or rebase, default merge", () => {
+  for (const method of ["merge", "squash", "rebase"]) {
+    assert.deepEqual(validateKnownSections({ pr: { merge_method: method } }, context).errors, []);
+  }
+  assert.match(
+    validateKnownSections({ pr: { merge_method: "fast-forward" } }, context).errors.join("\n"),
+    /pr\.merge_method: expected one of "merge", "squash", "rebase"/,
+  );
+  const section = getSection("pr");
+  assert.equal(section?.schema.properties?.merge_method?.default, "merge");
+});
+
+test("pr.base_branch takes a branch name and rejects a quote, $, backtick, backslash, space or leading dash", () => {
+  for (const branch of ["develop", "release/2.x", "trunk", "dev_1", "feature+x"]) {
+    assert.deepEqual(validateKnownSections({ pr: { base_branch: branch } }, context).errors, [], branch);
+  }
+  for (const branch of ["dev'elop", 'dev"elop', "dev$x", "dev`x`", "dev\\x", "dev elop", "-x", "", "a\nb"]) {
+    assert.match(validateKnownSections({ pr: { base_branch: branch } }, context).errors.join("\n"), /pr\.base_branch/, JSON.stringify(branch));
+  }
+  assert.equal(getSection("pr")?.schema.properties?.base_branch?.default, undefined);
+});
+
+test("docs/CONFIG-SECTIONS.md names every key of the pr section", () => {
+  const doc = readFileSync(join(import.meta.dirname, "..", "..", "docs", "CONFIG-SECTIONS.md"), "utf8");
+  for (const key of Object.keys(getSection("pr")?.schema.properties ?? {})) {
+    assert.match(doc, new RegExp(`\`pr\\.${key}\``), `CONFIG-SECTIONS.md does not name pr.${key}`);
+  }
 });

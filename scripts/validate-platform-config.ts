@@ -1,7 +1,8 @@
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { readSection } from "./lib/config-sections.ts";
+import { getSection, readSection } from "./lib/config-sections.ts";
+import { applyDefaults } from "./lib/section-schema.ts";
 import { migrateLegacyPlatform, migrationNotice, readPlatformConfig, type ResolveChoice } from "./lib/nerdway-config.ts";
 import { pluginVocabulary, trackerAdapterSources } from "./lib/platform-read.ts";
 import { validateAdapterDefaults } from "./types/platform-config.ts";
@@ -29,7 +30,7 @@ function argument(args: string[], name: string): string | undefined {
 }
 
 const FIELD = /^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*$/;
-const PR_COLLAPSE_DETAILS = "pr.collapse_details";
+const PR_PREFIX = "pr.";
 
 function printFieldName(argv: string[]): string | undefined {
   const at = argv.indexOf("--print");
@@ -47,13 +48,21 @@ function fieldAt(value: unknown, path: string): unknown {
   return current;
 }
 
-function prCollapseDetailsFromStore(repoRoot: string, env: NodeJS.ProcessEnv): { status: "ok"; value: boolean } | { status: "invalid"; errors: string[] } {
+function prKey(field: string | undefined): string | undefined {
+  if (field === undefined || !field.startsWith(PR_PREFIX)) return undefined;
+  const key = field.slice(PR_PREFIX.length);
+  return Object.hasOwn(getSection("pr")?.schema.properties ?? {}, key) ? key : undefined;
+}
+
+// Reads one key of the pr section with the schema defaults filled in, so an
+// absent key, an absent section and an absent config all print the default
+// (`null` for a key that has none).
+function prFieldFromStore(repoRoot: string, env: NodeJS.ProcessEnv, key: string): { status: "ok"; value: unknown } | { status: "invalid"; errors: string[] } {
+  const section = getSection("pr");
   const read = readSection("pr", { repoRoot, env });
   if (read.status === "invalid") return { status: "invalid", errors: read.errors };
-  if (read.status !== "found" || typeof read.value !== "object" || read.value === null || Array.isArray(read.value)) {
-    return { status: "ok", value: true };
-  }
-  return { status: "ok", value: (read.value as Record<string, unknown>).collapse_details === true };
+  const value = read.status === "found" ? read.value : applyDefaults({}, section?.schema ?? {});
+  return { status: "ok", value: fieldAt(value, key) ?? null };
 }
 
 const args = process.argv.slice(2);
@@ -95,15 +104,16 @@ if (print) {
     for (const error of errors) console.error(`  - ${error}`);
     process.exit(1);
   }
-  if (printField === PR_COLLAPSE_DETAILS && (read.status === "found" || read.status === "absent")) {
+  const key = prKey(printField);
+  if (key !== undefined && (read.status === "found" || read.status === "absent")) {
     for (const notice of read.notices ?? []) console.error(`notice: ${notice}`);
-    const flag = prCollapseDetailsFromStore(target, process.env);
-    if (flag.status === "invalid") {
+    const field = prFieldFromStore(target, process.env, key);
+    if (field.status === "invalid") {
       console.error(`${target}: invalid platform config`);
-      for (const error of flag.errors) console.error(`  - ${error}`);
+      for (const error of field.errors) console.error(`  - ${error}`);
       process.exit(EXIT_INVALID);
     }
-    console.log(JSON.stringify(flag.value));
+    console.log(JSON.stringify(field.value));
     process.exit(EXIT_FOUND);
   }
   if (read.status === "found") {

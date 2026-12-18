@@ -348,12 +348,28 @@
           "pr": {
             "type": "object",
             "title": "Pull request",
-            "description": "Optional PR/MR description layout. Absent, the readiness description collapses the detailed sections.",
+            "description": "Optional PR/MR settings: description layout, merge method and base branch. Absent, the readiness description collapses the detailed sections, the merge is a merge commit and the base is the repository's default branch.",
             "properties": {
               "collapse_details": {
                 "type": "boolean",
                 "title": "Collapse details",
                 "description": "When true or absent, the readiness PR/MR description opens with a short Summary and puts Why, What changed, Scope, Evidence and Merge risk inside a collapsed Details block. When false, the description uses the flat section layout with no Summary."
+              },
+              "merge_method": {
+                "type": "string",
+                "title": "Merge method",
+                "description": "How `issue-close` merges the PR/MR. Absent, `merge`. Each VCS adapter's `## Merge methods` table gives the command per value, or `—` where the host offers none.",
+                "enum": [
+                  "merge",
+                  "squash",
+                  "rebase"
+                ]
+              },
+              "base_branch": {
+                "type": "string",
+                "title": "Base branch",
+                "description": "The branch `issue-start` branches from and the PR/MR targets. Absent, the repository's default branch from the VCS operation `repo.default-branch`, then `origin/HEAD`. No quote, `$`, backtick, backslash, space or leading `-`: the value goes into `git checkout`.",
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9._/+-]*$"
               }
             }
           },

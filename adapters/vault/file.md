@@ -74,7 +74,7 @@ page is the same path with its own slug.
 | `page.create` | `Write $PAGE` | content = the filled entity-page-template.md; the file must not exist yet |
 | `page.bump-updated` | `Edit $PAGE` | old_string = the frontmatter `updated:` line, new_string = `updated: YYYY-MM-DD` |
 | `vault.search` | recipe 1 below | filenames first, then snippets capped at 40 lines |
-| `index.append` | `Edit $INDEX` | old_string = the last line under `## Projekty`, new_string = that line + the new `- [[<slug>]] — <one-line description>` line |
+| `index.append` | `Edit $INDEX` | old_string = the last line under the heading of `index.md` that lists the project pages (`## Projects` in a new wiki), new_string = that line + the new `- [[<slug>]] — <one-line description>` line |
 | `log.append` | `Edit $LOG` | old_string = the last line of the file, new_string = that line + the new `## [YYYY-MM-DD] entity ...` line |
 | `graph.links` | recipe 2 below | one pass over the whole file covers frontmatter `related:` and body |
 | `graph.backlinks` | recipe 3 below | aliased links and embeds included |
@@ -130,7 +130,7 @@ The same line-start rule as `## Platform` (read from disk as
    trailing-space trim. It starts with `## `. A substring `## Checkpoints`
    inside Gotchas, Decisions, a bullet or backticks is not the heading.
 3. The section is that line through the line before the next line-start
-   `## ` (or EOF). `## Active context`, `## Dokumentacja` and `## References`
+   `## ` (or EOF). `## Active context`, the guides section and `## References`
    sit after that next heading and stay out of the span.
 4. `Edit $PAGE` with old_string = that whole span and new_string =
    `## Checkpoints` plus the new entry plus the newest 9 existing bullets

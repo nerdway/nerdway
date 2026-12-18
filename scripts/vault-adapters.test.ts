@@ -77,7 +77,7 @@ const CHECKPOINTS_TRAP = [
   "",
   "Keep this.",
   "",
-  "## Dokumentacja",
+  "## Documentation",
   "",
   "- [[guide]]",
   "",
@@ -93,7 +93,7 @@ test("sectionBody treats only a line-start ## Checkpoints as the section heading
   assert.match(body, /OPS-20/);
   assert.doesNotMatch(body, /mention of/);
   assert.doesNotMatch(body, /Active context/);
-  assert.doesNotMatch(body, /Dokumentacja/);
+  assert.doesNotMatch(body, /Documentation/);
   assert.doesNotMatch(body, /References/);
 });
 

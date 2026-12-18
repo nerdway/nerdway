@@ -20,8 +20,8 @@ rules (vault root, never git against the vault). Pages are plain Markdown
 with `[[slug]]` links.
 
 Entity pages live at `<WIKI>/entities/projects/<slug>.md` and are **English-only**
-(tokenization efficiency). Index and log entries follow the vault language
-(currently PL).
+(tokenization efficiency). Index and log entries follow the language the
+wiki is already written in.
 
 ## Section update modes
 - **Edit (rewrite):** Purpose, Stack, Commands, Conventions, References.
@@ -214,8 +214,9 @@ line-start `## Active context` and treat the section as empty.
 ## Index and log maintenance
 
 **New entity page created:**
-1. `index.append` under `## Projekty` of `<WIKI>/index.md`:
-   `- [[<slug>]] — <one-line description>` (description in vault language, PL)
+1. `index.append` under the heading of `<WIKI>/index.md` that lists the
+   project pages (`## Projects` in a new wiki):
+   `- [[<slug>]] — <one-line description>` (description in the wiki's language)
 2. `log.append` to `<WIKI>/log.md`:
    `## [YYYY-MM-DD] entity | <slug> (new project page)`
 

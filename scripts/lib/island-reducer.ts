@@ -72,10 +72,6 @@ const PLAN_CONTEXT_REQUIRED: ReadonlyArray<keyof PlanContext> = ["repoLayout", "
 
 const PROJECT_CONTEXT_REQUIRED: ReadonlyArray<keyof ProjectContext> = ["slug", "decisions"];
 
-// The conventions gatherer reads the repository's own rule files, glossary and ADR
-// folder, and says in one item, starting with "sources:", what it read and what it
-// looked for and did not find. These lines equal the ones of workflows/plan-context-fanout.js
-// (scripts/island-prompts.test.ts holds them equal).
 const CONVENTIONS_FAILED_GAP = "conventions gatherer failed: the repo's rule files, glossary and ADR constraints are missing";
 const CONVENTIONS_NO_SOURCES_GAP = "conventions gatherer named no sources: which rule files, glossary and ADR folder it read is unknown";
 
@@ -266,10 +262,6 @@ function isWellFormed(finding: MappedFinding): finding is MappedFinding & {
   return SEVERITIES.includes(finding.severity as Severity);
 }
 
-// The repo-standards mapper reads the repository's own rule files before the built-in
-// baseline and returns them as rulesFrom; the run reports where it looked in one line
-// of gaps. These literals equal the ones of workflows/review-verify.js
-// (scripts/island-prompts.test.ts holds them equal).
 const RULES_READ_FROM = "repo-standards rules read from: ";
 const RULES_NOT_FOUND =
   "repo-standards found no rule file (looked for: the glossary's ## Standards, CONTRIBUTING.md, AGENTS.md, CLAUDE.md, an ADR folder): built-in baseline used";

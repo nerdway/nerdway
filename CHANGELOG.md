@@ -2,11 +2,17 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
-## 0.100.0
+## 0.101.0
 
 Starting and closing an issue no longer assume `main` and a merge commit. The start chain branches from `pr.base_branch` when you set it, else from the repository's default branch on GitHub, GitLab or Azure DevOps, else from `origin/HEAD`, and its stop message names the branch it expected. The close-out merges with `pr.merge_method`: `merge` (the default, as before) or `squash`; `rebase` is not offered yet, because no host has been shown to keep the empty start commit, the only trace a rebase leaves. A method the host refuses stops the close-out with a message that names the key, and it never tries another method by itself. The close-out now commits only changes to tracked files: an untracked file stops it before anything is committed, with the list of paths and the ways out (`git add`, `.gitignore`, or delete it). A squash-merged issue is no longer reported as lost by `/nerdway:project-continue`, and an Azure DevOps squash commit counts as a trace of the work (see [Base branch and merge method](docs/USER-GUIDE.md#base-branch-and-merge-method)).
 
 [#91](https://github.com/nerdway/nerdway/issues/91)
+
+## 0.100.0
+
+A project's slug no longer carries a login or a token from the git remote URL, and one repository gets one slug whatever URL form it was cloned with. The slug is now built from the host and the repository path of the `origin` remote only, and holds only `a-z`, `0-9` and `-`: `https://x-access-token:<token>@github.com/acme/app.git`, `ssh://git@github.com:22/acme/app.git` and `git@github.com:acme/app.git` all give `github-com-acme-app`, and the HTTPS and SSH forms of an Azure DevOps repository give one slug. Before, a token in the URL reached the session context, the config directory name and the entity page name. A project config stored under the old slug moves to the new one the first time the repository is opened. Slugs that were already clean, such as `github-com-acme-app`, do not change. If a project's slug changed, rename its entity page in your wiki by hand (see [Upgrading](docs/UPGRADING.md#01000-one-slug-per-repository-without-credentials)).
+
+[#85](https://github.com/nerdway/nerdway/issues/85)
 
 ## 0.99.0
 

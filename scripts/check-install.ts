@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -76,7 +76,7 @@ function writeCache(cacheFile: string, text: string): void {
 
 function skillDirs(project: string): string[] {
   const override = process.env.NERDWAY_SKILL_DIRS;
-  if (override !== undefined) return override.split(":").filter((dir) => dir.length > 0);
+  if (override !== undefined) return override.split(delimiter).filter((dir) => dir.length > 0);
   const home = homedir();
   return [".claude", ".cursor", ".agents"].flatMap((dot) => [join(home, dot, "skills"), join(project, dot, "skills")]);
 }

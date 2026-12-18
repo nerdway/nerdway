@@ -51,7 +51,7 @@ function updateRemedy(runtime: Runtime, pluginRoot: string): string {
   if (runtime === "claude") {
     return "run /plugin marketplace update nerdway, then /plugin update nerdway@nerdway, then restart";
   }
-  if (pluginRoot.includes("/.cursor/plugins/local/")) {
+  if (pluginRoot.replaceAll("\\", "/").includes("/.cursor/plugins/local/")) {
     return `run git -C ${pluginRoot} pull --ff-only, then Reload Window`;
   }
   return "run agent plugin marketplace remove nerdway, then agent plugin marketplace add nerdway/nerdway, then reinstall the nerdway card in Customize";

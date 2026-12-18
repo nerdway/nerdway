@@ -101,6 +101,12 @@ test("renderHookOutput tells a Cursor local clone to fast-forward itself", () =>
   assert.match(out.additional_context, /git -C \/home\/u\/\.cursor\/plugins\/local\/nerdway pull --ff-only/);
 });
 
+test("renderHookOutput recognises a Cursor local clone on a Windows path", () => {
+  const root = "C:\\Users\\u\\.cursor\\plugins\\local\\nerdway";
+  const out = JSON.parse(renderHookOutput([DRIFT], "cursor", root));
+  assert.ok(out.additional_context.includes(`git -C ${root} pull --ff-only`));
+});
+
 test("renderHookOutput tells a Cursor marketplace install to re-add the marketplace and reinstall the card", () => {
   const out = JSON.parse(renderHookOutput([DRIFT], "cursor", "/home/u/.cursor/plugins/cache/nerdway/abc"));
   assert.match(out.additional_context, /agent plugin marketplace remove nerdway/);

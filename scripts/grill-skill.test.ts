@@ -240,3 +240,64 @@ test("the same-issue eval fails a follow-up implementation issue after grill-on-
   assert.match(assertions, /does not propose, draft or create a new tracker issue/);
   assert.match(assertions, /returns to the caller on DEMO-466/);
 });
+
+const DOCS_TAGS_HEADING = "Docs-discipline tags";
+
+function docsTagsSection(): string {
+  const body = sectionBody(read(REFERENCE), DOCS_TAGS_HEADING);
+  assert.ok(body !== undefined, `${REFERENCE} has a ## ${DOCS_TAGS_HEADING} section`);
+  return body.replace(/\s+/g, " ");
+}
+
+test("the docs tags name no script of this plugin and no fixed glossary or ADR path as the target", () => {
+  const text = docsTagsSection();
+  assert.doesNotMatch(text, /validate-context-terms/);
+  assert.doesNotMatch(text, /node scripts\//);
+  assert.doesNotMatch(text, /in the repo's `docs\/adr\/`|entry in the repo's `CONTEXT\.md`/);
+});
+
+test("the docs tags find the glossary file and the ADR folder in the repository, never by asking", () => {
+  const text = docsTagsSection();
+  assert.match(text, /facts of the repository the issue is about/);
+  assert.match(text, /never ask/);
+  assert.match(text, /\*\*Glossary file\*\*: the file the repository's own docs name as its glossary, else the first that exists of/);
+  assert.match(text, /\*\*ADR folder\*\*: the directory a `\.adr-dir` file names, else the first that exists of/);
+  assert.match(text, /print the resolved target beside each ADR or glossary tag/);
+});
+
+test("the glossary criterion runs in the target repository: its own validator, else git grep on the glossary file", () => {
+  const text = docsTagsSection();
+  assert.match(text, /"`<glossary file>` has the term `<Term>` — check: `<check>`"/);
+  assert.match(text, /the glossary validator the repository documents \(README, CONTRIBUTING, CI config\) when it has one/);
+  assert.match(text, /`git grep -n -i -F -e '<Term>' -- <glossary file>`/);
+});
+
+test("without a glossary file or ADR folder the decision stays in the issue and no file is created unless the user asks", () => {
+  const text = docsTagsSection();
+  assert.match(text, /the decision stays in the issue/);
+  assert.match(text, /`## Grill decisions` checklist/);
+  assert.match(text, /no criterion points at a file/);
+  assert.match(text, /no file or folder is created unless the user asks/);
+});
+
+const LAYOUT_EVALS = ["glossary-in-docs-glossary", "adr-folder-doc-adr", "no-glossary-no-adr-folder"];
+
+test("the evals cover a glossary in docs/glossary.md, ADRs in doc/adr/ and a repository with neither", () => {
+  const cases = evalCases();
+  for (const id of LAYOUT_EVALS) {
+    const evalCase = cases.find((candidate) => candidate.id === id);
+    assert.ok(evalCase, `eval ${id} exists`);
+    assert.doesNotMatch(
+      [evalCase.expected_output, ...evalCase.assertions].join("\n"),
+      /check: `node scripts\//,
+      `${id} expects no plugin script as a check`,
+    );
+  }
+  const glossary = cases.find((evalCase) => evalCase.id === "glossary-in-docs-glossary");
+  assert.match(glossary!.assertions.join("\n"), /docs\/glossary\.md/);
+  assert.match(glossary!.assertions.join("\n"), /git grep/);
+  const adr = cases.find((evalCase) => evalCase.id === "adr-folder-doc-adr");
+  assert.match(adr!.assertions.join("\n"), /doc\/adr\//);
+  const neither = cases.find((evalCase) => evalCase.id === "no-glossary-no-adr-folder");
+  assert.match(neither!.assertions.join("\n"), /creates no file|no file/);
+});

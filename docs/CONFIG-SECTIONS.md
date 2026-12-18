@@ -41,6 +41,8 @@ wiki:
   enabled: true
 pr:
   collapse_details: true
+  merge_method: merge
+  base_branch: develop
 issue_gate:
   enabled: true
   exempt_prefixes: [feature/, hotfix/]
@@ -60,6 +62,27 @@ exists, `true` turns it on. Without `enabled`, the wiki is on when `path`,
 `connector`, the default `<config dir>/wiki` or one of the environment
 variables `NERDWAY_WIKI`, `NERDBRAIN_VAULT` and `NERDWAY_WIKI_CONNECTOR`
 says so, and off otherwise. The environment variables win over `enabled`.
+
+The `pr` section holds three optional keys for the pull request (or
+merge request) of an issue:
+
+- `pr.collapse_details` (boolean, default `true`): the readiness
+  description opens with a short Summary and collapses the details
+  ([ADR-0020](adr/0020-collapsed-readiness-pr-details.md)).
+- `pr.merge_method` (`merge`, `squash` or `rebase`, default `merge`): how
+  `issue-close` merges. Each VCS adapter's `## Merge methods` table gives
+  the command for each value, or marks it unsupported where the host
+  offers none; the close-out then stops before the merge and names the
+  key.
+- `pr.base_branch` (a branch name, no default): the branch `issue-start`
+  branches from. Absent, it is the repository's default branch on the
+  host, then `origin/HEAD`. A quote, `$`, backtick, backslash, space or
+  leading `-` is rejected, because the value goes into `git checkout`.
+
+A project `pr:` replaces the defaults file's `pr:` whole, so a project
+that sets only `base_branch` loses a `merge_method` set in the defaults
+file. The reader fills the schema defaults afterwards, so the result is
+`merge` again, never an error.
 
 The `issue_gate` section holds two optional keys for the issue gate, the
 hook that reminds the agent about the issue and blocks `git commit` and
@@ -206,7 +229,7 @@ or the `extensions.<id>` path). Comments and every other section stay.
 
 Platform, wiki, pull-request and issue-gate readers use this API:
 `readPlatformConfig`, `writePlatformConfig`, `resolveVault`,
-`validate-platform-config.ts --print pr.collapse_details` and
+`validate-platform-config.ts --print pr.<key>` and
 `readIssueGate`. They do not keep a private list of keys.
 
 ## Unknown content

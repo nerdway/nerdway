@@ -68,7 +68,7 @@ github:
 | `tracker` | `linear`, `github`, `gitlab`, `ado`, `jira`, `none` | `linear: {team, project}` (project = UUID); `jira: {site, project, issueType?}` (site = Cloud hostname, project = key, optional localized work-item type); GitHub/GitLab/ADO trackers reuse the VCS block of the same platform; an ADO tracker's `ado.team`, `ado.board` and `ado.workItemType` are written by `bind-statuses`; optional `github.project` is the GitHub Project (v2) number for the `native` strategy |
 | `vcs` | `github`, `gitlab`, `ado` | `github: {owner, repo, project?}`, `gitlab: {group, project}`, `ado: {org, project}` |
 | `agent_tracker` | optional; a tracker other than `tracker`, or `none` | Dual tracker mode (`${CLAUDE_PLUGIN_ROOT}/adapters/tracker-roles.md`); reuses the identifier block of its platform. Carry it over when it is already in the project file. |
-| `pr` | optional `{collapse_details}` | Readiness PR/MR description layout. Carry it over when it is already in the project file. |
+| `pr` | optional `{collapse_details, merge_method, base_branch}` | Readiness PR/MR layout, merge method, base branch. Carry it over when it is already in the project file. |
 | `wiki` | optional `{path}` | Vault directory for `resolveVault`. Do not write this key here; carry it over when it is already in the project file. Absent, the implicit default is `<config dir>/wiki`. |
 
 ## Step 1 — Read what is already recorded

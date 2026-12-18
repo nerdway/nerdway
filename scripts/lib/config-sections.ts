@@ -231,8 +231,22 @@ const PR_SCHEMA: SectionSchema = {
       default: true,
       description: "Collapse readiness PR details behind a Summary",
     },
+    merge_method: {
+      type: "string",
+      enum: ["merge", "squash", "rebase"],
+      default: "merge",
+      description: "How issue-close merges the PR/MR; each VCS adapter's ## Merge methods table gives the command",
+    },
+    // No default: absent, the base branch comes from the host, then origin/HEAD.
+    // The value goes into `git checkout <base>`, so the pattern keeps out
+    // quotes, $, backticks, backslashes, spaces and a leading dash.
+    base_branch: {
+      type: "string",
+      pattern: "^[A-Za-z0-9_][A-Za-z0-9._/+-]*$",
+      description: "Branch issue-start branches from and the PR/MR targets; absent, the repository's default branch",
+    },
   },
-  description: "Pull request description layout",
+  description: "Pull request layout, merge method and base branch",
 };
 
 // No schema default: a default filled into the project layer would hide
@@ -292,7 +306,7 @@ const BUILTIN_SECTIONS: readonly SectionDefinition[] = [
     scope: "core",
     keys: ["pr"],
     schema: PR_SCHEMA,
-    description: "Readiness pull request layout",
+    description: "Readiness pull request layout, merge method and base branch",
   }),
   defineSection({
     id: "issue_gate",

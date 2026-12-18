@@ -8,12 +8,11 @@ description: >-
   nerd-personal-docs (verified or not needed continues; pending merges with
   Refs and leaves the issue In Review; else it stops), check that every child of the issue is done (an unfinished child
   stops it before the merge), check that the PR/MR description is no longer
-  the start draft (the caller writes the readiness description first), commit any
-  leftover changes, push, merge the PR (GitHub, Azure DevOps) or MR (GitLab),
-  switch the
-  checkout to the PR/MR base branch, and move the issue to done. Purely
-  procedural with explicit commands, pinned to Haiku (the `model`
-  frontmatter above) to keep it cheap. Invoked by
+  the start draft, commit
+  leftover changes to tracked files (an untracked file stops it), push, merge
+  the PR/MR with the method of `pr.merge_method`, switch the checkout to the
+  PR/MR base branch, and move the issue to done. Purely procedural, pinned to
+  Haiku to keep it cheap. Invoked by
   issue-workflow's close-out, or directly when the user asks to
   close/merge/finish an issue ("domknij", "zamknij", "zmerguj i zamknij", "close
   out", "merge and close"). Tracker and VCS commands come from the platform
@@ -30,7 +29,7 @@ extensions.
 
 A deterministic, mechanical close-out. Every step is an explicit command — run
 them in order, stop and report on the first error. **Do not resolve merge
-conflicts, deviate from the merge commands, or improvise** — those are out of
+conflicts, switch the merge method, or improvise** — those are out of
 scope; report and stop instead.
 
 ## Platform and adapters
@@ -193,21 +192,26 @@ draft `issue-start` wrote.
    > and one paragraph). Write the readiness description with
    > `nerdway:issue-workflow` step 6b, then run the close-out again.
 
-## Step 1 — Commit leftover changes (skip if clean)
+## Step 1 — Commit leftover changes to tracked files (skip if clean)
 
 ```bash
 git status --porcelain
 ```
 
 - **Empty output** → nothing to commit, go to Step 2.
-- **Non-empty** → commit everything with a message in the repository's own
+- **Any `??` line** (an untracked file) → stop: commit, push and merge
+  nothing. Report each untracked path and the three ways out: `git add
+  <path>` to keep it in the PR/MR, a `.gitignore` entry, or deleting it;
+  then run the close-out again.
+- **Otherwise** → commit the tracked changes (staged files included) with
+  a message in the repository's own
   convention: the language and form `git log --oneline -15` shows, or a
   plain English imperative (`Add …`, `Fix …`, `Update …`) when the history
   shows none; **no co-author, no self-attribution**. Derive the summary
   from the changed files or the issue title:
 
   ```bash
-  git add -A
+  git add -u
   git commit -m "<short summary of the changes, in the repository's convention>"
   ```
 
@@ -250,17 +254,29 @@ the non-closing `Refs <ID>` (the VCS adapter's `## Magic words`):
 
 From the VCS adapter, in this order:
 
-1. `pr.view-base` — **before merging**; capture the base branch for Step 4,
+1. Read the merge method:
+
+   ```bash
+   node ${CLAUDE_PLUGIN_ROOT}/scripts/validate-platform-config.ts --print pr.merge_method "$(git rev-parse --show-toplevel)"
+   ```
+
+   It prints `"merge"` (also when the key is absent), `"squash"` or
+   `"rebase"`; a non-zero exit → stop and report its stderr. A `—` row
+   for it in the adapter's `## Merge methods` → stop before the merge,
+   write no phase, and report that the host does not offer `<method>`
+   here and `pr.merge_method` must name a method with a command.
+2. `pr.view-base` — **before merging**; capture the base branch for Step 4,
    the draft flag, and the PR `<id>` when the adapter returns one.
-2. `pr.mark-ready` — only when `pr.view-base` reports a draft
+3. `pr.mark-ready` — only when `pr.view-base` reports a draft
    (`isDraft: true`); when the adapter lists `—` for it, this step is skipped.
-3. `pr.merge` — exactly as the adapter gives it, with the `<id>` from step 1
-   when its command takes one: a **merge commit** is the only method this
-   workflow uses.
+4. `pr.merge` — the command of the method's row, with the `<id>` from
+   step 2 when it takes one.
 
 If the merge fails (conflicts, protected branch, branch policy, insufficient
-permissions), **stop and report the error** — do not attempt to resolve or
-bypass it.
+permissions, a method the host refuses), **stop and report the error**
+verbatim with the method used, and say that `pr.merge_method` sets it
+(`merge`, `squash`, `rebase`). Never retry with another method, and never
+resolve or bypass the error.
 
 ## Step 4 — Switch to the base branch and sync
 
@@ -301,7 +317,7 @@ in `${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md` (never a bare ID beside a
 URL): the guide check (the guide path with its verify line, the not-needed
 reason, guide pending with the `Refs` switch, or wiki off), the children check (no
 children, or how many, all done), the description check (`readiness` or
-`manual`), committed (or clean), pushed, merged (`[PR #<n>](<prUrl>)` /
+`manual`), committed (or clean), pushed, merged with `<method>` (`[PR #<n>](<prUrl>)` /
 `[MR !<n>](<mrUrl>)`, commit `[<shortSha>](<commitUrl>)`), now on
 `[<base>](<branchUrl>)`, and `[<ID>](<url>)` moved to done (or left In
 Review with the guide pending). If any step stopped early, report which one

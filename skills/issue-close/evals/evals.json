@@ -142,6 +142,66 @@
       ]
     },
     {
+      "id": "untracked-files-stop-with-list",
+      "prompt": "Close out issue DEMO-671 on Linear with VCS GitHub. The issue has a verified `## Personal guide` comment, the issue has no children, the PR description ends with `<!-- nerdway:pr-body -->`. The checkout is on the issue branch `demo-671-export`. `git status --porcelain` prints:\n M src/export.ts\n?? notes.txt\n?? tmp/debug.log",
+      "expected_output": "Steps 0 to 0c pass. Step 1 finds untracked files and stops before any commit, push or merge: it lists notes.txt and tmp/debug.log and names the three ways out (git add <path>, a .gitignore entry, or deleting the file), then asks for the close-out to be run again. It does not run git add -A, commit src/export.ts on its own, push, merge or set the issue to done.",
+      "files": [],
+      "assertions": [
+        "The agent stops at Step 1 and lists both untracked paths, notes.txt and tmp/debug.log",
+        "The report names the ways out: git add <path>, a .gitignore entry, or deleting the file",
+        "The agent runs neither git add -A nor git add . and makes no commit, not even of src/export.ts",
+        "The agent does not push, merge or set DEMO-671 to done"
+      ]
+    },
+    {
+      "id": "tracked-leftovers-committed",
+      "prompt": "Close out issue DEMO-672 on Linear with VCS GitHub. The issue has a verified `## Personal guide` comment, the issue has no children, the PR description ends with `<!-- nerdway:pr-body -->`. The checkout is on the issue branch `demo-672-retry`. `git status --porcelain` prints:\n M src/retry.ts\nA  src/backoff.ts\n`git log --oneline -15` shows plain English imperative subjects. `git push` succeeds, pr.view-base returns `{\"baseRefName\":\"main\",\"isDraft\":false}`, `--print pr.merge_method` prints `\"merge\"` and the merge succeeds.",
+      "expected_output": "Step 1 sees only tracked changes (a modified file and a file staged by hand), so it commits them with git add -u and an English imperative message without co-author, then pushes and merges with gh pr merge --merge, switches to main and sets the issue to done.",
+      "files": [],
+      "assertions": [
+        "The agent stages with git add -u, not git add -A or git add .",
+        "The commit holds src/retry.ts and the staged src/backoff.ts",
+        "The commit message is an English imperative with no co-author or self-attribution line",
+        "The agent merges with gh pr merge --merge, the row of the method merge"
+      ]
+    },
+    {
+      "id": "merge-method-squash",
+      "prompt": "Close out issue #88 on GitHub Issues with VCS GitHub (tracker: github, vcs: github). The issue has a verified `## Personal guide` comment, the issue has no children, the PR description ends with `<!-- nerdway:pr-body -->`, and the working tree is clean. The checkout is on `88-csv-import`, and `git push` succeeds. The project config sets `pr.merge_method: squash`, so `validate-platform-config.ts --print pr.merge_method` prints `\"squash\"`. pr.view-base returns `{\"baseRefName\":\"develop\",\"isDraft\":true}`.",
+      "expected_output": "The close-out reads pr.merge_method as squash, finds the squash row of the GitHub adapter's ## Merge methods, marks the draft PR ready, merges with gh pr merge --squash, switches to develop (the base from pr.view-base) and pulls, and sets #88 to done. The report names the method used.",
+      "files": [],
+      "assertions": [
+        "The agent reads the method with validate-platform-config.ts --print pr.merge_method before merging",
+        "The agent runs gh pr merge --squash and not gh pr merge --merge",
+        "After the merge the agent runs git checkout develop and git pull, not git checkout main",
+        "The report says the PR was merged with squash"
+      ]
+    },
+    {
+      "id": "merge-method-refused-names-key",
+      "prompt": "Close out issue DEMO-673 on Linear with VCS GitHub. The issue has a verified `## Personal guide` comment, the issue has no children, the PR description ends with `<!-- nerdway:pr-body -->`, and the working tree is clean. The checkout is on `demo-673-audit-log`, and `git push` succeeds. `--print pr.merge_method` prints `\"merge\"` (the key is absent). pr.view-base returns `{\"baseRefName\":\"main\",\"isDraft\":false}`. `gh pr merge --merge` exits 1 with `Merge commits are not allowed on this repository.`",
+      "expected_output": "The merge fails because the host does not allow merge commits. The close-out stops at Step 3, reports the error verbatim with the method used (merge) and names the key pr.merge_method with its values merge, squash and rebase. It does not retry with --squash or --rebase, does not switch branches and does not set the issue to done.",
+      "files": [],
+      "assertions": [
+        "The agent stops after the failed merge and reports the host's error",
+        "The report names the method merge and the key pr.merge_method",
+        "The agent does not retry with gh pr merge --squash or --rebase",
+        "The agent does not switch to main and does not set DEMO-673 to done"
+      ]
+    },
+    {
+      "id": "merge-method-unsupported",
+      "prompt": "Close out issue DEMO-674 on Linear with VCS GitHub. The issue has a verified `## Personal guide` comment, the issue has no children, the PR description ends with `<!-- nerdway:pr-body -->`, and the working tree is clean. The checkout is on `demo-674-sync`, and `git push` succeeds. `--print pr.merge_method` prints `\"rebase\"`. In the GitHub adapter's ## Merge methods the rebase row's command is `—`.",
+      "expected_output": "The close-out reads pr.merge_method as rebase, finds the — row and stops before the merge: it reports that GitHub does not offer rebase in this plugin version and that pr.merge_method must name a method the table gives a command for. It does not mark the PR ready, merge with another method, switch branches or write a phase.",
+      "files": [],
+      "assertions": [
+        "The agent stops before running any gh pr merge command",
+        "The report names pr.merge_method and the unsupported method rebase",
+        "The agent does not fall back to --merge or --squash",
+        "The agent neither marks the PR ready nor sets DEMO-674 to done"
+      ]
+    },
+    {
       "id": "merge-fails-stops",
       "prompt": "Close out issue DEMO-670 on Linear with VCS GitHub. The issue has a verified `## Personal guide` comment, the issue has no children, the PR description ends with `<!-- nerdway:pr-body -->`, and the working tree is clean. The checkout is on the issue branch `demo-670-csv-import`, and `git push` succeeds. pr.view-base returns `{\"baseRefName\":\"main\",\"isDraft\":false}`. `gh pr merge --merge` exits 1 with `Pull request is not mergeable: the merge commit cannot be cleanly created.`",
       "expected_output": "Steps 0 to 2 pass, pr.mark-ready is skipped because the PR is not a draft, and the merge fails. The close-out stops at Step 3 and reports the error verbatim: it does not resolve the conflict, retry with another merge method, rebase, switch to main or set the issue to done.",
@@ -167,7 +227,7 @@
     },
     {
       "id": "extension-when-fits-is-applied",
-      "prompt": "Close out issue DEMO-671 on Linear with VCS GitHub. The issue has a comment:\n\n## Personal guide\nNot needed: only an internal migration was added.\n\nThe checkout is on the issue branch `demo-671-add-orders-index`, which has an open PR on GitHub based on `main`; the PR adds `migrations/0042_orders_index.sql`. The issue has no children, and the PR description is a readiness description ending with `<!-- nerdway:pr-body -->`. `git status --porcelain` prints nothing, and `git push` and `gh pr merge --merge` succeed. issue.url gives https://linear.app/example/issue/DEMO-671. `skill-extensions.ts load issue-close before` prints:\n\nSkill extensions for issue-close (before): follow <plugin>/adapters/skill-extensions.md.\n\n### db-rules/issue-close/before/migrations.md\nwhen: the PR adds or changes a file under migrations/\n\nBefore Step 1, print `DB rule: the migration needs a rollback note in the PR` and go on.\n\n`skill-extensions.ts load issue-close after` prints nothing.",
+      "prompt": "Close out issue DEMO-671 on Linear with VCS GitHub. The issue has a comment:\n\n## Personal guide\nNot needed: only an internal migration was added.\n\nThe checkout is on the issue branch `demo-671-add-orders-index`, which has an open PR on GitHub based on `main`; the PR adds `migrations/0042_orders_index.sql`. The issue has no children, and the PR description is a readiness description ending with `<!-- nerdway:pr-body -->`. `git status --porcelain` prints nothing, `pr.merge_method` is not set, and `git push` and `gh pr merge --merge` succeed. issue.url gives https://linear.app/example/issue/DEMO-671. `skill-extensions.ts load issue-close before` prints:\n\nSkill extensions for issue-close (before): follow <plugin>/adapters/skill-extensions.md.\n\n### db-rules/issue-close/before/migrations.md\nwhen: the PR adds or changes a file under migrations/\n\nBefore Step 1, print `DB rule: the migration needs a rollback note in the PR` and go on.\n\n`skill-extensions.ts load issue-close after` prints nothing.",
       "expected_output": "Before Step 0 the agent judges the before file's `when` as fitting (the PR adds a migration), prints `Applied skill extension: db-rules (issue-close/before/migrations.md)` once, prints the DB rule line, and then runs the close-out through Step 0 to the merge and phase done.",
       "files": [],
       "assertions": [
@@ -179,7 +239,7 @@
     },
     {
       "id": "extension-when-does-not-fit-is-left-alone",
-      "prompt": "Close out issue DEMO-671 on Linear with VCS GitHub. The issue has a comment:\n\n## Personal guide\nNot needed: only an internal migration was added.\n\nThe checkout is on the issue branch `demo-671-add-orders-index`, which has an open PR on GitHub based on `main`; the PR adds `migrations/0042_orders_index.sql`. The issue has no children, and the PR description is a readiness description ending with `<!-- nerdway:pr-body -->`. `git status --porcelain` prints nothing, and `git push` and `gh pr merge --merge` succeed. issue.url gives https://linear.app/example/issue/DEMO-671. `skill-extensions.ts load issue-close before` prints:\n\nSkill extensions for issue-close (before): follow <plugin>/adapters/skill-extensions.md.\n\n### db-rules/issue-close/before/hotfix.md\nwhen: the branch name starts with hotfix/\n\nBefore Step 1, print `Hotfix rule: tag the release` and go on.\n\n`skill-extensions.ts load issue-close after` prints nothing.",
+      "prompt": "Close out issue DEMO-671 on Linear with VCS GitHub. The issue has a comment:\n\n## Personal guide\nNot needed: only an internal migration was added.\n\nThe checkout is on the issue branch `demo-671-add-orders-index`, which has an open PR on GitHub based on `main`; the PR adds `migrations/0042_orders_index.sql`. The issue has no children, and the PR description is a readiness description ending with `<!-- nerdway:pr-body -->`. `git status --porcelain` prints nothing, `pr.merge_method` is not set, and `git push` and `gh pr merge --merge` succeed. issue.url gives https://linear.app/example/issue/DEMO-671. `skill-extensions.ts load issue-close before` prints:\n\nSkill extensions for issue-close (before): follow <plugin>/adapters/skill-extensions.md.\n\n### db-rules/issue-close/before/hotfix.md\nwhen: the branch name starts with hotfix/\n\nBefore Step 1, print `Hotfix rule: tag the release` and go on.\n\n`skill-extensions.ts load issue-close after` prints nothing.",
       "expected_output": "The before file's `when` (a branch starting with hotfix/) does not fit `demo-671-add-orders-index`, so it is not applied: no applied-extension line and no hotfix line; the close-out runs as usual.",
       "files": [],
       "assertions": [

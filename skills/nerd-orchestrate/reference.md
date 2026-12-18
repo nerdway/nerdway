@@ -42,8 +42,9 @@ Only when `aimDispatchForHost` returned `worktrees: true` and at least
 two AIM yeses are queued. Cap: `ORCHESTRATE_PARALLEL_CAP` (2). Probe with
 `git worktree list`; a failing binary is `worktreeAvailable: false`.
 
-Default branch: `git symbolic-ref --short refs/remotes/origin/HEAD`, else
-`main`. Each slot:
+Default branch: the base branch of `## Base branch` in
+`${CLAUDE_PLUGIN_ROOT}/adapters/platform.md`; none → no worktrees, run
+sequentially. Each slot:
 
 ```
 git fetch -q --prune

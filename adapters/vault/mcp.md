@@ -1,8 +1,8 @@
 # Vault adapter: MCP connector
 
 Selected by tier `mcp`: the wiki directory is absent on this machine (a
-cloud session, for example) and a vault connector is connected: an MCP
-server whose tools read and write the user's wiki. The server is the user's
+cloud session, for example) and the vault connector the user named is
+connected: an MCP server whose tools read and write the user's wiki. The server is the user's
 and carries any name; nothing here depends on it. Every operation is a tool
 call, nothing is a file. The recipes give bare tool names such as
 `vault_read`; the full name is whatever the host shows for the connector
@@ -14,17 +14,21 @@ The probe is the calling skill's, in this order:
 
 1. Resolve `<WIKI>` once with
    `node "<plugin root>/scripts/resolve-vault.ts" --json "$(git rev-parse --show-toplevel)"`
-   (`${CLAUDE_PLUGIN_ROOT}` or two directories up from the skill). The
-   directory exists (`exists: true`) → tier `file`; this adapter is not read.
+   (`${CLAUDE_PLUGIN_ROOT}` or two directories up from the skill).
+   `enabled: false` (the wiki is off) → tier `none`, with no tool search,
+   no question and nothing queued. `exists: true` → tier `file`; this
+   adapter is not read.
 2. Otherwise look for the connector among the session's tools (`ToolSearch`
    where tools are deferred, else the tool list). When the output's
    `connector` is set (`wiki.connector` or `NERDWAY_WIKI_CONNECTOR`), take
-   that server. When it is `null`, search for the tools the table below
-   names (`vault_read`, `vault_patch`); failing that, for any connected
-   server that reads and writes notes in a vault. One server → tier `mcp`.
-   Several → ask the user which one holds the wiki and name
-   `wiki.connector` as the way to keep the answer. None → tier `none`: no
-   adapter, no read, no write.
+   that server → tier `mcp`. When it is `null`, search for the tools the
+   table below names (`vault_read`, `vault_patch`). A server found by its
+   tools alone is never written to: ask the user once whether it (or which
+   of several) holds the wiki, save a yes with
+   `node "<plugin root>/scripts/project-config.ts" set wiki.connector <server> --layer defaults`,
+   then tier `mcp`. A no, or a run where nothing can be asked
+   (`auto-issue-mode`, a subagent), → tier `none` for the session. None →
+   tier `none`: no adapter, no read, no write.
 
 The connector's vault is the user's own, so this tier is a live wiki: it
 serves reads and every write, guides and Checkpoints entries included. A

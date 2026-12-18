@@ -47,7 +47,7 @@ grep '"version"' ~/.cursor/plugins/local/nerdway/.claude-plugin/plugin.json
 | [Setup skill and project-config location](#setup-skill-and-project-config-location) | 0.88.0 | no | none; run `/nerdway:nerdway-setup` to check a vault-root `wiki.path` | `setup-state.ts --preflight` |
 | [Any vault connector, and writes through it](#0920-any-vault-connector-and-writes-through-it) | 0.92.0 | no | none, or set `wiki.connector` when several servers fit | `resolve-vault.ts --json` |
 | [The drain reads Done issues](#0970-the-drain-reads-done-issues) | 0.97.0 | no | once, `drain since <YYYY-MM-DD>` for entries queued before the last 30 days | `/nerdway:nerd-personal-docs drain` reports the issue counts |
-| [One slug per repository, without credentials](#0990-one-slug-per-repository-without-credentials) | 0.99.0 | only if your remote carries a login, a token, `ssh://`, a port, `_` or is on Azure DevOps | rename the entity page in your wiki if its slug changed; rotate a token that reached a synced wiki or a backup | the `slug:` line at session start |
+| [One slug per repository, without credentials](#01000-one-slug-per-repository-without-credentials) | 0.100.0 | only if your remote carries a login, a token, `ssh://`, a port, `_` or is on Azure DevOps | rename the entity page in your wiki if its slug changed; rotate a token that reached a synced wiki or a backup | the `slug:` line at session start |
 
 ## The plugin directory
 
@@ -134,7 +134,7 @@ The config directory is the first of these that applies:
 3. `%APPDATA%\nerdway` on Windows;
 4. `~/.config/nerdway`.
 
-The slug is the first line of a `.nerdbrain-slug` file in the repo root when there is one. Otherwise it comes from the host and the repository path of the `origin` remote, with every other character turned into `-`: `github.com/acme/app` becomes `github-com-acme-app` whatever URL form or login the remote uses (since 0.99.0; see [0.99.0: one slug per repository, without credentials](#0990-one-slug-per-repository-without-credentials)). A repository without a remote uses its directory name.
+The slug is the first line of a `.nerdbrain-slug` file in the repo root when there is one. Otherwise it comes from the host and the repository path of the `origin` remote, with every other character turned into `-`: `github.com/acme/app` becomes `github-com-acme-app` whatever URL form or login the remote uses (since 0.100.0; see [0.100.0: one slug per repository, without credentials](#01000-one-slug-per-repository-without-credentials)). A repository without a remote uses its directory name.
 
 What happens automatically: on session start, a leftover `## Platform` section in `CLAUDE.md` is copied into the user config when the case is clear. The plugin never writes or deletes `CLAUDE.md`. A section counts as a leftover only when one of its fenced `yaml` blocks names `tracker` or `vcs` as a top-level key; a `## Platform` heading with anything else under it is your own text, and the plugin leaves it alone without a message. When the section and an existing user config differ, the agent asks you once to keep the user config, take the repo values, or merge them, and runs the same command you can run yourself:
 
@@ -317,9 +317,34 @@ The drain (`/nerdway:nerd-personal-docs drain`) now reads the issues Done in the
 
 Use the date of the oldest issue you closed from a session without your wiki. The `## Checkpoint` answer the drain posts now carries an `Entry:` line naming the entry it wrote; answers posted before still count, so nothing is written twice.
 
-## 0.99.0: one slug per repository, without credentials
+## 0.99.0: the wiki is opt-in
 
-The project slug (see [Platform config in the user store](#platform-config-in-the-user-store)) is now built from the host and the repository path of the `origin` remote only, and holds only `a-z`, `0-9` and `-` ([ADR-0030](adr/0030-canonical-project-slug.md)). Before, a login or a token in the remote URL became part of the slug, and so of the session context, the config directory name, the drain stamp in the cache directory and the entity page name; and one repository got a different slug over `ssh://`, with a port, or over HTTPS and SSH on Azure DevOps.
+If you keep a wiki on your own machine (the default `<config dir>/wiki` exists, or `wiki.path` or `NERDWAY_WIKI` is set), nothing changes. Otherwise the wiki is now off until you turn it on, and nothing about it is injected, asked for or posted:
+
+- The session start prints no wiki block.
+- Closing an issue needs no `## Personal guide` comment. The pull request merges with `Fixes <ID>` and the issue reaches Done; no `## Pending guide`, `## Pending checkpoint` or `Not needed:` comment is posted.
+- A notes server you connected is never written to because of the tools it offers. The skills use the server you name in `wiki.connector` or `NERDWAY_WIKI_CONNECTOR`; for a server they find by its tools they ask you once, and save a yes to `wiki.connector`.
+
+Check the state; `enabled` is `true` when the wiki is on:
+
+```bash
+node <plugin dir>/scripts/resolve-vault.ts --json <your repo>
+```
+
+**Cloud sessions with a vault connector.** Where no nerdway config exists, as in a cloud session, the wiki is now off unless something there turns it on. Earlier versions found the connector by its tools. Set `NERDWAY_WIKI_CONNECTOR` to the server's name in that environment, or keep the key in a project config inside the repository (`.nerdway/config.yml`):
+
+```yaml
+wiki:
+  connector: <server name as your host shows it>
+```
+
+**Saying no.** `/nerdway:nerdway-setup` asks once whether you want a wiki. A no writes `wiki.enabled: false` to `<config dir>/config.yml`, which keeps the wiki off even when an empty `<config dir>/wiki` is left from an earlier setup. The environment variables above still turn it on.
+
+**Issues left In Review.** An issue that an earlier version left In Review with a `## Pending guide` because you had no wiki stays there. With the wiki off, move it to Done by hand.
+
+## 0.100.0: one slug per repository, without credentials
+
+The project slug (see [Platform config in the user store](#platform-config-in-the-user-store)) is now built from the host and the repository path of the `origin` remote only, and holds only `a-z`, `0-9` and `-` ([ADR-0031](adr/0031-canonical-project-slug.md)). Before, a login or a token in the remote URL became part of the slug, and so of the session context, the config directory name, the drain stamp in the cache directory and the entity page name; and one repository got a different slug over `ssh://`, with a port, or over HTTPS and SSH on Azure DevOps.
 
 The slugs of `https://github.com/acme/app(.git)` and `git@github.com:acme/app.git` stay `github-com-acme-app`, and a `.nerdbrain-slug` file still wins. These change:
 

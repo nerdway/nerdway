@@ -1,4 +1,4 @@
-# ADR-0030: The project slug comes from the remote's host and path only
+# ADR-0031: The project slug comes from the remote's host and path only
 
 ## Status
 

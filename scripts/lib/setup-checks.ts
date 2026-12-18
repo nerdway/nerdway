@@ -10,6 +10,7 @@ export const CONTRACT_VERSION = 1;
 
 /** Probes the state builder implements. A check names one; a new check that reuses a probe is data only. */
 export const PROBE_IDS = [
+  "wiki-choice",
   "wiki-dir",
   "defaults-file",
   "machine-kind",
@@ -29,7 +30,7 @@ export type Area = (typeof AREAS)[number];
 export type Scope = "global" | "project";
 
 /** Config keys nerdway-setup may edit itself. Everything else is handed off. */
-export const OWNED_KEYS = ["wiki.path"] as const;
+export const OWNED_KEYS = ["wiki.enabled", "wiki.path", "wiki.connector"] as const;
 
 export type Fix =
   | { kind: "config-key"; key: (typeof OWNED_KEYS)[number]; layer: "defaults" | "project" }

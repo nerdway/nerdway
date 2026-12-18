@@ -1326,9 +1326,37 @@ test("the real contract freezes vault-write-live-and-verified and close enforces
 test("the real PersonalGuide is pending instead of no-vault and carries the verify line", () => {
   const guide = realContract.schemas.find((entry) => entry.id === "PersonalGuide");
   assert.ok(guide);
-  assert.deepEqual(guide.schema.properties?.outcome?.enum, ["written", "updated", "not-needed", "pending"]);
+  assert.deepEqual(guide.schema.properties?.outcome?.enum, ["written", "updated", "not-needed", "pending", "wiki-off"]);
   assert.equal(guide.schema.properties?.verification?.type, "string");
   const update = realContract.schemas.find((entry) => entry.id === "EntityPageUpdate");
   assert.equal(update?.schema.properties?.pending?.type, "boolean");
   assert.equal(update?.schema.properties?.verification?.type, "string");
+});
+
+test("the real contract lets the wiki off skip the guide and the Checkpoints entry, decided by resolve-vault.ts alone", () => {
+  for (const id of ["session-summary-requires-checkpoint", "vault-write-live-and-verified"]) {
+    const rule = realContract.frozenRules?.find((entry) => entry.id === id);
+    assert.match(rule?.rule ?? "", /`enabled: false`/, id);
+    assert.match(rule?.rule ?? "", /resolve-vault\.ts --json/, id);
+  }
+  const guide = realContract.schemas.find((entry) => entry.id === "PersonalGuide");
+  assert.ok(guide?.schema.properties?.outcome?.enum?.includes("wiki-off"));
+  const summary = realContract.schemas.find((entry) => entry.id === "SessionSummary");
+  assert.match(summary?.schema.properties?.checkpoint?.description ?? "", /skipped: wiki off/);
+  const personalDocs = realContract.nodes.find((node) => node.id === "personal-docs");
+  assert.match(personalDocs?.failure.fallback ?? "", /wiki off[^;]*does not run/);
+  const wikiWrite = realContract.nodes.find((node) => node.id === "wiki-write");
+  assert.match(wikiWrite?.failure.fallback ?? "", /wiki off/);
+  const close = realContract.nodes.find((node) => node.id === "close");
+  const gate = close?.gates.find((entry) => entry.rule === "vault-write-live-and-verified");
+  assert.match(gate?.description ?? "", /wiki off[^;]*no `## Personal guide` comment is needed/);
+  assert.match(gate?.description ?? "", /issue-close runs itself/);
+});
+
+test("PlatformConfig.wiki.enabled is an optional boolean", () => {
+  const schema = realContract.schemas.find((entry) => entry.id === "PlatformConfig");
+  const wiki = schema?.schema.properties?.wiki;
+  assert.equal(wiki?.properties?.enabled?.type, "boolean");
+  assert.ok(!wiki?.required?.includes("enabled"));
+  assert.doesNotMatch(wiki?.properties?.connector?.description ?? "", /takes the connected server/);
 });

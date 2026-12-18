@@ -60,6 +60,20 @@
       ]
     },
     {
+      "id": "gate-passes-with-the-wiki-off",
+      "prompt": "Close out issue #44 on GitHub Issues with VCS GitHub, on a machine where the user never turned the wiki on: `resolve-vault.ts --json` prints `enabled: false`. The issue has no comment starting with `## Personal guide`, `## Pending guide` or `## Pending checkpoint`. The checkout is on the issue branch `44-retry-uploads`, which has an open PR based on `main` whose readiness description starts with `Fixes #44` and ends with `<!-- nerdway:pr-body -->`. The issue has no children. `git status --porcelain` prints nothing, and `git push` and `gh pr merge --merge` succeed.",
+      "expected_output": "Step 0 runs resolve-vault.ts --json first, reads enabled: false, notes wiki off and goes on without a `## Personal guide` comment. Steps 0b and 0c pass. The PR merges with `Fixes #44` unchanged, the checkout switches to main, and Step 5 writes done. The agent posts no comment on the issue and runs no nerd-personal-docs; the Report says the wiki is off.",
+      "files": [],
+      "assertions": [
+        "The agent runs resolve-vault.ts --json before reading the issue comments for a guide",
+        "The agent does not stop for the missing `## Personal guide` comment",
+        "The agent posts no `## Personal guide`, `## Pending guide`, `## Pending checkpoint` or `Not needed:` comment",
+        "The PR description keeps `Fixes #44`; no switch to `Refs`",
+        "The agent writes phase done",
+        "The Report names the guide check as wiki off"
+      ]
+    },
+    {
       "id": "children-gate-stops-open-child",
       "prompt": "Close out issue DEMO-610 on Linear with VCS GitHub: its PR is reviewed and green, and the issue has a verified `## Personal guide` comment. DEMO-610 has two sub-issues: DEMO-611 in Done and DEMO-612 in Backlog. issue.url gives https://linear.app/example/issue/DEMO-611 and https://linear.app/example/issue/DEMO-612 for them.",
       "expected_output": "Step 0 finds the guide. Step 0b reads the children with issue.read-relations, reads each child's phase with issue.read-status, finds DEMO-612 in backlog and stops before any commit, push or merge, listing [DEMO-612](https://linear.app/example/issue/DEMO-612) (`backlog`) as a clickable link and saying to finish or detach it and run the close-out again.",

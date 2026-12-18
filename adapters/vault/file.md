@@ -15,6 +15,7 @@ the calling skill resolves `<WIKI>` and checks that directory before
 anything else, so a connector that happens to be configured on a machine
 with the files never wins over them. Tier `none` (no directory and no
 connector) selects no adapter: nothing is read and nothing is written.
+With `enabled: false` the wiki is off: tier `none`, nothing queued.
 
 Reads work on every machine that has the directory. Writes of a personal
 guide or a Checkpoints entry need the **live wiki**: `resolve-vault.ts
@@ -46,15 +47,14 @@ holds `guides/`, `entities/`, `index.md` and `log.md`: any directory, for
 example the wiki subfolder of an Obsidian vault. Every path below is
 relative to it; no skill appends a fixed segment. Older prompts call the
 same path `<VAULT>`. `--json` prints
-`{path, source, exists, live, machine, reason, connector}` where `source` is
+`{path, source, exists, live, machine, reason, connector, enabled}` where `source` is
 `env`, `project`, `defaults` or `default`, `machine` is `workstation` or
 `remote`, `reason` is `workstation`, `remote` or `missing` and `connector`
-is the MCP server the user named for the wiki, or `null`; pass `--host <host>`
+is the MCP server the user named for the wiki, or `null`; `enabled` is
+whether the user turned the wiki on. Pass `--host <host>`
 with the detected host so a chat host counts as remote. The command
-does not create the directory. Resolution order is documented on
-`resolveVault` in `scripts/lib/nerdway-config.ts`: env `NERDWAY_WIKI`,
-then legacy env `NERDBRAIN_VAULT`, then `wiki.path` in the project
-config, then in the user defaults config, then `<config dir>/wiki`.
+does not create the directory. The resolution order is documented on
+`resolveVault` in `scripts/lib/nerdway-config.ts`.
 
 Absolute paths under `<WIKI>`:
 

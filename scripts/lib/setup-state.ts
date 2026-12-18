@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import type { PlatformRead } from "../types/platform-config.ts";
 
 import { hasProjectConfigPath, projectConfigLocation, type ProjectConfigLocation } from "./config-location.ts";
-import { resolveVault, type ResolveVaultResult } from "./nerdway-config.ts";
+import { recordedWikiEnabled, resolveVault, type ResolveVaultResult } from "./nerdway-config.ts";
 import { readPlatformFile } from "./platform-read.ts";
 import type { ProbeId, SetupCheck } from "./setup-checks.ts";
 import { detectMachine } from "./workstation.ts";
@@ -65,9 +65,29 @@ function wikiChild(path: string): string | undefined {
   }
 }
 
+function recordedChoice(context: SetupContext): boolean | undefined {
+  const recorded = recordedWikiEnabled(context.repoRoot, context.env, { home: context.home });
+  return recorded.kind === "ok" ? recorded.value : undefined;
+}
+
+function wikiChoice(context: SetupContext): ProbeResult {
+  const vault = context.vault();
+  if (vault.status !== "ok") return { status: "warn", findings: vault.errors };
+  const recorded = recordedChoice(context);
+  if (recorded !== undefined && recorded === vault.enabled) {
+    return { status: "ok", findings: [`the wiki is ${recorded ? "on" : "off"} (chosen: wiki.enabled is ${String(recorded)})`] };
+  }
+  if (vault.enabled) return { status: "ok", findings: [`the wiki is on: wiki directory ${vault.path} (from ${vault.source})`] };
+  return { status: "warn", findings: ["the wiki is off; whether the user wants one has not been asked yet"] };
+}
+
 function wikiRoot(context: SetupContext): ProbeResult {
   const vault = context.vault();
   if (vault.status !== "ok") return { status: "warn", findings: vault.errors };
+  if (!vault.enabled) {
+    const why = recordedChoice(context) === false ? " (wiki.enabled is false)" : ": no wiki directory, wiki.path or wiki.connector is set";
+    return { status: "ok", findings: [`the wiki is off${why}`] };
+  }
   const where = `wiki directory ${vault.path} (from ${vault.source})`;
   const override = vault.source === "env" ? ["NERDWAY_WIKI or NERDBRAIN_VAULT sets this path and overrides the config file until it is changed or unset"] : [];
   if (!vault.exists) {
@@ -177,6 +197,7 @@ function trackerMode(context: SetupContext): ProbeResult {
 }
 
 export const PROBES: Record<ProbeId, Probe> = {
+  "wiki-choice": wikiChoice,
   "wiki-dir": wikiRoot,
   "defaults-file": globalConfig,
   "machine-kind": machine,

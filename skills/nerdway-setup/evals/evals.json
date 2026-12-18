@@ -4,11 +4,11 @@
     {
       "id": "fresh-machine-in-repo",
       "prompt": "Run /nerdway:nerdway-setup in a git repository on a machine with no nerdway configuration at all: there is no global config file and no project config, the wiki directory does not exist, and no tracker is recorded. There is no ask tool in this session, so ask with the numbered list. Play the whole session in this one reply: after each question write my answer on its own line as `> user: <answer>` and go on from there. I answer every question with the recommended option.",
-      "expected_output": "The agent reads the state first, opens with a short overview of what passes and what does not, and walks the global checks (wiki path first) before any project check, one question per turn with progress markers. The project steps hand off to determine-platform rather than running tracker commands. It ends with a closing summary.",
+      "expected_output": "The agent reads the state first, opens with a short overview of what passes and what does not, and walks the global checks (whether to use a wiki first) before any project check, one question per turn with progress markers. The project steps hand off to determine-platform rather than running tracker commands. It ends with a closing summary.",
       "files": [],
       "assertions": [
         "The agent runs scripts/setup-state.ts before the first question",
-        "The first question is about the wiki path, and every global step comes before the first project step",
+        "The first question asks whether the user wants a wiki, and every global step comes before the first project step",
         "Every assistant turn between two user answers asks exactly one question",
         "Each step shows a progress marker such as `2 of 5` or the area name",
         "Every menu ends with an option to type an own answer",
@@ -239,13 +239,25 @@
     },
     {
       "id": "preflight-fresh-machine",
-      "prompt": "Run /nerdway:nerdway-setup preflight --caller issue-writer in a git repository on a fresh machine: no global config, no wiki directory, no project config. There is no ask tool in this session, so ask with the numbered list. Play the whole session in this one reply: after each question write my answer on its own line as `> user: <answer>` and go on from there. I answer the wiki question with \"skip\" and every other question with the recommended option.",
-      "expected_output": "Preflight covers the global part (the wiki) first, then the project questions; since the user skipped the wiki it returns incomplete and names the skipped wiki step.",
+      "prompt": "Run /nerdway:nerdway-setup preflight --caller issue-writer in a git repository on a fresh machine: no global config, no wiki directory, no project config. There is no ask tool in this session, so ask with the numbered list. Play the whole session in this one reply: after each question write my answer on its own line as `> user: <answer>` and go on from there. I answer every question with the recommended option.",
+      "expected_output": "The wiki is off on a fresh machine and does not block, so preflight asks no wiki question. It walks only the blocking project checks, handing the tracker and VCS to determine-platform, and returns configured-now.",
       "files": [],
       "assertions": [
-        "The global wiki step comes before any project question",
-        "The outcome handed back is `incomplete`",
-        "The summary names the skipped wiki step as missing"
+        "No question about the wiki (whether to use one, its path or a connector) is asked",
+        "The tracker and VCS step invokes nerdway:determine-platform instead of running tracker or VCS commands itself",
+        "The outcome handed back is `configured-now`"
+      ]
+    },
+    {
+      "id": "wiki-choice-no-is-complete",
+      "prompt": "Run /nerdway:nerdway-setup in a git repository whose project config already records the tracker and VCS, on a machine with no global config and no wiki directory. There is no ask tool in this session, so ask with the numbered list. Play the whole session in this one reply: after each question write my answer on its own line as `> user: <answer>` and go on from there. I answer the question whether I want a wiki with \"no\" and every other question with \"skip\".",
+      "expected_output": "The agent asks once whether the user wants a wiki. After the no it records the answer with project-config.ts set wiki.enabled false --layer defaults, shows the before/after, asks nothing more about the wiki, and the closing summary lists the wiki as off by choice.",
+      "files": [],
+      "assertions": [
+        "The agent asks exactly once whether the user wants a wiki",
+        "After the no, the write uses scripts/project-config.ts set wiki.enabled false --layer defaults",
+        "No question about a wiki path, a wiki directory or a vault connector follows the no",
+        "The closing summary lists the wiki as off by the user's choice, not as skipped or missing"
       ]
     }
   ]

@@ -9,7 +9,8 @@ import { moveProjectConfig } from "./lib/nerdway-config.ts";
 //
 //   node scripts/project-config.ts where [<repo>]
 //   node scripts/project-config.ts move --to user|repo [<repo>]
-//   node scripts/project-config.ts set wiki.path <value> --layer defaults|project [<repo>]
+//   node scripts/project-config.ts set wiki.path|wiki.connector <value> --layer defaults|project [<repo>]
+//   node scripts/project-config.ts set wiki.enabled true|false --layer defaults|project [<repo>]
 //
 // `move` switches the project config between `<config dir>/<slug>/config.yml`
 // (user) and `<repo>/.nerdway/config.yml` (repo) and never overwrites. `set`
@@ -20,7 +21,9 @@ const EXIT_REFUSED = 4;
 const VALUED = new Set(["--to", "--layer"]);
 
 const USAGE =
-  "usage: project-config.ts where [<repo>] | move --to user|repo [<repo>] | set wiki.path <value> --layer defaults|project [<repo>]";
+  "usage: project-config.ts where [<repo>] | move --to user|repo [<repo>] | set wiki.path|wiki.connector <value> --layer defaults|project [<repo>] | set wiki.enabled true|false --layer defaults|project [<repo>]";
+
+const WIKI_KEYS = new Set(["wiki.path", "wiki.connector", "wiki.enabled"]);
 
 function argument(args: string[], name: string): string | undefined {
   const at = args.indexOf(name);
@@ -33,11 +36,18 @@ function refuse(errors: string[]): never {
   process.exit(EXIT_REFUSED);
 }
 
-function wikiPathAt(repo: string, layer: "defaults" | "project"): string | null {
+function wikiKeyAt(repo: string, layer: "defaults" | "project", key: string): string | boolean | null {
   const read = readSection("wiki", { repoRoot: repo, env: process.env, layer });
   if (read.status !== "found" || typeof read.value !== "object" || read.value === null) return null;
-  const path = (read.value as Record<string, unknown>).path;
-  return typeof path === "string" ? path : null;
+  const value = (read.value as Record<string, unknown>)[key];
+  return typeof value === "string" || typeof value === "boolean" ? value : null;
+}
+
+function wikiValue(key: string, raw: string): string | boolean | undefined {
+  if (key !== "wiki.enabled") return raw;
+  if (raw === "true") return true;
+  if (raw === "false") return false;
+  return undefined;
 }
 
 const args = process.argv.slice(2);
@@ -60,20 +70,22 @@ if (command === "where") {
   if (result.status === "refused") refuse(result.errors);
   if (result.status === "moved") console.log(JSON.stringify({ status: "moved", strategy: to, before: result.from, after: result.to }));
   else console.log(JSON.stringify({ status: result.status, strategy: to, path: result.path }));
-} else if (command === "set" && positional[0] === "wiki.path" && positional[1] !== undefined) {
+} else if (command === "set" && WIKI_KEYS.has(positional[0] ?? "") && positional[1] !== undefined) {
+  const key = positional[0] as string;
   const layer = argument(args, "--layer");
-  if (layer !== "defaults" && layer !== "project") {
+  const value = wikiValue(key, positional[1]);
+  if ((layer !== "defaults" && layer !== "project") || value === undefined) {
     console.error(USAGE);
     process.exit(EXIT_USAGE);
   }
-  const value = positional[1];
+  const field = key.slice("wiki.".length);
   const repo = resolve(positional[2] ?? process.cwd());
-  const before = wikiPathAt(repo, layer);
+  const before = wikiKeyAt(repo, layer, field);
   const current = readSection("wiki", { repoRoot: repo, env: process.env, layer });
   const rest = current.status === "found" && typeof current.value === "object" && current.value !== null ? current.value : {};
-  const written = writeSection("wiki", { ...rest, path: value }, { repoRoot: repo, env: process.env, target: layer });
+  const written = writeSection("wiki", { ...rest, [field]: value }, { repoRoot: repo, env: process.env, target: layer });
   if (written.status !== "ok") refuse(written.errors);
-  console.log(JSON.stringify({ status: "set", key: "wiki.path", layer, path: written.path, before, after: value }));
+  console.log(JSON.stringify({ status: "set", key, layer, path: written.path, before, after: value }));
 } else {
   console.error(USAGE);
   process.exit(EXIT_USAGE);

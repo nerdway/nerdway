@@ -930,6 +930,69 @@ test("resolveVault: the connector is null until env or wiki.connector names one,
   }
 });
 
+test("resolveVault: the wiki is off on a bare machine and each trigger alone turns it on", () => {
+  const root = mkdtempSync(join(tmpdir(), "nerdway-vault-enabled-"));
+  try {
+    const { env, repo, configDir } = configEnv(root);
+    const bare = vaultOf(repo, env);
+    assert.equal(bare.status === "ok" && bare.enabled, false);
+    for (const extra of [{ NERDWAY_WIKI: join(root, "w") }, { NERDBRAIN_VAULT: join(root, "w") }, { NERDWAY_WIKI_CONNECTOR: "notes" }]) {
+      const result = vaultOf(repo, { ...env, ...extra });
+      assert.equal(result.status === "ok" && result.enabled, true, JSON.stringify(extra));
+    }
+    for (const text of ["wiki:\n  path: /somewhere\n", "wiki:\n  connector: notes\n", "wiki:\n  enabled: true\n"]) {
+      writeFileSync(join(configDir, "config.yml"), text);
+      const result = vaultOf(repo, env);
+      assert.equal(result.status === "ok" && result.enabled, true, text);
+    }
+    rmSync(join(configDir, "config.yml"));
+    mkdirSync(join(configDir, "projects", "repo"), { recursive: true });
+    writeFileSync(join(configDir, "projects", "repo", "config.yml"), "wiki:\n  connector: team-vault\n");
+    const fromProject = vaultOf(repo, env);
+    assert.equal(fromProject.status === "ok" && fromProject.enabled, true);
+    rmSync(join(configDir, "projects"), { recursive: true });
+    mkdirSync(join(configDir, "wiki"));
+    const fromDirectory = vaultOf(repo, env);
+    assert.equal(fromDirectory.status === "ok" && fromDirectory.enabled, true);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("resolveVault: a recorded wiki.enabled false wins over the directory and the config keys, not over the env", () => {
+  const root = mkdtempSync(join(tmpdir(), "nerdway-vault-disabled-"));
+  try {
+    const { env, repo, configDir } = configEnv(root);
+    mkdirSync(join(configDir, "wiki"));
+    writeFileSync(join(configDir, "config.yml"), "wiki:\n  enabled: false\n  path: /somewhere\n  connector: notes\n");
+    const off = vaultOf(repo, env);
+    assert.equal(off.status === "ok" && off.enabled, false);
+    for (const extra of [{ NERDWAY_WIKI: join(configDir, "wiki") }, { NERDWAY_WIKI_CONNECTOR: "notes" }]) {
+      const result = vaultOf(repo, { ...env, ...extra });
+      assert.equal(result.status === "ok" && result.enabled, true, JSON.stringify(extra));
+    }
+    mkdirSync(join(configDir, "projects", "repo"), { recursive: true });
+    writeFileSync(join(configDir, "projects", "repo", "config.yml"), "wiki:\n  enabled: true\n");
+    const projectOn = vaultOf(repo, env);
+    assert.equal(projectOn.status === "ok" && projectOn.enabled, true);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("resolveVault: a non-boolean wiki.enabled is invalid", () => {
+  const root = mkdtempSync(join(tmpdir(), "nerdway-vault-enabled-invalid-"));
+  try {
+    const { env, repo, configDir } = configEnv(root);
+    writeFileSync(join(configDir, "config.yml"), "wiki:\n  enabled: maybe\n");
+    const result = vaultOf(repo, env);
+    assert.equal(result.status, "invalid");
+    assert.match(result.status === "invalid" ? result.errors.join("\n") : "", /wiki\.enabled: expected boolean/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("resolveVault: a non-string wiki.connector is invalid", () => {
   const root = mkdtempSync(join(tmpdir(), "nerdway-vault-connector-invalid-"));
   try {

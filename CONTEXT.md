@@ -61,6 +61,18 @@ copies reach other machines is the user's choice; the plugin relies on no
 sync.
 _Avoid_: notes folder, Obsidian database
 
+**Wiki off**:
+The state of a user who has not turned the wiki on, the default on a bare
+machine: `resolve-vault.ts --json` prints `enabled: false`. Env
+`NERDWAY_WIKI`, `NERDBRAIN_VAULT` or `NERDWAY_WIKI_CONNECTOR`, a recorded
+`wiki.enabled: true`, `wiki.path`, `wiki.connector` or an existing
+`<config dir>/wiki` turns it on; a recorded `wiki.enabled: false` keeps it
+off whatever the other keys say, the env variables excepted. With the wiki
+off nothing about it is injected, asked for or posted: tier `none`, no
+guide step, no Checkpoints entry, no queue comment, and the close-out
+reaches Done. Only that command decides it (ADR-0030).
+_Avoid_: no vault, wiki disabled (ambiguous with the kill-switch files)
+
 **Live wiki**:
 The user's own wiki as a session reaches it: the resolved directory on a
 user workstation (it exists and `detectMachine` says `workstation`), or the
@@ -71,9 +83,11 @@ _Avoid_: real vault, master copy
 
 **Vault connector**:
 An MCP server whose tools read and write the user's wiki, connected by the
-user under any name. The tier probe finds it by the tools it offers;
-`wiki.connector` or `NERDWAY_WIKI_CONNECTOR` names one only when several
-fit. No file of the plugin names a server or a tool prefix (ADR-0028).
+user under any name and named by them: `wiki.connector`,
+`NERDWAY_WIKI_CONNECTOR`, or a yes to the one question the tier probe asks
+about a server it found by its tools, saved to `wiki.connector`. A server
+found by its tools alone is never written to. No file of the plugin names a
+server or a tool prefix (ADR-0028, ADR-0030).
 _Avoid_: the nerdbrain connector, a tool prefix
 
 **Workstation**:
@@ -85,8 +99,8 @@ _Avoid_: local machine (ambiguous inside a sandbox), desktop
 **Pending guide**:
 A `## Pending guide` comment on the issue holding the full guide text that
 no live wiki could receive, with its path, mode and entity page; its
-sibling `## Pending checkpoint` holds a Checkpoints entry. The last resort
-when neither a live directory, a vault connector nor `workstation.exec` is
+sibling `## Pending checkpoint` holds a Checkpoints entry. The last resort,
+with the wiki on, when neither a live directory, a vault connector nor `workstation.exec` is
 reachable; the drain of `nerd-personal-docs` writes and verifies both from
 any session that reaches the live wiki.
 _Avoid_: draft guide, guide backlog
@@ -101,10 +115,10 @@ _Avoid_: project note, wiki page (ambiguous)
 The vault-availability signal: `file` (the resolved vault directory present,
 access through the filesystem), `mcp` (directory absent, the vault reachable
 through a vault connector, as in a Claude Code cloud session) or `none`
-(neither). Guide and Checkpoints writes need the live wiki: `file` on a
+(neither, or the wiki off). Guide and Checkpoints writes need the live wiki: `file` on a
 workstation, or `mcp`. `<WIKI>` is resolved once by `resolveVault` (env,
 then `wiki.path`, then `<config dir>/wiki`). The plugin's SessionStart hook
-probes `file` and `none`; `mcp` is found by the vault skills' own probe
+probes `file` and `none` and prints nothing with the wiki off; `mcp` is found by the vault skills' own probe
 (a search of the session's tools when the directory is absent), because the
 hook runs in a cloud session too but sees no connector tools, so there it
 injects only a hint pointing at that probe. The tier selects the vault

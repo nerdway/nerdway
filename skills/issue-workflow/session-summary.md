@@ -24,7 +24,7 @@ start with `## Session summary` and include:
 - every referenced issue, PR/MR, repo, commit, branch, file or comment formatted as a clickable Markdown link (`[label](url)`) per `${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md` *Clickable links*,
 - **Checkpoint** — the entity-page path that received the `## Checkpoints`
   entry with the verify line, or `pending: queued on the issue`, or the
-  explicit skip `skipped: no entity page`.
+  explicit skip `skipped: no entity page` or `skipped: wiki off`.
 
 The summary must be enough to resume from the tracker alone. The `metrics` section is
 where a run's `PlanContext.stats` and `gaps` become durable — the comment is the
@@ -58,9 +58,10 @@ the session is not finished, and it is not a green light for
 `session-summary-requires-checkpoint` holds it; `personal-docs` depends on
 `wiki-write`, and a failed write or verify on the live wiki kills the run.
 
-Skip only when the project has no entity page, and name that skip in the
-summary's **Checkpoint** field and in the report (`skipped: no entity
-page`). A queued entry is named the same way (`pending: queued on the
+Skip only when the project has no entity page, or the wiki is off
+(`enabled: false` from `resolve-vault.ts --json`: no write, no queue), and
+name that skip in the summary's **Checkpoint** field and in the report
+(`skipped: no entity page`, `skipped: wiki off`). A queued entry is named the same way (`pending: queued on the
 issue`). Never skip it silently; the Session summary comment is not a
 substitute for the entity-page entry. This entry is what
 `project-continue` reads back when the user asks "where were we" on this or

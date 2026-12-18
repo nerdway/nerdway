@@ -21,6 +21,7 @@ sections are:
   `gitlab`, `ado`, `jira`
 - `wiki` - `wiki`
 - `pr` - `pr`
+- `issue_gate` - `issue_gate`
 
 An **extension section** owns exactly `extensions.<id>`. The id must
 match `^[a-z][a-z0-9-]*$`. Core sections keep their own top-level keys;
@@ -34,6 +35,9 @@ wiki:
   connector: my-notes
 pr:
   collapse_details: true
+issue_gate:
+  enabled: true
+  exempt_prefixes: [feature/, hotfix/]
 extensions:
   demo:
     enabled: true
@@ -43,6 +47,39 @@ The `wiki` section holds two optional keys. `path` is the wiki directory.
 `connector` names the MCP server that reaches the wiki on a machine without
 that directory; leave it out unless more than one connected server offers
 vault tools, because the skills find a single connector by themselves.
+
+The `issue_gate` section holds two optional keys for the issue gate, the
+hook that reminds the agent about the issue and blocks `git commit` and
+`git push` on a branch without an issue ID (see "No commit without an
+issue" in the [user guide](USER-GUIDE.md#no-commit-without-an-issue)):
+
+- `enabled` (boolean): `false` turns the gate and the reminder off. In the
+  project file it applies to that project, in `<config dir>/config.yml`
+  to every project. It takes effect at the next prompt or commit, without
+  a restart. `NERDWAY_NO_ISSUE=1` in the agent's environment still turns
+  both off, whatever the file says.
+- `exempt_prefixes` (list of non-empty strings): branch name prefixes on
+  which commit and push need no issue ID and the reminder stays silent.
+  Absent, the list is `feature/` and `hotfix/`. An entry is a prefix, so
+  one without a trailing `/` also matches the whole name: `main` exempts
+  `main` (and `main-old`). An empty list exempts nothing.
+
+The schema declares no defaults for these keys, and `readIssueGate` in
+`scripts/lib/issue-gate.ts` reads the two files key by key: the project
+file over the defaults file over the built-in values. A project file that
+sets only `exempt_prefixes` keeps an `enabled: false` from the defaults
+file, and a project list replaces the defaults list rather than adding to
+it. Branches made by tools are not exempt by default; a project that wants
+them lists them:
+
+```yaml
+issue_gate:
+  exempt_prefixes: [feature/, hotfix/, dependabot/, renovate/, claude/, cursor/]
+```
+
+The agent can edit these files like any other, so the gate stays a guard
+against forgetting the rule, not a security boundary: its deny message
+tells the agent to ask the user instead of changing the setting itself.
 
 ## Schema subset
 
@@ -95,7 +132,7 @@ registry.registerSection(demo);
 ```
 
 Calling `createSectionRegistry()` returns a mutable copy of the built-in
-registry (platform, wiki, pr already registered). The module default is
+registry (platform, wiki, pr and issue_gate already registered). The module default is
 that same set, frozen, so tests and a future loader do not share
 mutable global state. Calling `registerSection(def)` without a registry
 uses the frozen default and throws.
@@ -120,10 +157,10 @@ The call `writeSection(id, value, { target: "defaults" | "project", repoRoot, en
 validates first, then patches through `patchSection` (a top-level key,
 or the `extensions.<id>` path). Comments and every other section stay.
 
-Platform, wiki and pull-request readers use this API:
-`readPlatformConfig`, `writePlatformConfig`, `resolveVault` and
-`validate-platform-config.ts --print pr.collapse_details`. They do not
-keep a private list of keys.
+Platform, wiki, pull-request and issue-gate readers use this API:
+`readPlatformConfig`, `writePlatformConfig`, `resolveVault`,
+`validate-platform-config.ts --print pr.collapse_details` and
+`readIssueGate`. They do not keep a private list of keys.
 
 ## Unknown content
 

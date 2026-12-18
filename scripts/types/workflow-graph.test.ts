@@ -1245,6 +1245,20 @@ test("PlatformConfig.pr.collapse_details is an optional boolean", () => {
   assert.ok(!pr.required?.includes("collapse_details"));
 });
 
+test("PlatformConfig.issue_gate is optional with a boolean enabled and a string list exempt_prefixes", () => {
+  const schema = realContract.schemas.find((entry) => entry.id === "PlatformConfig");
+  const gate = schema?.schema.properties?.issue_gate;
+  assert.ok(gate);
+  assert.equal(gate.type, "object");
+  assert.equal(gate.properties?.enabled?.type, "boolean");
+  assert.equal(gate.properties?.exempt_prefixes?.type, "array");
+  assert.equal(gate.properties?.exempt_prefixes?.items?.type, "string");
+  assert.match(gate.properties?.exempt_prefixes?.description ?? "", /feature\/.*hotfix\//);
+  assert.ok(!schema?.schema.required?.includes("issue_gate"));
+  assert.deepEqual(gate.required ?? [], []);
+  assert.match(schema?.description ?? "", /issue_gate/);
+});
+
 test("the real contract has a dispatch node after plan-draft, gated on In Progress, feeding implement", () => {
   const dispatch = realContract.nodes.find((node) => node.id === "dispatch");
   const implement = realContract.nodes.find((node) => node.id === "implement");

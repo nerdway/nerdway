@@ -6,11 +6,12 @@ store outside the repository.
 Defaults live in `<config dir>/config.yml`; the project overlay lives at the
 project-config location: `<config dir>/projects/<project-slug>/config.yml`
 (pre-0.90 installs keep the legacy `<config dir>/<project-slug>/config.yml`
-until a SessionStart migration moves it; `wiki` and `projects` are reserved
+until a SessionStart migration moves it; `wiki`, `projects` and `extensions` are reserved
 names and a project resolving to them reports an error instead of writing) (`user`, the
 default) or `.nerdway/config.yml` in the repository (`repo`, chosen when that
 file exists). A key present in the project file
-replaces the default's key whole; missing keys come from defaults. This file
+replaces the default's key whole (`issue_gate` and `skill_extensions` merge
+entry by entry); missing keys come from defaults. This file
 is the one recipe every skill uses to read that store. A skill's own list of
 sources decides **when** the config is consulted; this file decides **how**.
 Background: ADR-0018.
@@ -76,7 +77,7 @@ project slug the same way SessionStart does. Read
 the project file (`<repo>/.nerdway/config.yml` if it exists, else
 `<config dir>/<slug>/config.yml` if it exists), then `<config dir>/config.yml`.
 Each file is a YAML map of strings, booleans and nested maps. For every top-level key,
-the project file wins whole; keys missing there come from defaults. The
+the project file wins whole, except as above; keys missing there come from defaults. The
 merged object is the platform config. Its keys are listed in
 `determine-platform` (schema `PlatformConfig` in `workflow-graph.json`).
 

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { extractInlineSchemas, validateContract, type GraphContract } from "./workflow-graph.ts";
+import { extractInlineSchemas, sectionBody, tableRows, validateContract, type GraphContract } from "./workflow-graph.ts";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const realContract = JSON.parse(readFileSync(join(repoRoot, "workflow-graph.json"), "utf8")) as GraphContract;
@@ -1294,6 +1294,15 @@ test("the real contract binds the vcs axis to pr.merge_method and declares repo.
   assert.equal(vcs?.mergeMethods, "PlatformConfig.pr.merge_method");
   assert.ok(vcs?.sections.includes("Merge methods"));
   assert.ok(vcs?.operations.includes("repo.default-branch"));
+});
+
+test("every VCS adapter opens the draft PR/MR against <base>, the branch issue-start started from", () => {
+  for (const name of ["github", "gitlab", "ado"]) {
+    const source = readFileSync(join(repoRoot, "adapters", "vcs", `${name}.md`), "utf8");
+    const row = tableRows(sectionBody(source, "Operations") ?? "").find((cells) => cells[0] === "pr.create-draft");
+    assert.ok(row, `${name}: no pr.create-draft row`);
+    assert.match(row[1], /--(base|target-branch) <base>/, `${name}: pr.create-draft does not pass <base>`);
+  }
 });
 
 test("the real contract declares board.rights and status.create on the trackers axis", () => {

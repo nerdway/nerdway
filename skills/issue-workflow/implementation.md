@@ -54,8 +54,8 @@ here first:
      git push -u origin <branch>
      ```
 
-     and `pr.create-draft` from the VCS adapter with the title
-     `<ID>: <title>` and the body from its `## Magic words` section
+     and `pr.create-draft` from the VCS adapter with the base branch as
+     `<base>`, the title `<ID>: <title>` and the body from its `## Magic words` section
      (`Fixes <ID>`, a blank line, the one-paragraph summary).
 
    `Fixes <ID>` (one line per issue if the PR closes several) lets the

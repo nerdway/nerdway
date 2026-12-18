@@ -132,7 +132,7 @@ no model or tool attribution**.
 
 ## Step 3 — Open the draft PR/MR
 
-Run `pr.create-draft` from the VCS adapter with the title `<ID>: <title>` and
+Run `pr.create-draft` from the VCS adapter with `<base>`, the title `<ID>: <title>` and
 the body exactly as its `## Magic words` section prescribes — it starts with
 the line `Fixes <ID>` (one line per issue if the PR closes several) and ends
 with `<summary>`; a host without a tracker integration adds the issue

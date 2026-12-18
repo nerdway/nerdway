@@ -31,7 +31,7 @@ Used only when no platform config exists: read `git remote get-url origin`.
 | `repo.view` | `—` | project bootstrap supports GitHub only |
 | `repo.create` | `—` | project bootstrap supports GitHub only |
 | `repo.default-branch` | `glab repo view --output json` | `default_branch` is the project's default branch; read-only. Not run (same reason as `pr.review-comments`) |
-| `pr.create-draft` | `glab mr create --draft --yes --title "<ID>: <title>" --description "<body>"` | body per `## Magic words` |
+| `pr.create-draft` | `glab mr create --draft --yes --target-branch <base> --title "<ID>: <title>" --description "<body>"` | `<base>` from `## Base branch` in `adapters/platform.md`; body per `## Magic words` |
 | `pr.view` | `glab mr view --output json` | the MR's `title` and `description`; read-only |
 | `pr.diff` | `glab mr diff` | the MR's diff; read-only |
 | `pr.review-comments` | `glab mr note list --type diff -F json` | diff threads of the current MR. Thread id is `id`. Author `notes[].author.username`, text `notes[].body`, place `notes[].position.new_path` and `notes[].position.new_line`. Not run: glab 1.99.0 is installed and its `--help` shows these flags, but the CLI is unauthenticated (401) and this machine has no GitLab project. The CLI marks `mr note` experimental |

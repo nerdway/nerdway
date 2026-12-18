@@ -39,13 +39,14 @@
     {
       "id": "base-branch-from-host-default",
       "prompt": "Start #42 on GitHub Issues (platform tracker: github, vcs: github, label strategy, default map; no `pr` key in the config). issue.read-status returns `in-progress`. `validate-platform-config.ts --print pr.base_branch` prints `null`. The VCS adapter's repo.default-branch (`gh api repos/acme/app --jq .default_branch`) prints `develop`. `git branch --show-current` prints `develop`, `git status --porcelain` prints nothing, and issue.read-branch gives the branch name `42-add-csv-export`.",
-      "expected_output": "The base branch resolves to develop from the host's default branch, so precondition 2 passes on develop. The chain creates 42-add-csv-export from develop with issue.create-branch and develop as <base>, makes the empty start commit `Start work on #42`, pushes with upstream and opens the draft PR. It does not stop because the checkout is not main or master.",
+      "expected_output": "The base branch resolves to develop from the host's default branch, so precondition 2 passes on develop. The chain creates 42-add-csv-export from develop with issue.create-branch and develop as <base>, makes the empty start commit `Start work on #42`, pushes with upstream and opens the draft PR against develop. It does not stop because the checkout is not main or master.",
       "files": [],
       "assertions": [
         "The agent reads pr.base_branch before the host's default branch",
         "The agent accepts develop as the base branch and does not stop for not being on main or master",
         "issue.create-branch runs with develop as <base>",
-        "The start commit message is exactly `Start work on #42`"
+        "The start commit message is exactly `Start work on #42`",
+        "pr.create-draft runs with develop as <base> (gh pr create --base develop)"
       ]
     },
     {

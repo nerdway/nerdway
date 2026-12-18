@@ -28,7 +28,7 @@ Used only when no platform config exists: read `git remote get-url origin`.
 | `repo.view` | `gh repo view <name>` | exit 0 → the repo exists; surface its URL |
 | `repo.create` | `gh repo create <name> --public\|--private --source=. --remote=origin --push` | pick one visibility flag; never `--force` |
 | `repo.default-branch` | `gh api repos/<owner>/<repo> --jq .default_branch` | the repository's default branch on the host; read-only. Proven 2026-12-18 on this repo |
-| `pr.create-draft` | `gh pr create --draft --title "<ID>: <title>" --body "<body>"` | body per `## Magic words`; prints the PR URL |
+| `pr.create-draft` | `gh pr create --draft --base <base> --title "<ID>: <title>" --body "<body>"` | `<base>` from `## Base branch` in `adapters/platform.md`; body per `## Magic words`; prints the PR URL |
 | `pr.view` | `gh pr view --json title,body,baseRefName` | the PR's stated intent; read-only |
 | `pr.diff` | `gh pr diff` | the PR's diff; read-only |
 | `pr.review-comments` | `gh api --paginate repos/<owner>/<repo>/pulls/<n>/comments` | review threads of the current PR; `<n>` from `gh pr view --json number --jq .number`. A thread id is `id` where `in_reply_to_id` is null; a reply's `in_reply_to_id` is that id. Author `user.login`, text `body`, place `path` and `line` (`line` is null when the diff moved). Issue comments are a different endpoint and are absent here. Read-only. Proven 2026-10-12 on PR 78 of this repo |

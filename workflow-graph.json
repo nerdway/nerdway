@@ -611,7 +611,7 @@
           "conventions": {
             "type": "array",
             "title": "Conventions",
-            "description": "In-repo rules the plan must follow: CONTEXT.md terms, ADRs, commit style.",
+            "description": "In-repo rules the plan must follow, from the repository's own rule files, glossary, ADR folder and commit style, each item prefixed with its source file; one item starting with `sources:` names what was read and what was looked for and not found.",
             "items": {
               "type": "string"
             }

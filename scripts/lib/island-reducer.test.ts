@@ -10,7 +10,7 @@ test("plan happy path reduces five gatherers into typed context with zero gaps",
         repoLayout: "scripts/ holds the tooling, workflows/ the islands",
         commands: ["node --test 'scripts/**/*.test.ts'"],
       },
-      conventions: { items: ["ADR-0003: contract first", "CONTEXT.md: no code comments", "commits: Polish noun form"] },
+      conventions: { items: ["sources: read CONTEXT.md, docs/adr/ (29 ADRs); not found: AGENTS.md", "ADR-0003: contract first", "CONTEXT.md: no code comments", "commits: Polish noun form"] },
       priorPlans: { items: ["docs/plans/demo-311.md — dual manifests"] },
       trackerRelations: { items: ["DEMO-311 (Done): Cursor packaging — the base this builds on"] },
       vault: {
@@ -27,6 +27,7 @@ test("plan happy path reduces five gatherers into typed context with zero gaps",
   assert.equal(result.planContext.repoLayout, "scripts/ holds the tooling, workflows/ the islands");
   assert.deepEqual(result.planContext.commands, ["node --test 'scripts/**/*.test.ts'"]);
   assert.deepEqual(result.planContext.conventions, [
+    "sources: read CONTEXT.md, docs/adr/ (29 ADRs); not found: AGENTS.md",
     "ADR-0003: contract first",
     "CONTEXT.md: no code comments",
     "commits: Polish noun form",
@@ -38,7 +39,7 @@ test("plan happy path reduces five gatherers into typed context with zero gaps",
   assert.deepEqual(result.planContext.stats, {
     gatherers: [
       { source: "repo-layout", returned: 1, unique: 1 },
-      { source: "conventions", returned: 3, unique: 3 },
+      { source: "conventions", returned: 4, unique: 4 },
       { source: "prior-plans", returned: 1, unique: 1 },
       { source: "tracker-relations", returned: 1, unique: 1 },
       { source: "vault", returned: 3, unique: 3 },
@@ -58,7 +59,7 @@ test("duplicates are dropped and attributed to the first contributing gatherer",
   const result = reducePlanContext(
     {
       repoFacts: { repoLayout: "layout", commands: [] },
-      conventions: { items: ["shared rule", "ADR rule"] },
+      conventions: { items: ["shared rule", "ADR rule", "sources: read docs/adr/"] },
       priorPlans: { items: ["plans entry", "shared prior"] },
       trackerRelations: { items: ["shared prior", "tracker entry"] },
       vault: {
@@ -76,7 +77,7 @@ test("duplicates are dropped and attributed to the first contributing gatherer",
     result.planContext.stats.gatherers.map((row) => ({ source: row.source, returned: row.returned, unique: row.unique })),
     [
       { source: "repo-layout", returned: 0, unique: 0 },
-      { source: "conventions", returned: 2, unique: 2 },
+      { source: "conventions", returned: 3, unique: 3 },
       { source: "prior-plans", returned: 2, unique: 2 },
       { source: "tracker-relations", returned: 2, unique: 1 },
       { source: "vault", returned: 1, unique: 1 },
@@ -151,7 +152,7 @@ test("a failed repo gatherer keeps its zero row and flags every gap", () => {
   const result = reducePlanContext(
     {
       repoFacts: null,
-      conventions: { items: ["c"] },
+      conventions: { items: ["c", "sources: read CONTRIBUTING.md"] },
       priorPlans: { items: [] },
       trackerRelations: { items: [] },
       vault: null,
@@ -160,7 +161,7 @@ test("a failed repo gatherer keeps its zero row and flags every gap", () => {
   );
 
   assert.equal(result.planContext.repoLayout, "");
-  assert.deepEqual(result.planContext.conventions, ["c"]);
+  assert.deepEqual(result.planContext.conventions, ["c", "sources: read CONTRIBUTING.md"]);
   assert.deepEqual(result.projectContext, null);
   assert.deepEqual(result.gaps, [
     "repo-layout gatherer failed: repoLayout and commands are missing",
@@ -176,7 +177,7 @@ test("incomplete project context becomes null with a partial-context gap", () =>
   const result = reducePlanContext(
     {
       repoFacts: { repoLayout: "layout", commands: ["cmd"] },
-      conventions: { items: ["c"] },
+      conventions: { items: ["c", "sources: read CONTRIBUTING.md"] },
       priorPlans: { items: [] },
       trackerRelations: { items: [] },
       vault: { slug: "slug", decisions: [], activeContext: "", relatedPages: [] },
@@ -192,7 +193,7 @@ test("a failed tracker-relations gatherer contributes only its own gap", () => {
   const result = reducePlanContext(
     {
       repoFacts: { repoLayout: "layout", commands: ["cmd"] },
-      conventions: { items: ["c"] },
+      conventions: { items: ["c", "sources: read CONTRIBUTING.md"] },
       priorPlans: { items: ["p"] },
       trackerRelations: null,
       vault: { slug: "slug", decisions: ["d"], activeContext: "active", relatedPages: [] },
@@ -231,4 +232,50 @@ test("reuse candidates are capped at maxReuseChars with a note inside the cap", 
 test("a plan context without listed reuse candidates carries no reuseCandidates field", () => {
   assert.equal("reuseCandidates" in reducePlanContext(planOutput(), { maxRelatedPages: 3, maxPriorArt: 10 }).planContext, false);
   assert.equal("reuseCandidates" in reducePlanContext(planOutput([]), { maxRelatedPages: 3, maxPriorArt: 10 }).planContext, false);
+});
+
+const conventionsOutput = (conventions: { items: unknown } | null) => ({
+  repoFacts: { repoLayout: "layout", commands: ["cmd"] },
+  conventions,
+  priorPlans: { items: [] },
+  trackerRelations: { items: [] },
+  vault: { slug: "slug", decisions: ["d"], activeContext: "active", relatedPages: [] },
+});
+
+test("a conventions return with a sources item keeps it and reports no gap", () => {
+  const result = reducePlanContext(
+    conventionsOutput({
+      items: [
+        "sources: read CONTRIBUTING.md, doc/adr/ (2 ADRs); not found: AGENTS.md, CLAUDE.md, a glossary file",
+        "CONTRIBUTING.md: every change has a test",
+        "doc/adr/0002-use-postgres.md: Postgres is the only store",
+      ],
+    }),
+    { maxRelatedPages: 3, maxPriorArt: 10 },
+  );
+
+  assert.deepEqual(result.gaps, []);
+  assert.equal(result.planContext.conventions[0], "sources: read CONTRIBUTING.md, doc/adr/ (2 ADRs); not found: AGENTS.md, CLAUDE.md, a glossary file");
+  assert.equal(result.planContext.conventions.length, 3);
+});
+
+test("a conventions return without a sources item gets a gap saying where it looked is unknown", () => {
+  const result = reducePlanContext(conventionsOutput({ items: ["CONTRIBUTING.md: every change has a test"] }), {
+    maxRelatedPages: 3,
+    maxPriorArt: 10,
+  });
+
+  assert.deepEqual(result.gaps, [
+    "conventions gatherer named no sources: which rule files, glossary and ADR folder it read is unknown",
+  ]);
+  assert.equal(result.planContext.stats.gapsCount, 1);
+});
+
+test("a failed conventions gatherer reports one gap that names no fixed file", () => {
+  const result = reducePlanContext(conventionsOutput(null), { maxRelatedPages: 3, maxPriorArt: 10 });
+
+  assert.deepEqual(result.gaps, [
+    "conventions gatherer failed: the repo's rule files, glossary and ADR constraints are missing",
+    "PlanContext.conventions is empty — degrade to the sequential context read for that part",
+  ]);
 });

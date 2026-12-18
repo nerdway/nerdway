@@ -72,6 +72,17 @@ const PLAN_CONTEXT_REQUIRED: ReadonlyArray<keyof PlanContext> = ["repoLayout", "
 
 const PROJECT_CONTEXT_REQUIRED: ReadonlyArray<keyof ProjectContext> = ["slug", "decisions"];
 
+// The conventions gatherer reads the repository's own rule files, glossary and ADR
+// folder, and says in one item, starting with "sources:", what it read and what it
+// looked for and did not find. These lines equal the ones of workflows/plan-context-fanout.js
+// (scripts/island-prompts.test.ts holds them equal).
+const CONVENTIONS_FAILED_GAP = "conventions gatherer failed: the repo's rule files, glossary and ADR constraints are missing";
+const CONVENTIONS_NO_SOURCES_GAP = "conventions gatherer named no sources: which rule files, glossary and ADR folder it read is unknown";
+
+function isSourcesItem(item: unknown): boolean {
+  return typeof item === "string" && item.trim().startsWith("sources:");
+}
+
 function asStringList(items: unknown): unknown[] {
   return Array.isArray(items) ? items : [];
 }
@@ -116,7 +127,11 @@ export function reducePlanContext(output: PlanGathererOutput, limits: PlanLimits
   const { repoFacts, conventions, priorPlans, trackerRelations, vault } = output;
 
   if (repoFacts === null) gaps.push("repo-layout gatherer failed: repoLayout and commands are missing");
-  if (conventions === null) gaps.push("conventions gatherer failed: CONTEXT.md/ADR constraints are missing");
+  if (conventions === null) {
+    gaps.push(CONVENTIONS_FAILED_GAP);
+  } else if (!asStringList(conventions.items).some(isSourcesItem)) {
+    gaps.push(CONVENTIONS_NO_SOURCES_GAP);
+  }
   if (priorPlans === null) gaps.push("prior-plans gatherer failed: docs/plans precedents are missing");
   if (trackerRelations === null) gaps.push("tracker-relations gatherer failed: related issues are missing");
 

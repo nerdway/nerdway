@@ -122,8 +122,8 @@ rg -l '!?\[\['"${SLUG}"'(\|[^\]]*)?\]\]' <WIKI>/
 ### Recipe 5: `page.prepend-capped`
 
 The same line-start rule as `## Platform` (read from disk as
-`adapters/platform.md` describes; the `mcp` equivalent is DEMO-454's heading
-path `<H1>::Checkpoints`):
+`adapters/platform.md` describes; the `mcp` equivalent is the heading path
+`<H1>::Checkpoints`):
 
 1. Split `$PAGE` into lines.
 2. The heading is the line whose text is exactly `## Checkpoints` after a

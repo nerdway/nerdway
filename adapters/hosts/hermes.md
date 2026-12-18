@@ -66,5 +66,5 @@ writes it.
 - Island workflows (plan fan-out, review verify) run through Hermes'
   subagent API when available; the skills' sequential fallback is the
   contract when it is not.
-- Agent frontmatter model pins (`haiku`, `sonnet`) are ignored on the GLM
-  runtime; they stay in the files for the other hosts.
+- Agent frontmatter model pins (`haiku`, `sonnet`) are ignored when Hermes
+  runs another model; they stay in the files for the other hosts.

@@ -16,8 +16,8 @@ description: >-
 
 This skill is the **HOW**. The user rules / `AGENTS.md` / global
 `~/.claude/CLAUDE.md` decide **WHEN** to write and hold the hard safety
-rules (vault root, never git against the vault). Use the `obsidian-markdown` skill for note
-syntax.
+rules (vault root, never git against the vault). Pages are plain Markdown
+with `[[slug]]` links.
 
 Entity pages live at `<WIKI>/entities/projects/<slug>.md` and are **English-only**
 (tokenization efficiency). Index and log entries follow the vault language
@@ -34,8 +34,8 @@ Always bump frontmatter `updated: YYYY-MM-DD` on every write.
 
 ## Inject budget: always vs lazy sections
 
-The SessionStart hook (`nerdbrain-load.sh`) does NOT inject the whole entity
-page. It injects a fixed whitelist and drops the rest (DEMO-204):
+The SessionStart hook (`hooks/session-start.ts`) does NOT inject the whole
+entity page. It injects a fixed whitelist and drops the rest:
 
 - **Always in inject:** frontmatter + H1, Purpose, Stack, Commands,
   Conventions, Active context.
@@ -205,7 +205,7 @@ is not the heading and must not be used as the Edit or replace span — that
 substring match has truncated `## Active context` and the sections after it.
 The section ends at the next line-start `## ` (or EOF). On `file` the
 adapter's `page.prepend-capped` recipe is that span; on `mcp` the heading
-path is `<H1>::Checkpoints` (DEMO-454).
+path is `<H1>::Checkpoints`.
 
 **If the heading is missing** on an older page (no line that is exactly
 `## Checkpoints`), add it between the line-start `## Decisions` and the

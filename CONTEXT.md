@@ -551,7 +551,7 @@ The Cursor-native packaging at `.cursor-plugin/plugin.json`, which points at
 the existing `skills/` and `agents/` trees and at `hooks/cursor.hooks.json`.
 Distinct from Claude Code's `.claude-plugin/`. The repo ships no root
 `plugin.json` (Agent Plugins): Claude Code reads that path as a fallback
-manifest, so it stays empty (ADR 0007, DEMO-364).
+manifest, so it stays empty (ADR 0007).
 _Avoid_: Cursor extension, marketplace plugin (a marketplace card is how
 Cursor *pins* a plugin, not the packaging); bare plugin.json (ambiguous —
 the Claude Code and Cursor manifests both carry that filename)

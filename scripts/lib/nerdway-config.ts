@@ -18,6 +18,7 @@ import {
   projectsDir,
   userProjectConfigPath,
   REPO_CONFIG_FILE,
+  RESERVED_CONFIG_DIR_NAMES,
   resolveConfigDir,
   resolveSlug,
   trimmed,
@@ -320,7 +321,7 @@ export function writePlatformConfig(
     return {
       status: "invalid",
       errors: [
-        `project slug "${location.slug}" is reserved (wiki, projects); use the repo strategy (.nerdway/config.yml) or a .nerdbrain-slug override`,
+        `project slug "${location.slug}" is reserved (${RESERVED_CONFIG_DIR_NAMES.join(", ")}); use the repo strategy (.nerdway/config.yml) or a .nerdbrain-slug override`,
       ],
     };
   }

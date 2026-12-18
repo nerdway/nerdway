@@ -80,18 +80,12 @@ The session start check also reports an outdated install; see [the user guide](d
 
 ### Other agents
 
-The skills follow the shared [Agent Skills specification](https://github.com/vercel-labs/skills), so the [`skills` CLI](https://github.com/vercel-labs/skills) can install them into Copilot, Windsurf, Cline and 70+ other coding agents, and into Cursor as a skills-only alternative to the plugin.
+The [`skills` CLI](https://github.com/vercel-labs/skills) installs skills that follow the shared Agent Skills specification into Copilot, Windsurf, Cline and 70+ other coding agents. It copies only the skill folders, without the `adapters/` and `scripts/` folders the plugin keeps next to them. On this path only the three skills that need nothing outside their own folder work: `debug`, `nerd-documentation-write` and `tdd`.
 
-Install all skills globally into the agents it detects:
-
-```bash
-npx skills add nerdway/nerdway -g
-```
-
-Or target a specific agent:
+Install those three globally:
 
 ```bash
-npx skills add nerdway/nerdway -g -a cursor -s '*'
+npx skills add nerdway/nerdway -g -s tdd debug nerd-documentation-write
 ```
 
 Keep them current:
@@ -100,7 +94,9 @@ Keep them current:
 npx skills update
 ```
 
-Those agents read global skills from `~/.agents/skills/` (Cursor also reads `~/.cursor/skills/`), and the CLI installs there automatically. Restart the agent after installing. This path ships skills only, without the Cursor agents or hooks.
+The CLI copies the skills to `~/.agents/skills/` and links them into the skill folder of each agent it detects. Restart the agent after installing.
+
+The tracker workflow and the other nerdway skills need the plugin install in [Claude Code](#claude-code) or [Cursor](#cursor). Installed through the `skills` CLI, they stop with `nerdway plugin root not found` instead of running.
 
 ### Upgrading from 0.75.0 or earlier
 
@@ -191,7 +187,7 @@ The [User Guide skills reference](docs/USER-GUIDE.md#skills-reference) lists tri
 
 ## Requirements
 
-A coding agent: [Claude Code](https://claude.com/claude-code), [Cursor](#cursor), or [another agent](#other-agents) that reads Agent Skills. The parallel planning and review steps need Claude Code 2.1.154 or newer on a plan that includes dynamic workflows; without them the same steps run one after another.
+A coding agent: [Claude Code](https://claude.com/claude-code) or [Cursor](#cursor) for the full plugin. [Another agent](#other-agents) that reads Agent Skills gets only the three skills that work without the plugin. The parallel planning and review steps need Claude Code 2.1.154 or newer on a plan that includes dynamic workflows; without them the same steps run one after another.
 
 These CLIs on your `PATH`:
 

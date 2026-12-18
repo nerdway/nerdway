@@ -2,6 +2,12 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.94.0
+
+The README path for other coding agents installs only the three skills that work there: `debug`, `nerd-documentation-write` and `tdd`. The `skills` CLI copies the skill folders without the adapters and scripts the other skills need, so those skills now stop with `nerdway plugin root not found: this skill needs the nerdway plugin install (README, Install)` instead of improvising tracker commands. The install check no longer calls a copy of a current skill stale: it reports it as loaded twice, and only when your agent loads the folder it sits in.
+
+[#93](https://github.com/nerdway/nerdway/issues/93)
+
 ## 0.93.0
 
 The update check at session start follows releases instead of `main`. It compares the installed version with the newest [GitHub release](https://github.com/nerdway/nerdway/releases) and links its notes, so you hear about a new version once per release and not after every merge. A failed fetch is remembered for a day like a successful one, so a machine without access to GitHub no longer waits for the network at every session start. `NERDWAY_NO_UPDATE_CHECK=1` turns the version check off. The notice is a system message for you; the agent is no longer told to repeat it before anything else. On Windows, a Cursor local clone gets the right update command.

@@ -21,7 +21,7 @@ description: >-
 
 Documentation for the user personally, kept in their wiki directory (the
 path `resolveVault` returns: a plain folder, or a folder inside an Obsidian
-vault; Obsidian is optional). Agents tend to leave important knowledge only in issue and PR
+vault; Obsidian is optional). Agents tend to leave knowledge only in issue and PR
 descriptions, which the user does not read day to day. A guide is the one
 place that says how a thing works, how to use it and what the user must do
 by hand. Its style follows `nerdway:nerd-documentation-write`, with the
@@ -50,8 +50,8 @@ No guide for work that needs one means the issue is not finished.
 A guide is written only to the **live wiki**: the wiki directory
 `resolveVault` returns on a user workstation, or the vault the user's
 connector serves (tier `mcp`). A copy of the directory on a remote agent
-machine is never written, even when it is complete, because nothing
-guarantees it ever reaches the user (ADR-0025, ADR-0028).
+machine is never written, even a complete one: nothing guarantees it reaches
+the user (ADR-0025, ADR-0028).
 
 - Detect the host first (`host.detect` of `${CLAUDE_PLUGIN_ROOT}/adapters/hosts/`),
   then resolve and probe the wiki once:
@@ -61,8 +61,11 @@ guarantees it ever reaches the user (ADR-0025, ADR-0028).
   ```
 
   If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
-  directories up from this skill's base directory. `path` is `<WIKI>`, the
-  wiki directory itself; every path below is relative to it.
+  directories up from this skill's base directory; when no `adapters/`
+  directory is there, stop with `nerdway plugin root not found: this skill
+  needs the nerdway plugin install (README, Install)` and improvise no tracker
+  or VCS command. `path` is `<WIKI>`, the wiki directory itself; every path
+  below is relative to it.
 - Take the first target that is reachable:
   1. `live: true`: write the file here, then verify (below).
   2. A vault connector is connected (the probe of `## Tier` in
@@ -126,9 +129,8 @@ for the drain.
 ## Links in guides and outputs
 
 Collect the links before writing, and follow *Clickable links* in
-`${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md` across both the guide itself
-and every output outside the guide (chat reports, tracker comments, drain
-summaries):
+`${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md` in the guide and every output
+outside the guide (chat reports, tracker comments, drain summaries):
 
 - the issue link (`[<ID>](<url>)`) from the tracker adapter's `issue.url`
   operation (`${CLAUDE_PLUGIN_ROOT}/adapters/trackers/{tracker}.md`);
@@ -141,9 +143,8 @@ summaries):
   comment (`[<label>](<url>)`) links whenever a web URL exists;
 - host/service URLs (`[<host-or-service>](<url>)`) and vault pages.
 
-If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
-directories up from this skill's base directory. The caller passes the
-platform; when it did not, resolve it the way `nerdway:issue-close` does.
+The caller passes the platform; when it did not, resolve it the way
+`nerdway:issue-close` does.
 
 ## Structure of a guide
 

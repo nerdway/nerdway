@@ -9,8 +9,13 @@ export function detectVersionDrift(installed: string, release: string | null): V
 }
 
 export type StaleSkillCopy = { kind: "stale-skill-copy"; path: string; name: string };
+export type DuplicateSkillCopy = { kind: "duplicate-skill-copy"; path: string; name: string };
+export type SkillCopy = StaleSkillCopy | DuplicateSkillCopy;
 
-export type SkillEntry = { path: string; text: string };
+export type SkillDot = ".claude" | ".cursor" | ".agents";
+
+// `dot` is the dot-directory a skills folder sits in; it is absent for a folder named by NERDWAY_SKILL_DIRS.
+export type SkillEntry = { path: string; text: string; dot?: SkillDot };
 
 export const HISTORICAL_SKILL_NAMES = [
   "linear-issue-workflow",
@@ -25,24 +30,35 @@ function frontmatterName(text: string): string | null {
   return typeof fields.name === "string" ? fields.name : null;
 }
 
-export function findStaleSkillCopies(entries: SkillEntry[], currentNames: string[]): StaleSkillCopy[] {
+export type Runtime = "claude" | "cursor";
+
+export const LOADED_SKILL_DIRS: Record<Runtime, readonly SkillDot[]> = {
+  claude: [".claude"],
+  cursor: [".cursor", ".agents", ".claude"],
+};
+
+// A skill carries no version, so only a historical name proves a copy stale. A copy under a
+// current name is reported only where the running agent loads it next to the plugin.
+export function findSkillCopies(entries: SkillEntry[], currentNames: string[], runtime: Runtime): SkillCopy[] {
   const historical = new Set<string>(HISTORICAL_SKILL_NAMES);
   const current = new Set(currentNames);
-  const findings: StaleSkillCopy[] = [];
+  const loaded = new Set<SkillDot>(LOADED_SKILL_DIRS[runtime]);
+  const findings: SkillCopy[] = [];
   for (const entry of entries) {
     const name = frontmatterName(entry.text);
     if (name === null) continue;
-    const isHistorical = historical.has(name);
-    const isPluginCopy = current.has(name) && /nerdway|nerdbrain/i.test(entry.text);
-    if (isHistorical || isPluginCopy) {
+    if (historical.has(name)) {
       findings.push({ kind: "stale-skill-copy", path: entry.path, name });
+      continue;
     }
+    const isPluginCopy = current.has(name) && /nerdway|nerdbrain/i.test(entry.text);
+    const isLoaded = entry.dot === undefined || loaded.has(entry.dot);
+    if (isPluginCopy && isLoaded) findings.push({ kind: "duplicate-skill-copy", path: entry.path, name });
   }
   return findings;
 }
 
-export type Finding = VersionDrift | StaleSkillCopy;
-export type Runtime = "claude" | "cursor";
+export type Finding = VersionDrift | SkillCopy;
 
 const SHOWN_HEADER = "nerdway install check (already shown to the user at session start):";
 const CONTEXT_HEADER = "nerdway install check:";
@@ -60,6 +76,9 @@ function updateRemedy(runtime: Runtime, pluginRoot: string): string {
 function describe(finding: Finding, runtime: Runtime, pluginRoot: string): string {
   if (finding.kind === "version-drift") {
     return `nerdway plugin ${finding.installed} is installed, release ${finding.release} is out (${releaseUrl(finding.release)}): ${updateRemedy(runtime, pluginRoot)}`;
+  }
+  if (finding.kind === "duplicate-skill-copy") {
+    return `the nerdway skill ${finding.name} is loaded twice, from the plugin and from ${finding.path}: remove that copy`;
   }
   return `stale copy of the nerdway skill ${finding.name} at ${finding.path}: remove it, the plugin ships the current version`;
 }

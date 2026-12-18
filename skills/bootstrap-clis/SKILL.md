@@ -16,15 +16,14 @@ require. `scripts/bootstrap-clis.ts` probes and installs a subset. Mapping is
 the inverse of each entry's `requiredBy` (no separate manifesto).
 
 This skill is typically invoked from a project that is not this repo, so the
-script cannot be found relative to the current working directory. Instead,
-resolve it relative to this skill's own base directory, which you are told
-when this skill is invoked. This file lives at
-`<skill base directory>/SKILL.md`, i.e. `<plugin root>/skills/bootstrap-clis/`;
-go two directories up from the skill base directory to reach the plugin
-root, then into `scripts/`, to get the absolute path
-`<plugin root>/scripts/bootstrap-clis.ts`. Use that absolute path - not the
-bare relative one - in every command below. The same root holds
-`cli-dependencies.json`.
+script cannot be found relative to the current working directory.
+`<plugin root>` is `${CLAUDE_PLUGIN_ROOT}`. If `${CLAUDE_PLUGIN_ROOT}` was not
+substituted, the plugin root is two directories up from this skill's base
+directory; when no `adapters/` directory is there, stop with `nerdway plugin
+root not found: this skill needs the nerdway plugin install (README, Install)`
+and improvise no tracker or VCS command. Use the absolute path
+`<plugin root>/scripts/bootstrap-clis.ts` - not the bare relative one - in
+every command below. The same root holds `cli-dependencies.json`.
 
 ## Default: multi-select (no arguments)
 

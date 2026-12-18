@@ -48,7 +48,10 @@ for a `—` row is the `—` case below. Without a shell, or when the resolver
 cannot run, read both adapter files before Step 1 instead.
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
-directories up from this skill's base directory.
+directories up from this skill's base directory; when no `adapters/` directory
+is there, stop with `nerdway plugin root not found: this skill needs the
+nerdway plugin install (README, Install)` and improvise no tracker or VCS
+command.
 
 Pick `<tracker>` and `<vcs>` from the first source that has them:
 
@@ -112,9 +115,7 @@ reached the live wiki.
    <comments JSON> | node ${CLAUDE_PLUGIN_ROOT}/scripts/pending-vault.ts outcome
    ```
 
-   If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
-   directories up from this skill's base directory. It prints the newest
-   `## Personal guide` outcome as JSON with a `kind`.
+   It prints the newest `## Personal guide` outcome as JSON with a `kind`.
 2. `verified` (a `Guide:` line with the `Verified:` line of the verify
    command) or `not-needed` → note the guide path or the reason for the
    Report and go to Step 0b.

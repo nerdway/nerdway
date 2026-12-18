@@ -6,7 +6,8 @@ import {
   cachedReleaseVersion,
   detectVersionDrift,
   fetchReleaseVersion,
-  findStaleSkillCopies,
+  findSkillCopies,
+  LOADED_SKILL_DIRS,
   renderContextOutput,
   renderHookOutput,
   resolveReleaseVersion,
@@ -38,33 +39,64 @@ test("detectVersionDrift stays silent when the newest release is unknown", () =>
   assert.equal(detectVersionDrift("0.54.0", null), null);
 });
 
-test("findStaleSkillCopies flags a directory whose SKILL.md carries a historical plugin skill name", () => {
+test("findSkillCopies calls a historical plugin skill name stale in any directory, for either runtime", () => {
+  for (const runtime of ["claude", "cursor"] as const) {
+    const entries = [
+      { path: "/home/u/.agents/skills/linear-issue-workflow", dot: ".agents", text: skillMd("linear-issue-workflow", "Drive a Linear issue.") },
+      { path: "/home/u/.claude/skills/linear-continue", dot: ".claude", text: skillMd("linear-continue", "Continue.") },
+    ] as const;
+    assert.deepEqual(findSkillCopies([...entries], CURRENT_SKILLS, runtime), [
+      { kind: "stale-skill-copy", path: "/home/u/.agents/skills/linear-issue-workflow", name: "linear-issue-workflow" },
+      { kind: "stale-skill-copy", path: "/home/u/.claude/skills/linear-continue", name: "linear-continue" },
+    ]);
+  }
+});
+
+test("findSkillCopies leaves a current-name copy in .agents/skills alone under Claude Code, which does not load that directory", () => {
   const entries = [
-    { path: "/home/u/.agents/skills/linear-issue-workflow", text: skillMd("linear-issue-workflow", "Drive a Linear issue.") },
-  ];
-  assert.deepEqual(findStaleSkillCopies(entries, CURRENT_SKILLS), [
-    { kind: "stale-skill-copy", path: "/home/u/.agents/skills/linear-issue-workflow", name: "linear-issue-workflow" },
+    { path: "/home/u/.agents/skills/issue-workflow", dot: ".agents", text: skillMd("issue-workflow", "Call nerdway:issue-start.") },
+    { path: "/proj/.cursor/skills/nerdbrain-wiki", dot: ".cursor", text: skillMd("nerdbrain-wiki", "Write the nerdbrain entity page.") },
+  ] as const;
+  assert.deepEqual(findSkillCopies([...entries], CURRENT_SKILLS, "claude"), []);
+});
+
+test("findSkillCopies reports a current-name copy as a duplicate, never stale, when the running agent loads its directory", () => {
+  const entries = [
+    { path: "/home/u/.agents/skills/issue-workflow", dot: ".agents", text: skillMd("issue-workflow", "Call nerdway:issue-start.") },
+    { path: "/home/u/.claude/skills/nerdbrain-wiki", dot: ".claude", text: skillMd("nerdbrain-wiki", "Write the nerdbrain entity page.") },
+  ] as const;
+  assert.deepEqual(findSkillCopies([...entries], CURRENT_SKILLS, "cursor"), [
+    { kind: "duplicate-skill-copy", path: "/home/u/.agents/skills/issue-workflow", name: "issue-workflow" },
+    { kind: "duplicate-skill-copy", path: "/home/u/.claude/skills/nerdbrain-wiki", name: "nerdbrain-wiki" },
+  ]);
+  assert.deepEqual(findSkillCopies([entries[1]], CURRENT_SKILLS, "claude"), [
+    { kind: "duplicate-skill-copy", path: "/home/u/.claude/skills/nerdbrain-wiki", name: "nerdbrain-wiki" },
   ]);
 });
 
-test("findStaleSkillCopies flags a current skill name only when the file mentions nerdway or nerdbrain", () => {
-  const entries = [
-    { path: "/home/u/.agents/skills/nerdbrain-wiki", text: skillMd("nerdbrain-wiki", "Write the nerdbrain entity page.") },
-    { path: "/home/u/.agents/skills/tdd", text: skillMd("tdd", "Red, green, refactor.") },
-    { path: "/home/u/.agents/skills/issue-workflow", text: skillMd("issue-workflow", "Call nerdway:issue-start.") },
-  ];
-  assert.deepEqual(findStaleSkillCopies(entries, CURRENT_SKILLS), [
-    { kind: "stale-skill-copy", path: "/home/u/.agents/skills/nerdbrain-wiki", name: "nerdbrain-wiki" },
-    { kind: "stale-skill-copy", path: "/home/u/.agents/skills/issue-workflow", name: "issue-workflow" },
+test("findSkillCopies reports a current-name copy in a directory named by NERDWAY_SKILL_DIRS, which carries no dot-directory", () => {
+  const entries = [{ path: "/tmp/skills/issue-workflow", text: skillMd("issue-workflow", "Call nerdway:issue-start.") }];
+  assert.deepEqual(findSkillCopies(entries, CURRENT_SKILLS, "claude"), [
+    { kind: "duplicate-skill-copy", path: "/tmp/skills/issue-workflow", name: "issue-workflow" },
   ]);
 });
 
-test("findStaleSkillCopies ignores unrelated skills and files without a frontmatter name", () => {
+test("findSkillCopies flags a current skill name only when the file mentions nerdway or nerdbrain", () => {
+  const entries = [{ path: "/home/u/.claude/skills/tdd", dot: ".claude", text: skillMd("tdd", "Red, green, refactor.") }] as const;
+  assert.deepEqual(findSkillCopies([...entries], CURRENT_SKILLS, "claude"), []);
+});
+
+test("findSkillCopies ignores unrelated skills and files without a frontmatter name", () => {
   const entries = [
-    { path: "/home/u/.claude/skills/pdf", text: skillMd("pdf", "Read PDFs for nerdway clients.") },
-    { path: "/home/u/.claude/skills/broken", text: "no frontmatter here, nerdbrain mentioned" },
-  ];
-  assert.deepEqual(findStaleSkillCopies(entries, CURRENT_SKILLS), []);
+    { path: "/home/u/.claude/skills/pdf", dot: ".claude", text: skillMd("pdf", "Read PDFs for nerdway clients.") },
+    { path: "/home/u/.claude/skills/broken", dot: ".claude", text: "no frontmatter here, nerdbrain mentioned" },
+  ] as const;
+  assert.deepEqual(findSkillCopies([...entries], CURRENT_SKILLS, "claude"), []);
+});
+
+test("LOADED_SKILL_DIRS gives Claude Code its own directory and Cursor its three", () => {
+  assert.deepEqual(LOADED_SKILL_DIRS.claude, [".claude"]);
+  assert.deepEqual(LOADED_SKILL_DIRS.cursor, [".cursor", ".agents", ".claude"]);
 });
 
 const DRIFT = { kind: "version-drift", installed: "0.45.0", release: "0.51.0" } as const;
@@ -119,6 +151,16 @@ test("renderHookOutput names a stale copy by path and asks to remove it, one lin
   const lines: string[] = out.systemMessage.split("\n");
   assert.equal(lines.length, 2);
   assert.match(lines[1], /^stale copy of the nerdway skill linear-issue-workflow at \/home\/u\/\.agents\/skills\/linear-issue-workflow: remove it/);
+});
+
+const DUPLICATE = { kind: "duplicate-skill-copy", path: "/home/u/.claude/skills/issue-workflow", name: "issue-workflow" } as const;
+
+test("renderHookOutput says a duplicate copy is loaded twice and never calls it stale", () => {
+  for (const runtime of ["claude", "cursor"] as const) {
+    const out = renderHookOutput([DUPLICATE], runtime, "/plugin");
+    assert.match(out, /the nerdway skill issue-workflow is loaded twice, from the plugin and from \/home\/u\/\.claude\/skills\/issue-workflow: remove that copy/);
+    assert.doesNotMatch(out, /stale/i);
+  }
 });
 
 test("renderHookOutput prints nothing when there is nothing to report", () => {

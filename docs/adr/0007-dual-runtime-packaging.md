@@ -2,6 +2,8 @@
 
 *Amended by DEMO-455: SessionStart is now one script, `hooks/session-start.ts`, with two JSON envelopes chosen by `--runtime claude|cursor`, the way the install check and the issue hooks already work through `renderContextOutput`. `hooks/hooks.json` runs it for Claude Code next to the install check, so a cloud session gets the inject too, and `~/.claude/hooks/nerdbrain-load.sh` is switched off by hand. The rejected alternative "One SessionStart script, two JSON envelopes" below no longer holds: the envelopes differ only in the wrapper, and the script lives in the plugin, not in `~/.claude`.*
 
+*Amended by #93 (2026-12-18): `npx skills add` stays the fallback, narrowed to what works there. Measured with the `skills` CLI 1.11.0, it installs only the files under `skills/`, so only the three skills that read nothing outside their own directory (`debug`, `nerd-documentation-write`, `tdd`) work on that path; the README installs those by name and sends the tracker workflow to the plugin install in Claude Code or Cursor. The install check no longer calls a current-name copy stale: it reports it as loaded twice only when the running agent also loads its directory.*
+
 The plugin must load as a native plugin in Cursor (skills, agents, hooks)
 without changing Claude Code behaviour and without making `npx skills add`
 the only Cursor path. Cursor and Claude Code speak different manifest and

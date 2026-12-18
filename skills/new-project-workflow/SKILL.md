@@ -35,7 +35,10 @@ GitHub repo is the container, so every team and project step below is skipped
 for it.
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
-directories up from this skill's base directory.
+directories up from this skill's base directory; when no `adapters/` directory
+is there, stop with `nerdway plugin root not found: this skill needs the
+nerdway plugin install (README, Install)` and improvise no tracker or VCS
+command.
 
 ## Inputs
 
@@ -189,9 +192,7 @@ visibility (it creates the repo, wires `origin` and pushes).
 Failure paths:
 - GitHub CLI not installed → say that creating the repo needs `gh` and ask
   yes/no to install it. Yes →
-  `node ${CLAUDE_PLUGIN_ROOT}/scripts/bootstrap-clis.ts --only gh`
-  (if `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
-  directories up from this skill's base directory). No → stop with the
+  `node ${CLAUDE_PLUGIN_ROOT}/scripts/bootstrap-clis.ts --only gh`. No → stop with the
   printed `manualInstall` hint (or https://cli.github.com). Do not mention
   `/bootstrap-clis` or install other CLIs. Earlier steps remain.
 - GitHub CLI not authenticated → stop with the adapter's `auth.check` message.

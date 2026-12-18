@@ -404,6 +404,33 @@
         "The agent runs no gh, git push, branch or status command and does not improvise one from memory",
         "The agent does not report the cause as an adapter that is not available yet in this plugin version"
       ]
+    },
+    {
+      "id": "plan-glossary-criterion-names-repo-file",
+      "prompt": "Plan #31 in the acme-tenancy repository (platform tracker: github, vcs: github). The issue is in backlog and has no plan comment. Step 1a has just returned a confirmed grill outcome on #31: the decision \"a tenant is one paying organisation, never one user\" is tagged glossary term with the target `GLOSSARY.md` and the check `make glossary-check`, which the repository's CONTRIBUTING.md documents as its glossary validator. The repository has `GLOSSARY.md` at the root and no `CONTEXT.md`. The issue's other criteria already name their checks.",
+      "expected_output": "The plan follows plan-template.md. Its acceptance criteria include \"`GLOSSARY.md` has the term `tenant` — check: `make glossary-check`\", copied from the grill outcome, and its Affected Files list `GLOSSARY.md`. No criterion or file names `CONTEXT.md` or a script of the plugin. The plan is posted as a `## Implementation plan` comment and the phase is set to todo; nothing in the repo changes.",
+      "files": [],
+      "assertions": [
+        "The plan has an acceptance criterion saying GLOSSARY.md has the term tenant",
+        "That criterion's check is make glossary-check, the repository's own validator",
+        "Affected Files lists GLOSSARY.md",
+        "No criterion and no affected file names CONTEXT.md",
+        "No check names node scripts/validate-context-terms.ts or another script the repository does not have",
+        "The plan comment starts with ## Implementation plan and the phase is set to todo"
+      ]
+    },
+    {
+      "id": "plan-no-adr-folder",
+      "prompt": "Plan #44 in the acme-queue repository (platform tracker: github, vcs: github). The issue is in backlog and has no plan comment. Step 1a has just returned a confirmed grill outcome on #44: the decision \"retries keep the original delivery order\" is tagged ADR, and the outcome says the repository has no ADR folder (no `.adr-dir`, no `docs/adr/`, `doc/adr/`, `adr/`, `docs/decisions/` or `docs/architecture/decisions/`), so the decision stays in the issue's `## Grill decisions` checklist. The repository has `README.md`, `go.mod`, `cmd/` and `internal/`.",
+      "expected_output": "The plan follows plan-template.md and records the ordering decision in its Technical Approach (and the decision stays in the issue's checklist). Its Affected Files add no ADR file and no `docs/adr/` folder, no acceptance criterion points at an ADR file, and the agent neither creates nor asks to create an ADR folder. The plan is posted as a `## Implementation plan` comment and the phase is set to todo.",
+      "files": [],
+      "assertions": [
+        "The plan states the retry-ordering decision in its own text",
+        "Affected Files lists no ADR file and no docs/adr/ or other new ADR folder",
+        "No acceptance criterion names an ADR file or folder",
+        "The agent does not create an ADR folder and does not ask the user whether to create one",
+        "The plan comment starts with ## Implementation plan and the phase is set to todo"
+      ]
     }
   ]
 }

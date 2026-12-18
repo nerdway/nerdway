@@ -31,6 +31,7 @@ import {
   getSection,
   hasSection,
   inspectConfig,
+  mergeConfigLayers,
   readSection,
   unknownSectionNotices,
   writeSection,
@@ -126,7 +127,7 @@ export function mergePlatformConfigs(
   defaults: Record<string, unknown>,
   project: Record<string, unknown>,
 ): Record<string, unknown> {
-  return { ...defaults, ...project };
+  return mergeConfigLayers(defaults, project);
 }
 
 type YamlFile =

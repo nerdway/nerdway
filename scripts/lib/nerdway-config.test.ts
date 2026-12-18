@@ -185,6 +185,13 @@ test("mergePlatformConfigs: a project key replaces the default key whole; missin
   });
 });
 
+test("mergePlatformConfigs: skill_extensions merges entry by entry, as readSection does", () => {
+  assert.deepEqual(
+    mergePlatformConfigs({ tracker: "github", skill_extensions: { "house-rules": false, extra: true } }, { skill_extensions: { "house-rules": true } }),
+    { tracker: "github", skill_extensions: { "house-rules": true, extra: true } },
+  );
+});
+
 test("resolves from user config", () => {
   const root = mkdtempSync(join(tmpdir(), "nerdway-read-"));
   try {

@@ -32,7 +32,6 @@ function frontmatterName(text: string): string | null {
 
 export type Runtime = "claude" | "cursor";
 
-// The user skill folders each agent loads next to its plugins.
 export const LOADED_SKILL_DIRS: Record<Runtime, readonly SkillDot[]> = {
   claude: [".claude"],
   cursor: [".cursor", ".agents", ".claude"],

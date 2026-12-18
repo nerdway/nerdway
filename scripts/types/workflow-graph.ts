@@ -89,6 +89,7 @@ export interface AdapterAxis {
   sections: string[];
   operations: string[];
   strategies?: string;
+  mergeMethods?: string;
 }
 
 export interface GraphContract {
@@ -426,6 +427,29 @@ function validateStrategyTable(where: string, table: string, strategies: string[
   }
 }
 
+const MERGE_METHODS_SECTION = "Merge methods";
+
+function validateMergeMethodTable(where: string, table: string, methods: string[], errors: string[]): void {
+  const rows = tableRows(table);
+  const listed = rows.map((row) => row[0]);
+  for (const method of methods.filter((method) => !listed.includes(method))) {
+    errors.push(`${where}: merge method ${method} is missing from the ${MERGE_METHODS_SECTION} table`);
+  }
+  for (const method of duplicates(listed)) errors.push(`${where}: merge method ${method} is listed twice`);
+  for (const method of [...new Set(listed.filter((method) => !methods.includes(method)))]) {
+    errors.push(`${where}: merge method ${method} is not a value of the merge method enum`);
+  }
+  const hasCommand = (row: string[]) => row[1] !== undefined && row[1] !== "" && row[1] !== UNSUPPORTED;
+  for (const row of rows) {
+    if (row[1] === undefined || row[1] === "") {
+      errors.push(`${where}: merge method ${row[0]} needs a command, or ${UNSUPPORTED}`);
+    }
+  }
+  if (!rows.some(hasCommand)) {
+    errors.push(`${where}: offers no merge method — at least one ${MERGE_METHODS_SECTION} row needs a command`);
+  }
+}
+
 function duplicates(values: string[]): string[] {
   return [...new Set(values.filter((value, index) => values.indexOf(value) !== index))];
 }
@@ -439,6 +463,7 @@ function validateAdapters(raw: unknown, registry: Map<string, unknown>, files: A
 
   const enums = new Map<string, string[]>();
   const strategyEnums = new Map<string, string[]>();
+  const mergeMethodEnums = new Map<string, string[]>();
   for (const [axis, spec] of Object.entries(raw)) {
     if (!isRecord(spec)) {
       errors.push(`adapters.${axis}: must be an object with config, sections and operations`);
@@ -469,6 +494,17 @@ function validateAdapters(raw: unknown, registry: Map<string, unknown>, files: A
         errors.push(`adapters.${axis}: an axis declaring strategies must require the ${STRATEGIES_SECTION} section`);
       }
     }
+    if (spec.mergeMethods !== undefined) {
+      const methods = enumAt(registry, spec.mergeMethods);
+      if (methods === undefined) {
+        errors.push(`adapters.${axis}: mergeMethods ${String(spec.mergeMethods)} names no enum property of a registry schema`);
+      } else {
+        mergeMethodEnums.set(axis, methods);
+      }
+      if (!isStringArray(spec.sections) || !spec.sections.includes(MERGE_METHODS_SECTION)) {
+        errors.push(`adapters.${axis}: an axis declaring mergeMethods must require the ${MERGE_METHODS_SECTION} section`);
+      }
+    }
   }
 
   for (const file of files) {
@@ -491,6 +527,11 @@ function validateAdapters(raw: unknown, registry: Map<string, unknown>, files: A
     const strategyTable = sectionBody(file.source, STRATEGIES_SECTION);
     if (strategies !== undefined && strategyTable !== undefined) {
       validateStrategyTable(where, strategyTable, strategies, errors);
+    }
+    const methods = mergeMethodEnums.get(file.axis);
+    const methodTable = sectionBody(file.source, MERGE_METHODS_SECTION);
+    if (methods !== undefined && methodTable !== undefined) {
+      validateMergeMethodTable(where, methodTable, methods, errors);
     }
     const table = sectionBody(file.source, "Operations");
     if (table === undefined) continue;

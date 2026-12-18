@@ -1193,6 +1193,109 @@ test("rule 25: an escaped pipe inside a recipe does not shift the columns", () =
   assert.match(errors[0], /label needs both/);
 });
 
+const mergeMethodsPlatformSchema = {
+  ...platformSchema,
+  schema: schemaBody({
+    title: "Platform config",
+    properties: {
+      ...platformSchema.schema.properties,
+      pr: {
+        type: "object",
+        title: "Pull request",
+        description: "pull request settings",
+        properties: {
+          merge_method: { type: "string", title: "Merge method", description: "how the PR merges", enum: ["merge", "squash", "rebase"] },
+        },
+      },
+    },
+    required: ["tracker"],
+  }),
+};
+
+const mergeMethodsAxis = {
+  ...trackersAxis,
+  sections: ["CLI", "Operations", "Merge methods"],
+  mergeMethods: "PlatformConfig.pr.merge_method",
+};
+
+function mergeMethodsSource(rows: string[][] = [["merge", "merge it", "a note"], ["squash", "squash it", ""], ["rebase", "—", "not proven"]]) {
+  const table = ["## Merge methods", "", "| Method | Command | Notes |", "|---|---|---|", ...rows.map((row) => `| ${row.map((cell, index) => (index === 0 ? `\`${cell}\`` : cell)).join(" | ")} |`)];
+  return `${adapterSource()}\n\n${table.join("\n")}`;
+}
+
+function validateMergeMethods(files: unknown[], axis: Record<string, unknown> = mergeMethodsAxis) {
+  const contractWithMethods = contract(undefined, {
+    schemas: [...contract().schemas, mergeMethodsPlatformSchema],
+    adapters: { trackers: axis },
+  });
+  return validateContract(contractWithMethods, skillDirs, [], [], files as never);
+}
+
+test("rule 27: accepts an adapter listing every merge method of the enum, with a command for at least one", () => {
+  assert.deepEqual(validateMergeMethods([adapterFile({ source: mergeMethodsSource() })]), []);
+});
+
+test("rule 27: rejects an axis whose mergeMethods names no enum property", () => {
+  const errors = validateMergeMethods([], { ...mergeMethodsAxis, mergeMethods: "PlatformConfig.pr.ghost" });
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /PlatformConfig\.pr\.ghost/);
+});
+
+test("rule 27: rejects an axis declaring mergeMethods without requiring the Merge methods section", () => {
+  const errors = validateMergeMethods([], { ...mergeMethodsAxis, sections: ["CLI", "Operations"] });
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /Merge methods/);
+});
+
+test("rule 27: rejects an adapter missing a merge method row", () => {
+  const source = mergeMethodsSource([["merge", "merge it", ""], ["squash", "squash it", ""]]);
+  const errors = validateMergeMethods([adapterFile({ source })]);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /rebase is missing from the Merge methods table/);
+});
+
+test("rule 27: rejects an adapter listing a merge method twice", () => {
+  const source = mergeMethodsSource([["merge", "merge it", ""], ["squash", "squash it", ""], ["rebase", "—", ""], ["merge", "—", ""]]);
+  const errors = validateMergeMethods([adapterFile({ source })]);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /merge method merge is listed twice/);
+});
+
+test("rule 27: rejects an adapter listing a merge method the enum does not declare", () => {
+  const source = mergeMethodsSource([["merge", "merge it", ""], ["squash", "—", ""], ["rebase", "—", ""], ["fast-forward", "ff it", ""]]);
+  const errors = validateMergeMethods([adapterFile({ source })]);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /fast-forward is not a value of the merge method enum/);
+});
+
+test("rule 27: rejects a merge method row with an empty or missing command cell", () => {
+  const source = `${adapterSource()}\n\n## Merge methods\n\n| Method | Command | Notes |\n|---|---|---|\n| \`merge\` | merge it | |\n| \`squash\` |\n| \`rebase\` | | x |`;
+  const errors = validateMergeMethods([adapterFile({ source })]);
+  assert.equal(errors.length, 2);
+  assert.ok(errors.some((error) => /squash needs a command/.test(error)));
+  assert.ok(errors.some((error) => /rebase needs a command/.test(error)));
+});
+
+test("rule 27: rejects an adapter offering no merge method", () => {
+  const source = mergeMethodsSource([["merge", "—", ""], ["squash", "—", ""], ["rebase", "—", ""]]);
+  const errors = validateMergeMethods([adapterFile({ source })]);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /offers no merge method/);
+});
+
+test("rule 27: a missing Merge methods section is reported once, by the section check", () => {
+  const errors = validateMergeMethods([adapterFile()]);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /missing required section ## Merge methods/);
+});
+
+test("the real contract binds the vcs axis to pr.merge_method and declares repo.default-branch", () => {
+  const vcs = realContract.adapters?.vcs;
+  assert.equal(vcs?.mergeMethods, "PlatformConfig.pr.merge_method");
+  assert.ok(vcs?.sections.includes("Merge methods"));
+  assert.ok(vcs?.operations.includes("repo.default-branch"));
+});
+
 test("the real contract declares board.rights and status.create on the trackers axis", () => {
   const ops = realContract.adapters?.trackers.operations ?? [];
   assert.ok(ops.includes("board.rights"));

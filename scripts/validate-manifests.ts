@@ -14,12 +14,14 @@ function readJson(rel: string): Record<string, unknown> {
 }
 
 const cursorMarketplace = readJson(".cursor-plugin/marketplace.json");
+const agentPlugins = readJson("plugin.json");
 
 const errors = validateManifests({
   claudePlugin: readJson(".claude-plugin/plugin.json"),
   marketplace: readJson(".claude-plugin/marketplace.json"),
   cursorPlugin: readJson(".cursor-plugin/plugin.json"),
   cursorMarketplace,
+  agentPlugins,
 });
 
 const changelogPath = join(repoRoot, "CHANGELOG.md");
@@ -64,6 +66,7 @@ errors.push(
     marketplace: readJson(".claude-plugin/marketplace.json"),
     cursorPlugin: readJson(".cursor-plugin/plugin.json"),
     cursorMarketplace,
+    agentPlugins,
   }),
 );
 
@@ -91,6 +94,6 @@ if (errors.length > 0) {
 
 const version = readJson(".claude-plugin/plugin.json").version;
 console.log(
-  `OK: all four manifest versions are at ${version} and CHANGELOG.md has its entry; Claude Code sees no Cursor-only file; ` +
+  `OK: all five manifest versions are at ${version} and CHANGELOG.md has its entry; Claude Code sees no Cursor-only file (the root plugin.json is the Agent Plugins manifest); ` +
     `${skills.length} skills and ${agents.length} agents meet the claude.ai upload rules`,
 );

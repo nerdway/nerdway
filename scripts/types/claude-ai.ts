@@ -22,6 +22,7 @@ export type ClaudeAiManifests = {
   marketplace: Record<string, unknown>;
   cursorPlugin: Record<string, unknown>;
   cursorMarketplace: Record<string, unknown>;
+  agentPlugins: Record<string, unknown>;
 };
 
 export type { Frontmatter } from "../lib/yaml.ts";
@@ -50,6 +51,7 @@ function pluginDescriptions(set: ClaudeAiManifests): { label: string; value: unk
     ...entries(set.marketplace, ".claude-plugin/marketplace.json"),
     { label: ".cursor-plugin/plugin.json", value: set.cursorPlugin.description },
     ...entries(set.cursorMarketplace, ".cursor-plugin/marketplace.json"),
+    { label: "plugin.json", value: set.agentPlugins.description },
   ];
 }
 

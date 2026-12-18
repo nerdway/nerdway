@@ -22,17 +22,31 @@ function cursorPlugin(overrides: Record<string, unknown> = {}) {
   };
 }
 
+const AGENT_PLUGINS_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json";
+
+function agentPlugins(overrides: Record<string, unknown> = {}) {
+  return {
+    $schema: AGENT_PLUGINS_SCHEMA,
+    name: "nerdway",
+    version: "0.29.0",
+    description: "Daily developer workflow automation.",
+    ...overrides,
+  };
+}
+
 function set(overrides: {
   claudePlugin?: Record<string, unknown>;
   marketplace?: Record<string, unknown>;
   cursorPlugin?: Record<string, unknown>;
   cursorMarketplace?: Record<string, unknown>;
+  agentPlugins?: Record<string, unknown>;
 } = {}) {
   return {
     claudePlugin: overrides.claudePlugin ?? claudePlugin(),
     marketplace: overrides.marketplace ?? marketplace(),
     cursorPlugin: overrides.cursorPlugin ?? cursorPlugin(),
     cursorMarketplace: overrides.cursorMarketplace ?? marketplace(),
+    agentPlugins: overrides.agentPlugins ?? agentPlugins(),
   };
 }
 
@@ -42,7 +56,7 @@ const inRepo = (extra: string[] = []) => {
   return (path: string) => files.has(path);
 };
 
-test("accepts four matching versions and the closed Cursor schema", () => {
+test("accepts five matching versions and the closed Cursor schema", () => {
   assert.deepEqual(validateManifests(set()), []);
 });
 
@@ -59,6 +73,16 @@ test("rejects a Cursor marketplace without metadata.version", () => {
 test("rejects a Cursor marketplace whose metadata.version lags the plugin", () => {
   const errors = validateManifests(set({ cursorMarketplace: marketplace({ metadata: { version: "0.28.0" } }) }));
   assert.ok(errors.some((error) => /disagree/i.test(error) && error.includes(".cursor-plugin/marketplace.json metadata.version: 0.28.0")));
+});
+
+test("rejects a root manifest whose version lags the plugin", () => {
+  const errors = validateManifests(set({ agentPlugins: agentPlugins({ version: "0.28.0" }) }));
+  assert.ok(errors.some((error) => /disagree/i.test(error) && error.includes("plugin.json version: 0.28.0")));
+});
+
+test("rejects a root manifest whose name differs from the Claude Code plugin", () => {
+  const errors = validateManifests(set({ agentPlugins: agentPlugins({ name: "nerdway-plugin" }) }));
+  assert.ok(errors.some((error) => error === "plugin.json: name \"nerdway-plugin\" differs from .claude-plugin/plugin.json name \"nerdway\""));
 });
 
 test("rejects when the four versions disagree", () => {
@@ -92,6 +116,7 @@ const CLAUDE_CODE_HOOKS = {
 const CURSOR_HOOKS = { version: 1, hooks: { sessionStart: [{ command: "x" }] } };
 
 const readingHooks = (content: unknown) => (path: string) => (path === "hooks/hooks.json" ? content : null);
+const readingPluginJson = (content: unknown) => (path: string) => (path === "plugin.json" ? content : null);
 
 test("accepts hooks/hooks.json in Claude Code's own format", () => {
   const errors = validateClaudeCodeIsolation(cursorPlugin(), inRepo(["hooks/hooks.json"]), readingHooks(CLAUDE_CODE_HOOKS));
@@ -109,8 +134,19 @@ test("rejects hooks/hooks.json whose events are not Claude Code's PascalCase nam
   assert.ok(errors.some((error) => error.startsWith("hooks/hooks.json:")));
 });
 
-test("rejects a root plugin.json, Claude Code's fallback manifest", () => {
-  const errors = validateClaudeCodeIsolation(cursorPlugin(), inRepo(["plugin.json"]));
+test("accepts a root plugin.json that is an Agent Plugins manifest", () => {
+  const errors = validateClaudeCodeIsolation(cursorPlugin(), inRepo(["plugin.json"]), readingPluginJson(agentPlugins()));
+  assert.deepEqual(errors, []);
+});
+
+test("rejects a root plugin.json in Cursor's shape, which Claude Code would misread", () => {
+  const errors = validateClaudeCodeIsolation(cursorPlugin(), inRepo(["plugin.json"]), readingPluginJson(cursorPlugin()));
+  assert.ok(errors.some((error) => error.startsWith("plugin.json:")));
+});
+
+test("rejects a root plugin.json that carries component paths under an Agent Plugins schema", () => {
+  const forged = agentPlugins({ hooks: "./hooks/cursor.hooks.json" });
+  const errors = validateClaudeCodeIsolation(cursorPlugin(), inRepo(["plugin.json"]), readingPluginJson(forged));
   assert.ok(errors.some((error) => error.startsWith("plugin.json:")));
 });
 

@@ -2,6 +2,12 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.98.0
+
+The wiki is opt-in. On a machine where you never turned it on, nothing about it is injected at session start, asked for or posted: closing an issue needs no personal guide, the pull request merges with `Fixes` and the issue reaches Done, and no `## Pending guide`, `## Pending checkpoint` or `Not needed:` comment appears on the issue. A notes server you connected is written to only when you name it in `wiki.connector` or `NERDWAY_WIKI_CONNECTOR`, or say yes when the skills ask about a server they found. `/nerdway:nerdway-setup` asks once whether you want a wiki, and a no is a complete setup. A wiki you already keep on your machine works as before; in a cloud session with a vault connector, set `NERDWAY_WIKI_CONNECTOR` there (see [Upgrading](docs/UPGRADING.md#0980-the-wiki-is-opt-in)). The write triggers of the project's wiki page now ship with the plugin.
+
+[#89](https://github.com/nerdway/nerdway/issues/89)
+
 ## 0.97.0
 
 The drain of pending guides and Checkpoints entries (`/nerdway:nerd-personal-docs drain`) also reads the issues Done in the last 30 days. A cloud session queues the last Checkpoints entry of a run on the issue after closing it, and the drain used to read only Todo, In Progress and In Review, so those entries were never written to your wiki. `drain since <YYYY-MM-DD>` reaches further back, for entries stranded before this version (see [Upgrading](docs/UPGRADING.md#0970-the-drain-reads-done-issues)). Each written entry is answered on its issue with a comment that names it, so two entries queued for one page are written one by one and a second drain writes nothing twice. The tracker adapters gain the operation `issue.list-done`.

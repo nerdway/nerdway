@@ -90,10 +90,10 @@ test("unregistered extensions.id is a notice and a non-map extensions is an erro
   assert.deepEqual(bad.errors, ["extensions must be a map"]);
 });
 
-test("the built-in registry lists platform, wiki and pr and is frozen", () => {
+test("the built-in registry lists platform, wiki, pr and issue_gate and is frozen", () => {
   assert.deepEqual(
     listSections().map((section) => section.id),
-    ["platform", "wiki", "pr"],
+    ["platform", "wiki", "pr", "issue_gate"],
   );
   assert.equal(getSection("wiki")?.scope, "core");
   assert.throws(() => registerSection(demoSection()), /frozen/);
@@ -206,6 +206,64 @@ test("readSection applies schema defaults and scopes errors to the section", () 
     const invalid = readSection("pr", { repoRoot: repo, env, gitRemote: () => "" });
     assert.equal(invalid.status, "invalid");
     assert.match(invalid.errors[0], /pr\.collapse_details: expected boolean/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("issue_gate is a core section of one key with enabled and exempt_prefixes and no schema defaults", () => {
+  const section = getSection("issue_gate");
+  assert.ok(section);
+  assert.equal(section.scope, "core");
+  assert.deepEqual(section.scope === "core" ? section.keys : [], ["issue_gate"]);
+  const root = mkdtempSync(join(tmpdir(), "nerdway-section-gate-"));
+  try {
+    const { env, repo, configDir } = configEnv(root);
+    writeFileSync(join(configDir, "config.yml"), "issue_gate: {}\n");
+    const empty = readSection("issue_gate", { repoRoot: repo, env, gitRemote: () => "" });
+    assert.equal(empty.status, "found");
+    assert.deepEqual(empty.value, {});
+    writeFileSync(join(configDir, "config.yml"), "issue_gate:\n  enabled: false\n  exempt_prefixes: [feature/, main]\n");
+    const found = readSection("issue_gate", { repoRoot: repo, env, gitRemote: () => "" });
+    assert.deepEqual(found.value, { enabled: false, exempt_prefixes: ["feature/", "main"] });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("issue_gate rejects a non-boolean enabled, a prefix that is not a non-empty string and an unknown key", () => {
+  const root = mkdtempSync(join(tmpdir(), "nerdway-section-gate-bad-"));
+  try {
+    const { env, repo, configDir } = configEnv(root);
+    const cases: [string, RegExp][] = [
+      ["issue_gate:\n  enabled: no\n", /issue_gate\.enabled: expected boolean/],
+      ["issue_gate:\n  exempt_prefixes: feature/\n", /issue_gate\.exempt_prefixes: expected array/],
+      ["issue_gate:\n  exempt_prefixes: ['']\n", /issue_gate\.exempt_prefixes\.0/],
+      ["issue_gate:\n  exempt_prefixes: [{a: b}]\n", /issue_gate\.exempt_prefixes\.0: expected string/],
+      ["issue_gate:\n  enable: false\n", /issue_gate\.enable/],
+    ];
+    for (const [text, error] of cases) {
+      writeFileSync(join(configDir, "config.yml"), text);
+      const read = readSection("issue_gate", { repoRoot: repo, env, gitRemote: () => "" });
+      assert.equal(read.status, "invalid", text);
+      assert.match(read.errors.join("\n"), error, text);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("issue_gate round-trips through writeSection and keeps the other sections and comments beside it", () => {
+  const root = mkdtempSync(join(tmpdir(), "nerdway-section-gate-rt-"));
+  try {
+    const { env, repo, configDir } = configEnv(root);
+    writeFileSync(join(configDir, "config.yml"), "# mine\nwiki:\n  path: /v\n");
+    const written = writeSection("issue_gate", { exempt_prefixes: ["dependabot/"] }, { repoRoot: repo, env, target: "defaults", gitRemote: () => "" });
+    assert.equal(written.status, "ok");
+    const text = readFileSync(join(configDir, "config.yml"), "utf8");
+    assert.match(text, /# mine/);
+    assert.deepEqual(parseConfig(text).value, { wiki: { path: "/v" }, issue_gate: { exempt_prefixes: ["dependabot/"] } });
+    assert.deepEqual(readSection("issue_gate", { repoRoot: repo, env, gitRemote: () => "" }).value, { exempt_prefixes: ["dependabot/"] });
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

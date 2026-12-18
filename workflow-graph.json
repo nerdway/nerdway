@@ -173,7 +173,7 @@
   "schemas": [
     {
       "id": "PlatformConfig",
-      "description": "The project's platform: which tracker holds its issues, which VCS host holds its code, and the identifiers each needs. Kept in the user-owned nerdway store (`<config dir>/config.yml` defaults merged with `<config dir>/<project-slug>/config.yml`; config dir is `NERDWAY_CONFIG_DIR`, else `$XDG_CONFIG_HOME/nerdway`, else `~/.config/nerdway` on Linux and macOS, else `%APPDATA%\\nerdway` on Windows) and mirrored as `platform:` on the entity page; the tracker and vcs values name the adapter files core skills read. Optional `pr.collapse_details` selects the readiness PR layout. Optional `agent_tracker` turns on dual tracker mode. Optional `wiki.path` is the vault directory (`resolveVault` in `scripts/lib/nerdway-config.ts`).",
+      "description": "The project's platform: which tracker holds its issues, which VCS host holds its code, and the identifiers each needs. Kept in the user-owned nerdway store (`<config dir>/config.yml` defaults merged with `<config dir>/<project-slug>/config.yml`; config dir is `NERDWAY_CONFIG_DIR`, else `$XDG_CONFIG_HOME/nerdway`, else `~/.config/nerdway` on Linux and macOS, else `%APPDATA%\\nerdway` on Windows) and mirrored as `platform:` on the entity page; the tracker and vcs values name the adapter files core skills read. Optional `pr.collapse_details` selects the readiness PR layout. Optional `agent_tracker` turns on dual tracker mode. Optional `wiki.path` is the vault directory (`resolveVault` in `scripts/lib/nerdway-config.ts`). Optional `issue_gate` switches the issue gate off or changes its exempt branch prefixes.",
       "schema": {
         "type": "object",
         "title": "Platform config",
@@ -430,6 +430,28 @@
                 "type": "string",
                 "title": "Connector",
                 "description": "Optional name of the MCP server that reaches the wiki where the directory is absent, as the host shows it (or set `NERDWAY_WIKI_CONNECTOR`). Absent, the tier probe takes the connected server that offers the vault tools; set it only to choose between several."
+              }
+            }
+          },
+          "issue_gate": {
+            "type": "object",
+            "title": "Issue gate",
+            "description": "Optional settings of the hook that reminds about the issue and blocks `git commit` and `git push` on a branch without an issue ID (`hooks/require-issue.ts`). Read by `readIssueGate` in `scripts/lib/issue-gate.ts`, key by key: the project file over the defaults file over the built-in values. Env `NERDWAY_NO_ISSUE=1` still turns the gate off whatever this says.",
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "title": "Enabled",
+                "description": "Absent or true, the gate and the reminder run. False turns both off for this project (project file) or for every project (defaults file), from the next prompt or commit, with no restart."
+              },
+              "exempt_prefixes": {
+                "type": "array",
+                "title": "Exempt prefixes",
+                "description": "Branch name prefixes on which commit and push need no issue ID and the reminder stays silent. Absent, `feature/` and `hotfix/`. The project list replaces the defaults list; an empty list exempts nothing. An entry without a trailing `/` also matches the whole name, so `main` can be listed.",
+                "items": {
+                  "type": "string",
+                  "title": "Prefix",
+                  "description": "A non-empty branch name prefix, e.g. `dependabot/`."
+                }
               }
             }
           }

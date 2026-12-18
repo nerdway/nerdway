@@ -296,6 +296,15 @@ node <plugin dir>/scripts/resolve-vault.ts --json <your repo>
 
 No action is needed. The install check at session start compares your copy with the newest [GitHub release](https://github.com/nerdway/nerdway/releases) instead of the `main` branch, so you hear about a version once it is released, with a link to its notes. Its cache is now `release-version.json`; the older `main-version.json` beside it (in `~/.cache/nerdway`, or the directory `NERDWAY_CACHE_DIR` names) is no longer read and can be deleted. `NERDWAY_MAIN_VERSION` is now `NERDWAY_RELEASE_VERSION`; only the manual run of the check in [Contributing](CONTRIBUTING.md) used it. `NERDWAY_NO_UPDATE_CHECK=1` turns the version check off.
 
+## 0.96.0: the commit gate follows your branch names
+
+No action is needed. The check that blocks `git commit` and `git push` on a branch without an issue ID changed in four ways:
+
+- On GitHub Issues, GitLab Issues and Azure DevOps Boards a branch such as `fix/123-login`, `jane/123-login` or `issue-123` now passes. A branch that starts with a year and a month, such as `2026-12-fix`, no longer passes: name it with the issue number or name the issue in the commit message.
+- A commit whose message comes from a file (`git commit -F <file>`) is judged by that file. A commit with no message on the command line, or `git commit --amend --no-edit`, is no longer blocked; the push of the branch still is.
+- In Claude Code the reminder comes once per session instead of on every prompt. It keeps a small stamp per session under `reminder/` in the cache directory (`~/.cache/nerdway`, or the directory `NERDWAY_CACHE_DIR` or `CLAUDE_PLUGIN_DATA` names), and removes stamps older than a week.
+- The new `issue_gate` config key turns the check off (`enabled: false`) or changes the exempt branch prefixes (`exempt_prefixes`), for one project or for all of them, with no restart. `NERDWAY_NO_ISSUE=1` keeps working. See [No commit without an issue](USER-GUIDE.md#no-commit-without-an-issue).
+
 ## Upgrade order
 
 1. Rename the environment variables in your shell profiles and start a new shell.

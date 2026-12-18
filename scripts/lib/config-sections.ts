@@ -223,6 +223,26 @@ const PR_SCHEMA: SectionSchema = {
   description: "Pull request description layout",
 };
 
+// No schema default: a single-key section is merged whole, so a default filled
+// into the project layer would hide `enabled: false` set in the defaults file.
+// `readIssueGate` merges the two layers key by key instead.
+const ISSUE_GATE_SCHEMA: SectionSchema = {
+  type: "object",
+  properties: {
+    enabled: {
+      type: "boolean",
+      description: "false turns off the commit and push gate and the issue reminder",
+    },
+    exempt_prefixes: {
+      type: "array",
+      items: { type: "string", minLength: 1 },
+      description: "Branch name prefixes that need no issue ID; an entry without a trailing / also matches the whole name",
+    },
+  },
+  additionalProperties: false,
+  description: "Issue gate: the check that blocks commits and pushes on a branch without an issue ID",
+};
+
 const BUILTIN_SECTIONS: readonly SectionDefinition[] = [
   defineSection({
     id: "platform",
@@ -246,6 +266,13 @@ const BUILTIN_SECTIONS: readonly SectionDefinition[] = [
     keys: ["pr"],
     schema: PR_SCHEMA,
     description: "Readiness pull request layout",
+  }),
+  defineSection({
+    id: "issue_gate",
+    scope: "core",
+    keys: ["issue_gate"],
+    schema: ISSUE_GATE_SCHEMA,
+    description: "Issue gate switch and exempt branch prefixes",
   }),
 ];
 

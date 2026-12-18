@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { test } from "node:test";
 
+import type { IssueGate } from "../scripts/lib/issue-gate.ts";
 import {
   branchHasIssue,
-  commitMessage,
+  commitMessageSource,
   decideGate,
   exemptBranch,
   gitInvocations,
@@ -16,6 +17,9 @@ import {
   tagOnlyPush,
   reminderText,
   runHook,
+  stampPath,
+  STAMP_MAX_AGE_MS,
+  writeStamp,
   type Platform,
   type Probe,
 } from "./require-issue.ts";
@@ -27,12 +31,28 @@ const GITLAB: Platform = { tracker: "gitlab", vcs: "gitlab" };
 const ADO: Platform = { tracker: "ado", vcs: "ado" };
 const NONE: Platform = { tracker: "none", vcs: "github" };
 
-function probe(platform: Platform | null, branch: string | null, refs: string[] = []): Probe {
-  return { platformFor: () => platform, branchFor: () => branch, refExists: (_dir, ref) => refs.includes(ref) };
+const DEFAULT_GATE: IssueGate = { enabled: true, exemptPrefixes: ["feature/", "hotfix/"] };
+
+type ProbeOptions = { gate?: IssueGate | null; files?: Record<string, string>; sessions?: Set<string> };
+
+function probe(platform: Platform | null, branch: string | null, refs: string[] = [], options: ProbeOptions = {}): Probe {
+  const files = options.files ?? {};
+  const sessions = options.sessions ?? new Set<string>();
+  return {
+    platformFor: () => platform,
+    gateFor: () => (options.gate === undefined ? DEFAULT_GATE : options.gate),
+    branchFor: () => branch,
+    refExists: (_dir, ref) => refs.includes(ref),
+    readFile: (path) => files[path] ?? null,
+    reminded: (session) => sessions.has(session),
+    remember: (session) => {
+      sessions.add(session);
+    },
+  };
 }
 
-function gate(command: string, platform: Platform | null, branch: string | null, env: NodeJS.ProcessEnv = {}, refs: string[] = []) {
-  return decideGate(command, "/repo", env, probe(platform, branch, refs)).decision;
+function gate(command: string, platform: Platform | null, branch: string | null, env: NodeJS.ProcessEnv = {}, refs: string[] = [], options: ProbeOptions = {}) {
+  return decideGate(command, "/repo", env, probe(platform, branch, refs, options)).decision;
 }
 
 const TAGS = ["refs/tags/v1.2.3", "refs/tags/acme-app--v0.18.0", "refs/tags/both", "refs/heads/both"];
@@ -88,6 +108,22 @@ test("GitHub, GitLab and Azure DevOps: the leading number of the branch", () => 
   }
 });
 
+test("GitHub, GitLab and Azure DevOps: the number may start a later path segment or follow the word issue", () => {
+  for (const platform of [GITHUB, GITLAB, ADO]) {
+    for (const branch of ["fix/123-login", "bugfix/123-login", "jane/123-login", "jane/fix/7", "issue-123", "issue_123", "issue123", "Issue-9-x", "fix/issue-123-x", "fix-issue-123", "issue/123", "issue#123-x", "123-404-page", "refs/heads/123-x", "2026-13-x", "2026-1-x"]) {
+      assert.equal(branchHasIssue(branch, platform), true, branch);
+    }
+  }
+});
+
+test("GitHub, GitLab and Azure DevOps: a version, a year-month or a number inside a word is no issue ID", () => {
+  for (const platform of [GITHUB, GITLAB, ADO]) {
+    for (const branch of ["release/1.4", "release/1.4.2", "1.4-notes", "2026-12-fix", "2026-12", "docs/2026-01-plan", "1999-01-x", "fix-123", "fix123", "tissue-12", "main", "docs/readme", "dependabot/npm/lodash-4.17.21", "claude/session-abc"]) {
+      assert.equal(branchHasIssue(branch, platform), false, branch);
+    }
+  }
+});
+
 test("an issue ID in the commit message counts: KEY-123 on Linear and Jira, #123 or AB#123 elsewhere", () => {
   assert.equal(messageHasIssue("Poprawka (DEMO-432)", LINEAR), true);
   assert.equal(messageHasIssue("Poprawka", LINEAR), false);
@@ -114,12 +150,26 @@ test("gitInvocations finds commit and push only, through chains, env prefixes an
   assert.equal(gitInvocations("/usr/bin/git --no-pager -c core.editor=true commit --amend").length, 1);
 });
 
-test("commitMessage reads -m, -am, -mText and --message", () => {
-  assert.equal(commitMessage(["-m", "one", "-m", "two"]), "one\ntwo");
-  assert.equal(commitMessage(["-am", "all"]), "all");
-  assert.equal(commitMessage(["-mglued"]), "glued");
-  assert.equal(commitMessage(["--message=eq", "--message", "sp"]), "eq\nsp");
-  assert.equal(commitMessage(["--amend", "--no-edit"]), "");
+test("commitMessageSource reads -m, -am, -mText and --message as text", () => {
+  assert.deepEqual(commitMessageSource(["-m", "one", "-m", "two"]), { kind: "text", text: "one\ntwo" });
+  assert.deepEqual(commitMessageSource(["-am", "all"]), { kind: "text", text: "all" });
+  assert.deepEqual(commitMessageSource(["-mglued"]), { kind: "text", text: "glued" });
+  assert.deepEqual(commitMessageSource(["--message=eq", "--message", "sp"]), { kind: "text", text: "eq\nsp" });
+});
+
+test("commitMessageSource reads -F, --file, --file= and -Fpath as a file", () => {
+  assert.deepEqual(commitMessageSource(["-F", "msg.txt"]), { kind: "file", path: "msg.txt" });
+  assert.deepEqual(commitMessageSource(["--file", "a/msg.txt"]), { kind: "file", path: "a/msg.txt" });
+  assert.deepEqual(commitMessageSource(["--file=msg.txt"]), { kind: "file", path: "msg.txt" });
+  assert.deepEqual(commitMessageSource(["-Fmsg.txt"]), { kind: "file", path: "msg.txt" });
+  assert.deepEqual(commitMessageSource(["-aF", "msg.txt"]), { kind: "file", path: "msg.txt" });
+  assert.deepEqual(commitMessageSource(["-q", "--file", "msg.txt", "--", "src"]), { kind: "file", path: "msg.txt" });
+});
+
+test("commitMessageSource: no message argument, -F -, -C, --fixup and the values of other options are unknown", () => {
+  for (const args of [[], ["--amend", "--no-edit"], ["--amend"], ["-F", "-"], ["--file=-"], ["-C", "HEAD"], ["-c", "HEAD"], ["--fixup", "HEAD"], ["--fixup=HEAD"], ["--reuse-message=HEAD"], ["-a"], ["--", "-m"], ["--author", "-m x", "--date", "now"], ["-SKEYmF"]]) {
+    assert.deepEqual(commitMessageSource(args), { kind: "unknown" }, args.join(" "));
+  }
 });
 
 test("pushRefs takes the refspecs after the remote, both sides of a colon", () => {
@@ -168,6 +218,16 @@ test("--follow-tags adds no tag-only meaning: the refspecs decide, the default p
   assert.equal(tagOnlyPush(["--follow-tags"], isTag), false);
   assert.equal(tagOnlyPush(["--follow-tags", "origin", "main"], isTag), false);
   assert.equal(tagOnlyPush(["--follow-tags", "origin", "refs/tags/x"], isTag), true);
+});
+
+test("exemptBranch: a configured list, an entry without a trailing slash also matching the whole name, an empty list exempting nothing", () => {
+  assert.equal(exemptBranch("main", ["main"]), true);
+  assert.equal(exemptBranch("refs/heads/main", ["main"]), true);
+  assert.equal(exemptBranch("dependabot/npm/lodash-4.17.21", ["dependabot/", "renovate/"]), true);
+  assert.equal(exemptBranch("claude/session-abc", ["claude/"]), true);
+  assert.equal(exemptBranch("claude", ["claude/"]), false);
+  assert.equal(exemptBranch("feature/foo", ["dependabot/"]), false);
+  assert.equal(exemptBranch("feature/foo", []), false);
 });
 
 test("exemptBranch: the feature/ and hotfix/ prefixes, also as refs/heads/, nothing else", () => {
@@ -232,6 +292,107 @@ test("the gate allows a commit on feature/ and hotfix/ branches and still denies
   assert.equal(gate("git commit -m 'Poprawka'", LINEAR, "fix-login"), "deny");
   assert.equal(gate("git commit -m 'Poprawka'", LINEAR, "main"), "deny");
   assert.equal(gate("git commit -m 'Poprawka'", LINEAR, "demo-449-tags"), "allow");
+});
+
+test("the gate allows commit and push on fix/123-x, jane/123-x and issue-123 branches of a number tracker", () => {
+  for (const branch of ["fix/123-login", "jane/123-login", "issue-123"]) {
+    assert.equal(gate("git commit -m 'Fix login'", GITHUB, branch), "allow", branch);
+    assert.equal(gate("git push", GITHUB, branch), "allow", branch);
+  }
+  assert.equal(gate("git commit -m 'Notes'", GITHUB, "release/1.4"), "deny");
+  assert.equal(gate("git push", GITLAB, "2026-12-fix"), "deny");
+});
+
+test("issue_gate.enabled false allows everything and silences the reminder before the platform or branch is read", () => {
+  const off: IssueGate = { enabled: false, exemptPrefixes: ["feature/", "hotfix/"] };
+  const untouched: Probe = {
+    ...probe(LINEAR, "main", [], { gate: off }),
+    platformFor: () => assert.fail("platform read"),
+    branchFor: () => assert.fail("branch read"),
+  };
+  assert.equal(decideGate("git commit -m x && git push", "/repo", {}, untouched).decision, "allow");
+  assert.equal(reminderText("/repo", {}, untouched), "");
+});
+
+test("the exempt prefixes come from the config: the configured list replaces feature/ and hotfix/", () => {
+  const tools: IssueGate = { enabled: true, exemptPrefixes: ["claude/", "main"] };
+  assert.equal(gate("git commit -m x", GITHUB, "claude/session-abc", {}, [], { gate: tools }), "allow");
+  assert.equal(gate("git push", GITHUB, "main", {}, [], { gate: tools }), "allow");
+  assert.equal(gate("git push origin claude/session-abc", GITHUB, "release/1.4", {}, [], { gate: tools }), "allow");
+  assert.equal(gate("git commit -m x", GITHUB, "feature/foo", {}, [], { gate: tools }), "deny");
+  assert.equal(gate("git commit -m x", GITHUB, "claude/session-abc"), "deny");
+  assert.equal(gate("git commit -m x", GITHUB, "feature/foo", {}, [], { gate: { enabled: true, exemptPrefixes: [] } }), "deny");
+  assert.equal(reminderText("/repo", {}, probe(GITHUB, "claude/session-abc", [], { gate: tools })), "");
+  assert.match(reminderText("/repo", {}, probe(GITHUB, "feature/foo", [], { gate: tools })), /`claude\/` or `main`/);
+});
+
+test("an invalid issue_gate section (gateFor gives null) fails open", () => {
+  assert.equal(gate("git push", LINEAR, "main", {}, [], { gate: null }), "allow");
+  assert.equal(reminderText("/repo", {}, probe(LINEAR, "main", [], { gate: null })), "");
+});
+
+test("the gate reads the message file of git commit -F, relative to the directory of the git call", () => {
+  const files = { [resolve("/repo", "msg.txt")]: "Fix login\n\nRefs #12\n", [resolve("/repo", "plain.txt")]: "Fix login\n", [resolve("/repo/sub", "msg.txt")]: "Fix (DEMO-7)" };
+  assert.equal(gate("git commit -F msg.txt", GITHUB, "main", {}, [], { files }), "allow");
+  assert.equal(gate("git commit --file=plain.txt", GITHUB, "main", {}, [], { files }), "deny");
+  assert.equal(gate("git -C sub commit -F msg.txt", LINEAR, "main", {}, [], { files }), "allow");
+  assert.equal(gate("git commit -F msg.txt", LINEAR, "main", {}, [], { files }), "deny");
+});
+
+test("a commit whose message is not known yet is allowed, and the push of its branch is still judged", () => {
+  for (const command of ["git commit", "git commit -a", "git commit --amend --no-edit", "git commit -F -", "git commit -F missing.txt", "git commit -C HEAD", "git commit --fixup HEAD"]) {
+    assert.equal(gate(command, GITHUB, "main"), "allow", command);
+  }
+  assert.equal(gate("git commit --amend --no-edit && git push", GITHUB, "main"), "deny");
+});
+
+test("the deny reason and the reminder name the issue_gate config key next to the variable", () => {
+  const result = decideGate("git push", "/repo", {}, probe(GITHUB, "main"));
+  assert.equal(result.decision, "deny");
+  if (result.decision !== "deny") return;
+  assert.match(result.agent, /issue_gate\.enabled: false/);
+  assert.match(result.agent, /issue_gate\.exempt_prefixes/);
+  assert.match(result.agent, /NERDWAY_NO_ISSUE=1/);
+  assert.match(result.user, /issue_gate\.enabled: false/);
+  assert.match(result.user, /NERDWAY_NO_ISSUE=1/);
+  assert.match(reminderText("/repo", {}, probe(GITHUB, "main")), /issue_gate\.enabled: false/);
+});
+
+test("with an empty exempt list the texts name no exempt prefix", () => {
+  const none: IssueGate = { enabled: true, exemptPrefixes: [] };
+  const result = decideGate("git commit -m x", "/repo", {}, probe(GITHUB, "main", [], { gate: none }));
+  assert.equal(result.decision, "deny");
+  if (result.decision !== "deny") return;
+  assert.doesNotMatch(result.agent, /feature\//);
+  assert.doesNotMatch(reminderText("/repo", {}, probe(GITHUB, "main", [], { gate: none })), /feature\//);
+});
+
+test("runHook injects the reminder once per session_id and keeps reminding without one", () => {
+  const sessions = new Set<string>();
+  const shared = probe(LINEAR, "main", [], { sessions });
+  const first = runHook("claude", "reminder", JSON.stringify({ cwd: "/repo", session_id: "s-1", prompt: "a" }), {}, "/", shared);
+  assert.match(JSON.parse(first).hookSpecificOutput.additionalContext, /first step is an issue/);
+  assert.equal(runHook("claude", "reminder", JSON.stringify({ cwd: "/repo", session_id: "s-1", prompt: "b" }), {}, "/", shared), "");
+  assert.notEqual(runHook("claude", "reminder", JSON.stringify({ cwd: "/repo", session_id: "s-2", prompt: "a" }), {}, "/", shared), "");
+  const stateless = probe(LINEAR, "main");
+  assert.notEqual(runHook("claude", "reminder", JSON.stringify({ cwd: "/repo", prompt: "a" }), {}, "/", stateless), "");
+  assert.notEqual(runHook("claude", "reminder", JSON.stringify({ cwd: "/repo", prompt: "b" }), {}, "/", stateless), "");
+});
+
+test("a stamped session returns before any read, and a session is stamped only once it was reminded", () => {
+  const sessions = new Set<string>(["seen"]);
+  const untouched: Probe = {
+    ...probe(LINEAR, "main", [], { sessions }),
+    gateFor: () => assert.fail("config read"),
+    platformFor: () => assert.fail("platform read"),
+    branchFor: () => assert.fail("branch read"),
+  };
+  assert.equal(runHook("claude", "reminder", JSON.stringify({ cwd: "/repo", session_id: "seen" }), {}, "/", untouched), "");
+  const fresh = new Set<string>();
+  assert.equal(runHook("claude", "reminder", JSON.stringify({ cwd: "/repo", session_id: "s-3" }), {}, "/", probe(LINEAR, "demo-1-x", [], { sessions: fresh })), "");
+  assert.equal(fresh.has("s-3"), false);
+  assert.notEqual(runHook("claude", "reminder", JSON.stringify({ cwd: "/repo", session_id: "s-3" }), {}, "/", probe(LINEAR, "main", [], { sessions: fresh })), "");
+  assert.equal(fresh.has("s-3"), true);
 });
 
 test("the reminder names the exemptions and stays silent on feature/ and hotfix/ branches", () => {
@@ -314,7 +475,7 @@ test("runHook renders the Claude Code envelopes", () => {
 
 test("runHook renders the Cursor envelopes, reading workspace_roots for the reminder", () => {
   const seen: string[] = [];
-  const recording: Probe = { platformFor: (dir) => (seen.push(dir), LINEAR), branchFor: () => "main", refExists: () => false };
+  const recording: Probe = { ...probe(LINEAR, "main"), platformFor: (dir) => (seen.push(dir), LINEAR) };
   const reminder = JSON.parse(runHook("cursor", "reminder", JSON.stringify({ workspace_roots: ["/ws"] }), {}, "/", recording));
   assert.deepEqual(Object.keys(reminder), ["additional_context"]);
   assert.deepEqual(seen, ["/ws"]);
@@ -328,11 +489,10 @@ test("runHook renders the Cursor envelopes, reading workspace_roots for the remi
 
 test("runHook fails open when the probe throws or stdin is not JSON", () => {
   const broken: Probe = {
+    ...probe(LINEAR, "main"),
     platformFor: () => {
       throw new Error("boom");
     },
-    branchFor: () => "main",
-    refExists: () => false,
   };
   assert.deepEqual(JSON.parse(runHook("cursor", "gate", JSON.stringify({ command: "git push" }), {}, "/", broken)), { permission: "allow" });
   assert.equal(runHook("claude", "gate", JSON.stringify({ tool_input: { command: "git push" } }), {}, "/", broken), "");
@@ -360,11 +520,16 @@ function configDirOf(input: unknown): string {
 }
 
 function run(runtime: string, event: string, input: unknown, env: NodeJS.ProcessEnv = {}) {
-  const { NERDWAY_NO_ISSUE: _ignored, NERDWAY_CONFIG_DIR: _config, ...base } = process.env;
+  const { NERDWAY_NO_ISSUE: _ignored, NERDWAY_CONFIG_DIR: _config, NERDWAY_CACHE_DIR: _cache, CLAUDE_PLUGIN_DATA: _data, ...base } = process.env;
   return spawnSync(process.execPath, ["hooks/require-issue.ts", "--runtime", runtime, "--event", event], {
     input: JSON.stringify(input),
     encoding: "utf8",
-    env: { ...base, NERDWAY_CONFIG_DIR: env.NERDWAY_CONFIG_DIR ?? configDirOf(input), ...env },
+    env: {
+      ...base,
+      NERDWAY_CONFIG_DIR: env.NERDWAY_CONFIG_DIR ?? configDirOf(input),
+      NERDWAY_CACHE_DIR: env.NERDWAY_CACHE_DIR ?? mkdtempSync(join(tmpdir(), "require-issue-cache-")),
+      ...env,
+    },
   });
 }
 
@@ -419,4 +584,91 @@ test("the script prints the reminder for Claude Code and Cursor on main", () => 
   assert.equal(claude.hookSpecificOutput.hookEventName, "UserPromptSubmit");
   const cursor = JSON.parse(run("cursor", "reminder", { workspace_roots: [main] }).stdout);
   assert.match(cursor.additional_context, /first step is an issue/);
+});
+
+const GITHUB_CONFIG = "tracker: github\nvcs: github\ngithub:\n  owner: acme\n  repo: app\n";
+
+function configuredRepo(branch: string, project: string, defaults?: string): { dir: string; configDir: string } {
+  const dir = mkdtempSync(join(tmpdir(), "require-issue-gate-"));
+  execFileSync("git", ["init", "-q", "-b", branch, dir]);
+  mkdirSync(join(dir, ".nerdway"));
+  writeFileSync(join(dir, ".nerdway", "config.yml"), project);
+  const configDir = mkdtempSync(join(tmpdir(), "require-issue-gate-cfg-"));
+  if (defaults !== undefined) writeFileSync(join(configDir, "config.yml"), defaults);
+  return { dir, configDir };
+}
+
+function cursorGate(dir: string, configDir: string, command: string): string {
+  return JSON.parse(run("cursor", "gate", { command, cwd: dir }, { NERDWAY_CONFIG_DIR: configDir }).stdout).permission;
+}
+
+test("the script accepts fix/123-x on a GitHub Issues repo and still denies release/1.4", () => {
+  const fix = configuredRepo("fix/123-login", GITHUB_CONFIG);
+  assert.equal(cursorGate(fix.dir, fix.configDir, "git commit -m x"), "allow");
+  const release = configuredRepo("release/1.4", GITHUB_CONFIG);
+  assert.equal(cursorGate(release.dir, release.configDir, "git commit -m x"), "deny");
+});
+
+test("the script reads issue_gate.enabled from the project file and from the defaults file at every call", () => {
+  const { dir, configDir } = configuredRepo("main", GITHUB_CONFIG);
+  assert.equal(cursorGate(dir, configDir, "git push"), "deny");
+  writeFileSync(join(dir, ".nerdway", "config.yml"), `${GITHUB_CONFIG}issue_gate:\n  enabled: false\n`);
+  assert.equal(cursorGate(dir, configDir, "git push"), "allow");
+  assert.equal(run("claude", "reminder", { cwd: dir, session_id: "s" }, { NERDWAY_CONFIG_DIR: configDir }).stdout, "");
+  writeFileSync(join(dir, ".nerdway", "config.yml"), GITHUB_CONFIG);
+  writeFileSync(join(configDir, "config.yml"), "issue_gate:\n  enabled: false\n");
+  assert.equal(cursorGate(dir, configDir, "git commit -m x"), "allow");
+  writeFileSync(join(dir, ".nerdway", "config.yml"), `${GITHUB_CONFIG}issue_gate:\n  enabled: true\n`);
+  assert.equal(cursorGate(dir, configDir, "git commit -m x"), "deny");
+});
+
+test("the script takes the exempt prefixes from the defaults file, and the project list wins", () => {
+  const { dir, configDir } = configuredRepo("claude/session-abc", GITHUB_CONFIG, "issue_gate:\n  exempt_prefixes: [claude/, dependabot/]\n");
+  assert.equal(cursorGate(dir, configDir, "git commit -m x"), "allow");
+  assert.equal(cursorGate(dir, configDir, "git push -u origin claude/session-abc"), "allow");
+  writeFileSync(join(dir, ".nerdway", "config.yml"), `${GITHUB_CONFIG}issue_gate:\n  exempt_prefixes: [dependabot/]\n`);
+  assert.equal(cursorGate(dir, configDir, "git commit -m x"), "deny");
+  const feature = configuredRepo("feature/foo", GITHUB_CONFIG, "issue_gate:\n  exempt_prefixes: [claude/]\n");
+  assert.equal(cursorGate(feature.dir, feature.configDir, "git commit -m x"), "deny");
+});
+
+test("the script reads the message file of git commit -F and allows a commit with no message argument", () => {
+  const { dir, configDir } = configuredRepo("main", GITHUB_CONFIG);
+  writeFileSync(join(dir, "with-id.txt"), "Fix login\n\nFixes #12\n");
+  writeFileSync(join(dir, "without-id.txt"), "Fix login\n");
+  assert.equal(cursorGate(dir, configDir, "git commit -F with-id.txt"), "allow");
+  assert.equal(cursorGate(dir, configDir, "git commit -F without-id.txt"), "deny");
+  assert.equal(cursorGate(dir, configDir, "git commit --amend --no-edit"), "allow");
+  assert.equal(cursorGate(dir, configDir, "git push"), "deny");
+});
+
+test("the script reminds once per session and keeps one stamp file per session in the cache directory", () => {
+  const { dir, configDir } = configuredRepo("main", GITHUB_CONFIG);
+  const cache = mkdtempSync(join(tmpdir(), "require-issue-stamp-"));
+  const env = { NERDWAY_CONFIG_DIR: configDir, NERDWAY_CACHE_DIR: cache };
+  const first = run("claude", "reminder", { cwd: dir, session_id: "session-1", prompt: "a" }, env);
+  assert.match(JSON.parse(first.stdout).hookSpecificOutput.additionalContext, /issue_gate\.enabled: false/);
+  assert.equal(run("claude", "reminder", { cwd: dir, session_id: "session-1", prompt: "b" }, env).stdout, "");
+  assert.notEqual(run("claude", "reminder", { cwd: dir, session_id: "session-2", prompt: "a" }, env).stdout, "");
+  const stamps = readdirSync(join(cache, "reminder"));
+  assert.equal(stamps.length, 2);
+  for (const name of stamps) assert.match(name, /^[0-9a-f]{64}$/);
+  assert.notEqual(run("claude", "reminder", { cwd: dir, prompt: "c" }, env).stdout, "");
+  assert.equal(existsSync(join(cache, "reminder")), true);
+});
+
+test("writeStamp keeps fresh stamps, prunes those older than seven days, and survives a cache it cannot write", () => {
+  const cache = mkdtempSync(join(tmpdir(), "require-issue-prune-"));
+  const now = Date.now();
+  writeStamp(cache, "old", now);
+  writeStamp(cache, "recent", now);
+  const old = new Date(now - STAMP_MAX_AGE_MS - 60_000);
+  utimesSync(stampPath(cache, "old"), old, old);
+  writeStamp(cache, "new", now);
+  assert.equal(existsSync(stampPath(cache, "old")), false);
+  assert.equal(existsSync(stampPath(cache, "recent")), true);
+  assert.equal(existsSync(stampPath(cache, "new")), true);
+  const blocked = join(cache, "file");
+  writeFileSync(blocked, "");
+  assert.doesNotThrow(() => writeStamp(blocked, "x", now));
 });

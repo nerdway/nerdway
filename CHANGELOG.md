@@ -2,6 +2,12 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.96.0
+
+The check that blocks commits and pushes on a branch without an issue ID follows the branch names a project already uses. On GitHub Issues, GitLab Issues and Azure DevOps Boards, `fix/123-login`, `jane/123-login` and `issue-123` now pass, while `release/1.4` and `2026-12-fix` still need an issue. A new `issue_gate` config key turns the check off or sets the branch prefixes that need no issue ID, for one project or for all of them, without a restart; `NERDWAY_NO_ISSUE=1` keeps working. A commit message given with `-F <file>` is read, a commit whose message is not known yet is no longer blocked, and in Claude Code the reminder comes once per session instead of on every prompt.
+
+[#90](https://github.com/nerdway/nerdway/issues/90)
+
 ## 0.95.0
 
 With a Node older than 24, the plugin's hooks no longer fail on every prompt, commit and push. Session start shows one line instead, naming the Node found and the Node needed, and the hooks stay off until Node is updated; commits and pushes go through. This includes Node 22.18 to 23.x, where the hooks used to run. Every hook now starts through one launcher, `hooks/launch.cjs`, and the install check no longer needs bash.

@@ -5,8 +5,8 @@ description: >-
   Mechanically close out a tracker issue (Linear, GitHub Issues, GitLab
   Issues, Azure DevOps Boards, Jira Cloud) once the work
   is done: check the guide outcome the caller recorded with
-  nerd-personal-docs (verified, not needed or the wiki off continues;
-  pending merges with Refs and leaves the issue In Review; else it stops), check that every child of the issue is done (an unfinished child
+  nerd-personal-docs (verified or not needed continues; pending merges with
+  Refs and leaves the issue In Review; else it stops), check that every child of the issue is done (an unfinished child
   stops it before the merge), check that the PR/MR description is no longer
   the start draft (the caller writes the readiness description first), commit any
   leftover changes, push, merge the PR (GitHub, Azure DevOps) or MR (GitLab),

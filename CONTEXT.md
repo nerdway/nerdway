@@ -298,16 +298,29 @@ _Avoid_: grill checklist (the heading is the name)
 A named unit of user config registered through the section API: an id, a
 scope (`core` or `extension`), a JSON Schema subset, and for core sections
 an optional validator. Core sections own top-level keys (platform owns
-eight legacy keys; wiki and pr own one each). Read and write go through
+eight legacy keys; wiki, pr, issue_gate and skill_extensions own one each). Read and write go through
 `readSection` / `writeSection` in `scripts/lib/config-sections.ts`.
 _Avoid_: config block, namespace (hide the registry)
 
 **Extension section**:
 A section with scope `extension`, living only under `extensions.<id>` in
 the user config. It has a schema and no validator function. This repo
-does not load or discover third-party code; registration is the API those
-loaders will call.
+does not load or discover third-party config sections or code; registration
+is the API those loaders will call. Not a **Skill extension**.
 _Avoid_: plugin section, extra key
+
+**Skill extension**:
+A git repository of Markdown files a user installs with
+`scripts/skill-extensions.ts install` into
+`<config dir>/extensions/<extension-name>/`, laid out as
+`<skill-name>/<before|after>/<file>.md`. Each file has a `when` sentence in
+its frontmatter. Every skill loads its own `before` files at its start and
+`after` files at its end, applies those whose `when` the agent judges to fit,
+names each one it applies, and lets it take precedence over its own text,
+gates included. On by default; `skill_extensions: { <name>: false }` switches
+it off, merged entry by entry across the defaults and project config. It
+reaches only what skills instruct, never hooks.
+_Avoid_: plugin, add-on, extension section (that one is config)
 
 **Setup check**:
 One entry of the `nerdway-setup` check registry (`skills/nerdway-setup/checks.json`):
@@ -470,6 +483,8 @@ Progress. A first-class registry (`frozenRules`) in the contract:
 carried by a deny gate, or made unreachable without a human by a decision
 gate when the rule is stateful (approval, green verification) and a stateless
 deny cannot check it. A registry entry no gate points to is a contract error.
+A **Skill extension** the user installed may still override a gate held in
+skill text; that is the user's own choice, named each time it applies.
 _Avoid_: guideline, convention (both imply it may be skipped)
 
 **Gatherer**:

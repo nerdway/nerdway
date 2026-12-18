@@ -4,6 +4,10 @@
 section API (`defineSection` / `readSection` / `writeSection`);
 unknown keys still stay. The extension loader remains out of scope.*
 
+*Amended by ADR-0032: skill extensions (Markdown instructions for skills,
+installed under `<config dir>/extensions/`) now have a loader; third-party
+config sections and code still have none.*
+
 nerdway used to read and write YAML with a hand-written subset parser
 (`parseYaml` / `emitYaml`). That subset dropped comments on write, rejected
 block scalars and flow collections, and re-emitted the whole file, so any

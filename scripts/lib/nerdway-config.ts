@@ -203,7 +203,6 @@ function wikiKeyFromSection(
   return { kind: "ok", value };
 }
 
-/** `wiki.enabled` as recorded: project layer first, then defaults; `undefined` when neither records it. */
 export function recordedWikiEnabled(
   repoRoot: string,
   env: NodeJS.ProcessEnv,

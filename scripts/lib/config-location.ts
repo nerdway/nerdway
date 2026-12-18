@@ -56,7 +56,6 @@ function isDir(path: string): boolean {
 /** User-strategy project configs live under this config-dir subdirectory. */
 export const PROJECTS_DIR_NAME = "projects";
 
-/** Installed skill extensions live under this config-dir subdirectory. */
 export const EXTENSIONS_DIR_NAME = "extensions";
 
 /** Config-dir entries nerdway owns for itself; a project slug may not shadow them. */

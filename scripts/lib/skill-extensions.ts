@@ -6,15 +6,11 @@ import { EXTENSIONS_DIR_NAME, resolveConfigDir, type ConfigLocationOptions } fro
 import { readSection, SKILL_EXTENSION_NAME } from "./config-sections.ts";
 import { readFrontmatter } from "./yaml.ts";
 
-// Skill extensions: Markdown files under
-// `<config dir>/extensions/<extension-name>/<skill-name>/<before|after>/`
-// that a skill reads before and after its own steps. This module only reads
-// them; nothing in an extension is executed.
+// Nothing in an extension may be executed: this module only reads files.
 
 export const SLOTS = ["before", "after"] as const;
 export type Slot = (typeof SLOTS)[number];
 
-/** A skill directory name: the same shape as an extension name. */
 const SKILL_NAME = /^[a-z][a-z0-9-]*$/;
 
 export type ExtensionFile = {
@@ -77,13 +73,11 @@ export function extensionsDir(configDir: string): string {
   return join(configDir, EXTENSIONS_DIR_NAME);
 }
 
-/** Names of the installed extensions: real directories with a valid name, in code-unit order. */
 export function installedExtensions(configDir: string): string[] {
   const root = extensionsDir(configDir);
   return entriesOf(root).filter((name) => SKILL_EXTENSION_NAME.test(name) && lstatOf(join(root, name))?.isDirectory() === true);
 }
 
-/** Problems with the entries of `extensions/` itself: a bad name or a link instead of a directory. */
 function extensionDirProblems(root: string): SkippedFile[] {
   const skipped: SkippedFile[] = [];
   for (const name of entriesOf(root)) {
@@ -96,7 +90,6 @@ function extensionDirProblems(root: string): SkippedFile[] {
   return skipped;
 }
 
-/** The frontmatter, `when` and body of one extension file, or why it cannot be used. */
 export function parseExtensionText(text: string): { frontmatter: Record<string, unknown>; when: string; body: string } | { reason: string } {
   const parsed = readFrontmatter(text);
   if (parsed.error !== undefined) return { reason: parsed.error };
@@ -123,7 +116,6 @@ function readExtensionFile(path: string, file: string, extension: string, skill:
   return { extension, skill, slot, file, path, ...parsed };
 }
 
-/** One directory of the slot path: undefined when absent, a skip when it is a link or a file. */
 function slotDirProblem(path: string, file: string): SkippedFile | "absent" | "ok" {
   const stat = lstatOf(path);
   if (stat === undefined) return "absent";
@@ -132,11 +124,6 @@ function slotDirProblem(path: string, file: string): SkippedFile | "absent" | "o
   return "ok";
 }
 
-/**
- * Every extension file for one skill and slot, by extension name and then file
- * name, plus the files skipped with a reason. `only` limits the read to those
- * extension names. No `extensions` directory gives an empty result.
- */
 export function readSlot(configDir: string, skill: string, slot: Slot, only?: ReadonlySet<string>): SlotRead {
   if (!SKILL_NAME.test(skill)) throw new Error(`invalid skill name: ${skill}`);
   if (!SLOTS.includes(slot)) throw new Error(`invalid slot: ${slot}`);
@@ -168,7 +155,6 @@ export function readSlot(configDir: string, skill: string, slot: Slot, only?: Re
   return { files, skipped };
 }
 
-/** Whether one extension is on: the project entry, else the defaults entry, else on. */
 export function switchOf(name: string, defaults: Record<string, boolean>, project: Record<string, boolean>): Switch {
   if (Object.hasOwn(project, name)) return { name, enabled: project[name], decidedBy: "project" };
   if (Object.hasOwn(defaults, name)) return { name, enabled: defaults[name], decidedBy: "defaults" };
@@ -184,11 +170,8 @@ function layerSwitches(options: Omit<LoadOptions, "skill" | "slot">, layer: "def
   return { ok: true, value: read.value as Record<string, boolean> };
 }
 
-/**
- * The `skill_extensions` entries of each config layer, read one layer at a time
- * so an error names its file. Either layer unreadable or invalid is an error:
- * the caller then applies nothing rather than turning a switched-off extension on.
- */
+// An unreadable or invalid layer must apply nothing: falling back to "on"
+// would switch back on an extension the user turned off.
 export function readSwitches(options: Omit<LoadOptions, "skill" | "slot">): Switches {
   const defaults = layerSwitches(options, "defaults");
   const project = layerSwitches(options, "project");
@@ -202,7 +185,6 @@ export function configDirOf(options: Pick<LoadOptions, "env" | "platform" | "hom
   return resolveConfigDir(options.env, options.platform ?? process.platform, options.home ?? homedir());
 }
 
-/** The enabled extension files for one skill and slot in the current project. */
 export function loadSkillExtensions(options: LoadOptions): LoadResult {
   const configDir = configDirOf(options);
   const installed = installedExtensions(configDir);
@@ -222,11 +204,7 @@ export function loadSkillExtensions(options: LoadOptions): LoadResult {
   return { status: "ok", files: read.files, skipped: [...extensionDirProblems(extensionsDir(configDir)), ...read.skipped], disabled };
 }
 
-/**
- * The text a skill reads from `skill-extensions.ts load`: empty when there is
- * nothing to apply and nothing skipped, so a skill without extensions pays
- * nothing beyond the command.
- */
+// Must stay empty when there is nothing to apply: every skill runs this twice.
 export function renderLoad(result: LoadResult, skill: string, slot: Slot, pluginRoot: string): string {
   const recipe = join(pluginRoot, "adapters", "skill-extensions.md");
   if (result.status === "invalid") {

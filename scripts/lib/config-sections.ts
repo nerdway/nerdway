@@ -18,12 +18,6 @@ export type SectionContext = {
   trackerAdapter: string | undefined;
 };
 
-/**
- * How the project layer meets the defaults layer. `whole` (the default): a
- * key the project file sets replaces the defaults' key whole. `entries`: the
- * project file overrides only the entries it lists; allowed for a section of
- * one key whose value is a map.
- */
 export type SectionMerge = "whole" | "entries";
 
 export type CoreSectionDefinition = {
@@ -261,7 +255,6 @@ const ISSUE_GATE_SCHEMA: SectionSchema = {
   description: "Issue gate: the check that blocks commits and pushes on a branch without an issue ID",
 };
 
-/** The name of an installed skill extension; the same pattern as an `extensions.<id>`. */
 export const SKILL_EXTENSION_NAME = EXTENSION_ID;
 
 const SKILL_EXTENSIONS_SCHEMA: SectionSchema = {
@@ -486,19 +479,14 @@ function mergesEntries(section: SectionDefinition): boolean {
   return section.scope === "core" && section.merge === "entries";
 }
 
-/** The project value over the defaults value of one key: whole, or entry by entry when both are maps. */
 function mergeKeyValue(entries: boolean, fromDefaults: unknown, fromProject: unknown): unknown {
   if (fromProject === undefined) return fromDefaults;
   if (entries && isRecord(fromDefaults) && isRecord(fromProject)) return { ...fromDefaults, ...fromProject };
   return fromProject;
 }
 
-/**
- * The one merge of the two config layers. A key the project file sets
- * replaces the defaults' key whole, except in a section registered with
- * `merge: "entries"`, where the project file overrides only the entries it
- * lists. `readSection` and `mergePlatformConfigs` both follow this rule.
- */
+// Every merge of the defaults and project layers goes through here, so the
+// printed config (mergePlatformConfigs) and readSection never disagree.
 export function mergeConfigLayers(
   defaults: Record<string, unknown>,
   project: Record<string, unknown>,

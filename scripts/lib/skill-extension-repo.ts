@@ -6,19 +6,11 @@ import { join } from "node:path";
 import { SKILL_EXTENSION_NAME } from "./config-sections.ts";
 import { byCodeUnit, extensionsDir, parseExtensionText, SLOTS, type Slot } from "./skill-extensions.ts";
 
-// Install, update and remove skill extensions from git repositories. One
-// repository is one extension; its layout is the installed layout
-// (`<skill-name>/<before|after>/<file>.md`). Install and update run in two
-// calls: the first prints a summary and the commit it shows, the second
-// carries that commit and refuses when the repository has moved since.
-
 export type SummaryFile = { file: string; skill: string; slot: Slot; sha: string; when?: string; reason?: string };
 
 export type ExtensionSummary = {
   files: SummaryFile[];
-  /** `<skill-name>` directories that match no skill of the plugin. */
   unknownSkills: string[];
-  /** Paths in a skill directory that are neither `before/` nor `after/`. */
   ignored: string[];
 };
 
@@ -68,7 +60,6 @@ function exists(path: string): boolean {
   }
 }
 
-/** The last segment of a git URL or path, without `.git`; undefined when that is not a valid extension name. */
 export function extensionNameFromUrl(url: string): string | undefined {
   const segments = url.replace(/[\\/]+$/, "").split(/[\\/:]/);
   const last = (segments[segments.length - 1] ?? "").replace(/\.git$/, "");
@@ -87,7 +78,7 @@ function commitMatches(actual: string, shown: string): boolean {
   return /^[0-9a-f]{7,64}$/i.test(shown) && actual.toLowerCase().startsWith(shown.toLowerCase());
 }
 
-/** What one commit of an extension repository carries, read from git without touching the working tree. */
+// Reads the commit through git objects only: update must not touch the working tree before --confirm.
 export function describeCommit(dir: string, commit: string, skills: Skills): ExtensionSummary {
   const files: SummaryFile[] = [];
   const skillDirs = new Set<string>();
@@ -137,7 +128,6 @@ function clone(url: string, into: string): void {
   git(tmpdir(), ["clone", "--quiet", "--no-recurse-submodules", "--", url, into]);
 }
 
-/** First call of install: clone into a temporary directory, describe, and leave nothing behind. */
 export function prepareInstall(options: { configDir: string; url: string; name?: string; skills: Skills }): PreparedInstall {
   const name = nameOrRefusal(options.name ?? extensionNameFromUrl(options.url), options.url);
   if (typeof name !== "string") return name;
@@ -157,7 +147,6 @@ export function prepareInstall(options: { configDir: string; url: string; name?:
   }
 }
 
-/** Second call of install: clone into a staging directory, check the commit, and move it into place. */
 export function confirmInstall(options: { configDir: string; url: string; name?: string; commit: string; skills: Skills }): Done {
   const name = nameOrRefusal(options.name ?? extensionNameFromUrl(options.url), options.url);
   if (typeof name !== "string") return name;
@@ -192,7 +181,6 @@ function installedCheckout(configDir: string, rawName: string): { name: string; 
   return { name, dir };
 }
 
-/** The upstream commit after a fetch, or a refusal when the checkout has local changes or cannot fetch. */
 function fetchUpstream(dir: string, name: string): { head: string; upstream: string } | Refused {
   try {
     if (git(dir, ["status", "--porcelain"]).trim() !== "") return refused(`${name} has local changes; commit or discard them before an update`);
@@ -218,7 +206,6 @@ function changesBetween(before: ExtensionSummary, after: ExtensionSummary): File
   return changes;
 }
 
-/** First call of update: fetch, describe what changed, and leave the working tree as it is. */
 export function prepareUpdate(options: { configDir: string; name: string; skills: Skills }): PreparedUpdate {
   const checkout = installedCheckout(options.configDir, options.name);
   if ("status" in checkout) return checkout;
@@ -236,7 +223,6 @@ export function prepareUpdate(options: { configDir: string; name: string; skills
   };
 }
 
-/** Second call of update: move the checkout to the commit the summary showed, or refuse when upstream moved. */
 export function confirmUpdate(options: { configDir: string; name: string; commit: string; skills: Skills }): Done {
   const checkout = installedCheckout(options.configDir, options.name);
   if ("status" in checkout) return checkout;
@@ -253,7 +239,6 @@ export function confirmUpdate(options: { configDir: string; name: string; commit
   return { status: "ok", name: checkout.name, path: checkout.dir, commit: fetched.upstream };
 }
 
-/** Delete an installed extension's directory. */
 export function removeExtension(options: { configDir: string; name: string }): Done {
   const name = nameOrRefusal(options.name);
   if (typeof name !== "string") return name;
@@ -263,7 +248,6 @@ export function removeExtension(options: { configDir: string; name: string }): D
   return { status: "ok", name, path: dir };
 }
 
-/** The commit an installed extension is at, or undefined when it is not a git checkout. */
 export function installedCommit(configDir: string, name: string): string | undefined {
   try {
     return git(join(extensionsDir(configDir), name), ["rev-parse", "HEAD"]).trim();

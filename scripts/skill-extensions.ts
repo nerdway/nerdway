@@ -17,18 +17,6 @@ import {
 import { configDirOf, extensionsDir, installedExtensions, loadSkillExtensions, readSwitches, renderLoad, SLOTS, switchOf, type Slot } from "./lib/skill-extensions.ts";
 import { skillNames } from "./lib/setup-checks.ts";
 
-// Skill extensions: Markdown steps a skill applies before or after its own.
-//
-//   node scripts/skill-extensions.ts load <skill> before|after [<repo>]
-//   node scripts/skill-extensions.ts list [<repo>]
-//   node scripts/skill-extensions.ts install <git-url> [--name <name>] [--confirm <commit>]
-//   node scripts/skill-extensions.ts update <name> [--confirm <commit>]
-//   node scripts/skill-extensions.ts remove <name> [<repo>]
-//
-// `load` is what every skill runs; it prints nothing when there is nothing to
-// apply. `install` and `update` without `--confirm` only print what the
-// extension carries and the command that applies exactly that commit.
-
 const EXIT_USAGE = 2;
 const EXIT_REFUSED = 4;
 const VALUED = new Set(["--name", "--confirm"]);
@@ -56,7 +44,6 @@ function argument(args: string[], name: string): string | undefined {
   return at === -1 ? undefined : args[at + 1];
 }
 
-/** The repository root of `dir` when it is in a git checkout, else `dir` itself. */
 function repoRootOf(dir: string): string {
   try {
     const top = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();

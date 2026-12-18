@@ -10,6 +10,8 @@
 
 *Amended by DEMO-478: hosts are a fourth axis, `adapters/hosts/<id>.md`, selected by a runtime detect rather than by the platform config, because a repo does not know which agent host will open it; the selector enum is `Host.id` (`grok-bot`, `claude-code`, `cursor`). Today the axis covers post-plan behaviour of interactive `issue-workflow`. `auto-issue-mode` does not read it. `nerd-orchestrate` reuses `host.detect` without a new operation; see ADR-0012 and ADR-0013.*
 
+*Amended by #93 (2026-12-18): the portability cost below is now measured. The `skills` CLI 1.11.0 (`npx skills add nerdway/nerdway`, project and `-g`) copies only the files under `skills/` into `.agents/skills/<name>/` and links them into `.claude/skills/`; no `adapters/` and no `scripts/` arrive, so the 19 skills that resolve the plugin root cannot reach it there. Those skills now carry one fixed fallback sentence: with no `adapters/` directory two directories up, they stop with `nerdway plugin root not found: this skill needs the nerdway plugin install (README, Install)` and improvise no tracker or VCS command. `scripts/setup-neutral.test.ts` holds the sentence.*
+
 Every core skill used to carry its Linear, GitHub and GitLab commands inline,
 so supporting another tracker (GitHub Issues, GitLab Issues, Azure DevOps
 Boards) or another VCS host (Azure DevOps Repos) would mean editing every

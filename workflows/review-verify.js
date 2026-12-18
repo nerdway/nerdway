@@ -349,8 +349,6 @@ function isWellFormed(finding) {
   return SEVERITIES.includes(finding.severity)
 }
 
-// Where the repo-standards mapper looked, as one line of gaps. The same literals as
-// scripts/lib/island-reducer.ts (scripts/island-prompts.test.ts holds them equal).
 function ruleSourceLine(rulesFrom) {
   if (!Array.isArray(rulesFrom)) return 'repo-standards mapper did not name its rule sources'
   const sources = [...new Set(rulesFrom.filter((item) => typeof item === 'string').map((item) => item.trim()).filter((item) => item.length > 0))]

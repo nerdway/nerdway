@@ -286,7 +286,6 @@ function missingRequired(schema, value) {
 }
 
 if (repoFacts === null) gaps.push('repo-layout gatherer failed: repoLayout and commands are missing')
-// The same two lines as scripts/lib/island-reducer.ts (scripts/island-prompts.test.ts holds them equal).
 if (conventions === null) {
   gaps.push("conventions gatherer failed: the repo's rule files, glossary and ADR constraints are missing")
 } else if (!(Array.isArray(conventions.items) ? conventions.items : []).some((item) => typeof item === 'string' && item.trim().startsWith('sources:'))) {

@@ -223,6 +223,8 @@ Install notes, day-to-day steering, and the full skill reference are in the [Use
 - [Upgrading](docs/UPGRADING.md): moving an install of 0.75.0 or earlier to the current release, step by step.
 - [Support](docs/SUPPORT.md): MIT license, GitHub Issues, and https://nerdway.si.
 - [Contributing](docs/CONTRIBUTING.md): checking a change and releasing a version.
+- [Security](docs/SECURITY.md): reporting a vulnerability privately.
+- [Code of conduct](docs/CODE_OF_CONDUCT.md): how to behave in issues and pull requests, and where to report a problem.
 
 Report bugs and propose changes in [GitHub Issues](https://github.com/nerdway/nerdway/issues). Pull requests are welcome.
 

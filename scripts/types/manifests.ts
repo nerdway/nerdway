@@ -30,6 +30,7 @@ export type ManifestSet = {
   claudePlugin: Record<string, unknown>;
   marketplace: Record<string, unknown>;
   cursorPlugin: Record<string, unknown>;
+  cursorMarketplace: Record<string, unknown>;
 };
 
 function versionOf(value: unknown, path: string): { version: string; errors: string[] } {
@@ -58,18 +59,23 @@ export function validateManifests(set: ManifestSet): string[] {
     ".claude-plugin/marketplace.json metadata.version",
   );
   const cursor = versionOf(set.cursorPlugin.version, ".cursor-plugin/plugin.json");
+  const cursorMarket = versionOf(
+    (set.cursorMarketplace.metadata as { version?: unknown } | undefined)?.version,
+    ".cursor-plugin/marketplace.json metadata.version",
+  );
 
-  errors.push(...claude.errors, ...market.errors, ...cursor.errors);
+  errors.push(...claude.errors, ...market.errors, ...cursor.errors, ...cursorMarket.errors);
 
-  const versions = [claude.version, market.version, cursor.version];
+  const versions = [claude.version, market.version, cursor.version, cursorMarket.version];
   const present = versions.filter((value) => value.length > 0);
-  if (present.length === 3 && new Set(present).size > 1) {
+  if (present.length === versions.length && new Set(present).size > 1) {
     errors.push(
       [
         "manifest versions disagree:",
         `  - .claude-plugin/plugin.json version: ${claude.version}`,
         `  - .claude-plugin/marketplace.json metadata.version: ${market.version}`,
         `  - .cursor-plugin/plugin.json version: ${cursor.version}`,
+        `  - .cursor-plugin/marketplace.json metadata.version: ${cursorMarket.version}`,
       ].join("\n"),
     );
   }

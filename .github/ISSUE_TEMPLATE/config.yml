@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/nerdway/nerdway/security/advisories/new
+    about: Report it privately, as docs/SECURITY.md describes, not in a public issue.
+  - name: Paid support and onboarding
+    url: https://github.com/nerdway/nerdway/blob/main/docs/SUPPORT.md
+    about: What the MIT distribution includes and how to ask for more.

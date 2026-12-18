@@ -27,11 +27,15 @@ test("humanDocErrors: hyphens, en dashes and arrows are allowed", () => {
   assert.deepEqual(humanDocErrors([{ path: "README.md", source: "a - b, 1–2, x → y\n" }]), []);
 });
 
-test("humanDocSources: README.md and the top level of docs/, not ADRs or archives", () => {
+test("humanDocSources: README.md, CHANGELOG.md and the top level of docs/, not ADRs or archives", () => {
   const paths = humanDocSources(repoRoot).map((file) => file.path);
   assert.ok(paths.includes("README.md"));
+  assert.ok(paths.includes("CHANGELOG.md"));
   assert.ok(paths.includes("docs/USER-GUIDE.md"));
-  assert.ok(paths.every((path) => path === "README.md" || /^docs\/[^/]+\.md$/.test(path)), paths.join(", "));
+  assert.ok(
+    paths.every((path) => path === "README.md" || path === "CHANGELOG.md" || /^docs\/[^/]+\.md$/.test(path)),
+    paths.join(", "),
+  );
 });
 
 test("validateHumanDocs: the repository's human docs hold no em dash", () => {

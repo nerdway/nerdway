@@ -26,11 +26,13 @@ function set(overrides: {
   claudePlugin?: Record<string, unknown>;
   marketplace?: Record<string, unknown>;
   cursorPlugin?: Record<string, unknown>;
+  cursorMarketplace?: Record<string, unknown>;
 } = {}) {
   return {
     claudePlugin: overrides.claudePlugin ?? claudePlugin(),
     marketplace: overrides.marketplace ?? marketplace(),
     cursorPlugin: overrides.cursorPlugin ?? cursorPlugin(),
+    cursorMarketplace: overrides.cursorMarketplace ?? marketplace(),
   };
 }
 
@@ -40,16 +42,26 @@ const inRepo = (extra: string[] = []) => {
   return (path: string) => files.has(path);
 };
 
-test("accepts three matching versions and the closed Cursor schema", () => {
+test("accepts four matching versions and the closed Cursor schema", () => {
   assert.deepEqual(validateManifests(set()), []);
 });
 
-test("rejects when any of the three versions is missing", () => {
+test("rejects when any of the four versions is missing", () => {
   const errors = validateManifests(set({ claudePlugin: claudePlugin({ version: "" }) }));
   assert.ok(errors.some((error) => /missing/i.test(error)));
 });
 
-test("rejects when the three versions disagree", () => {
+test("rejects a Cursor marketplace without metadata.version", () => {
+  const errors = validateManifests(set({ cursorMarketplace: { metadata: {} } }));
+  assert.ok(errors.some((error) => error.includes(".cursor-plugin/marketplace.json metadata.version: version is missing")));
+});
+
+test("rejects a Cursor marketplace whose metadata.version lags the plugin", () => {
+  const errors = validateManifests(set({ cursorMarketplace: marketplace({ metadata: { version: "0.28.0" } }) }));
+  assert.ok(errors.some((error) => /disagree/i.test(error) && error.includes(".cursor-plugin/marketplace.json metadata.version: 0.28.0")));
+});
+
+test("rejects when the four versions disagree", () => {
   const errors = validateManifests(set({ cursorPlugin: cursorPlugin({ version: "0.30.0" }) }));
   assert.ok(errors.some((error) => /disagree/i.test(error)));
   assert.ok(errors.some((error) => error.includes("0.29.0")));

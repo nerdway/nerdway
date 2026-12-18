@@ -1,11 +1,11 @@
 import { compareVersions } from "./version.ts";
 import { readFrontmatter } from "./yaml.ts";
 
-export type VersionDrift = { kind: "version-drift"; installed: string; main: string };
+export type VersionDrift = { kind: "version-drift"; installed: string; release: string };
 
-export function detectVersionDrift(installed: string, main: string | null): VersionDrift | null {
-  if (main === null || compareVersions(installed, main) >= 0) return null;
-  return { kind: "version-drift", installed, main };
+export function detectVersionDrift(installed: string, release: string | null): VersionDrift | null {
+  if (release === null || compareVersions(installed, release) >= 0) return null;
+  return { kind: "version-drift", installed, release };
 }
 
 export type StaleSkillCopy = { kind: "stale-skill-copy"; path: string; name: string };
@@ -44,14 +44,14 @@ export function findStaleSkillCopies(entries: SkillEntry[], currentNames: string
 export type Finding = VersionDrift | StaleSkillCopy;
 export type Runtime = "claude" | "cursor";
 
-const REPEAT_INSTRUCTION =
-  "Repeat the following warning to the user verbatim in your first reply, before anything else:";
+const SHOWN_HEADER = "nerdway install check (already shown to the user at session start):";
+const CONTEXT_HEADER = "nerdway install check:";
 
 function updateRemedy(runtime: Runtime, pluginRoot: string): string {
   if (runtime === "claude") {
     return "run /plugin marketplace update nerdway, then /plugin update nerdway@nerdway, then restart";
   }
-  if (pluginRoot.includes("/.cursor/plugins/local/")) {
+  if (pluginRoot.replaceAll("\\", "/").includes("/.cursor/plugins/local/")) {
     return `run git -C ${pluginRoot} pull --ff-only, then Reload Window`;
   }
   return "run agent plugin marketplace remove nerdway, then agent plugin marketplace add nerdway/nerdway, then reinstall the nerdway card in Customize";
@@ -59,7 +59,7 @@ function updateRemedy(runtime: Runtime, pluginRoot: string): string {
 
 function describe(finding: Finding, runtime: Runtime, pluginRoot: string): string {
   if (finding.kind === "version-drift") {
-    return `nerdway plugin ${finding.installed} is installed, main is ${finding.main}: ${updateRemedy(runtime, pluginRoot)}`;
+    return `nerdway plugin ${finding.installed} is installed, release ${finding.release} is out (${releaseUrl(finding.release)}): ${updateRemedy(runtime, pluginRoot)}`;
   }
   return `stale copy of the nerdway skill ${finding.name} at ${finding.path}: remove it, the plugin ships the current version`;
 }
@@ -84,7 +84,8 @@ export function renderContextOutput(context: string, runtime: Runtime, options: 
 export function renderHookOutput(findings: Finding[], runtime: Runtime, pluginRoot: string): string {
   if (findings.length === 0) return "";
   const warning = findings.map((finding) => describe(finding, runtime, pluginRoot)).join("\n");
-  return renderContextOutput(`${REPEAT_INSTRUCTION}\n${warning}`, runtime, { systemMessage: warning });
+  const header = runtime === "claude" ? SHOWN_HEADER : CONTEXT_HEADER;
+  return renderContextOutput(`${header}\n${warning}`, runtime, { systemMessage: warning });
 }
 
 const VERSION_FORMAT = /^\d+\.\d+\.\d+$/;
@@ -93,34 +94,64 @@ function versionOrNull(value: unknown): string | null {
   return typeof value === "string" && VERSION_FORMAT.test(value) ? value : null;
 }
 
-export const MAIN_MANIFEST_URL =
-  "https://raw.githubusercontent.com/nerdway/nerdway/main/.claude-plugin/plugin.json";
+export const LATEST_RELEASE_URL = "https://api.github.com/repos/nerdway/nerdway/releases/latest";
 
-export async function fetchMainVersion(fetchImpl: typeof fetch, timeoutMs = 3000): Promise<string | null> {
+export function releaseUrl(version: string): string {
+  return `https://github.com/nerdway/nerdway/releases/tag/v${version}`;
+}
+
+export async function fetchReleaseVersion(fetchImpl: typeof fetch, timeoutMs = 3000): Promise<string | null> {
   try {
-    const response = await fetchImpl(MAIN_MANIFEST_URL, { signal: AbortSignal.timeout(timeoutMs) });
+    const response = await fetchImpl(LATEST_RELEASE_URL, {
+      headers: { accept: "application/vnd.github+json" },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
     if (!response.ok) return null;
-    const manifest = (await response.json()) as { version?: unknown };
-    return versionOrNull(manifest.version);
+    const release = (await response.json()) as { tag_name?: unknown };
+    return typeof release.tag_name === "string" ? versionOrNull(release.tag_name.replace(/^v/, "")) : null;
   } catch {
     return null;
   }
 }
 
 export const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+export const CACHE_FILE = "release-version.json";
 
-export function cachedMainVersion(text: string | null, now: number): string | null {
+export function cachedReleaseVersion(text: string | null, now: number): { version: string | null } | null {
   if (text === null) return null;
   try {
     const entry = JSON.parse(text) as { version?: unknown; fetchedAt?: unknown };
+    if (typeof entry.fetchedAt !== "number" || now - entry.fetchedAt >= CACHE_TTL_MS) return null;
+    if (entry.version === null) return { version: null };
     const version = versionOrNull(entry.version);
-    if (version === null || typeof entry.fetchedAt !== "number") return null;
-    return now - entry.fetchedAt < CACHE_TTL_MS ? version : null;
+    return version === null ? null : { version };
   } catch {
     return null;
   }
 }
 
-export function cacheEntry(version: string, now: number): string {
+export function cacheEntry(version: string | null, now: number): string {
   return JSON.stringify({ version, fetchedAt: now });
+}
+
+export interface ReleaseLookup {
+  env: Record<string, string | undefined>;
+  readCache: () => string | null;
+  now: number;
+  fetchImpl: typeof fetch;
+}
+
+export async function resolveReleaseVersion(
+  lookup: ReleaseLookup,
+): Promise<{ version: string | null; cacheWrite: string | null }> {
+  if (lookup.env.NERDWAY_NO_UPDATE_CHECK === "1") return { version: null, cacheWrite: null };
+
+  const override = lookup.env.NERDWAY_RELEASE_VERSION;
+  if (override !== undefined) return { version: versionOrNull(override), cacheWrite: null };
+
+  const cached = cachedReleaseVersion(lookup.readCache(), lookup.now);
+  if (cached !== null) return { version: cached.version, cacheWrite: null };
+
+  const fetched = await fetchReleaseVersion(lookup.fetchImpl);
+  return { version: fetched, cacheWrite: cacheEntry(fetched, lookup.now) };
 }

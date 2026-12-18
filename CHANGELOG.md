@@ -1,0 +1,81 @@
+# Changelog
+
+What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
+
+## 0.93.0
+
+The update check at session start follows releases instead of `main`. It compares the installed version with the newest [GitHub release](https://github.com/nerdway/nerdway/releases) and links its notes, so you hear about a new version once per release and not after every merge. A failed fetch is remembered for a day like a successful one, so a machine without access to GitHub no longer waits for the network at every session start. `NERDWAY_NO_UPDATE_CHECK=1` turns the version check off. The notice is a system message for you; the agent is no longer told to repeat it before anything else. On Windows, a Cursor local clone gets the right update command.
+
+Releases are cut by a manual workflow that creates the tag and the GitHub release from this file. The manifest guard checks the version of the Cursor marketplace too, and fails when the version has no entry here. The repository has a security policy, a code of conduct, an issue form and a pull request template, and the test suite runs on Linux, Windows and macOS.
+
+Upgrade note: the cache file of the check is now `release-version.json`; the old `main-version.json` in the same directory is no longer read and can be deleted. `NERDWAY_MAIN_VERSION`, used only for the manual run of the check, is now `NERDWAY_RELEASE_VERSION`.
+
+[#94](https://github.com/nerdway/nerdway/issues/94)
+
+## 0.92.2
+
+`nerd-documentation-write` shows invented English examples, gives way to the documentation style a repository already has, and loads only when asked for by name or by a skill or standard that names it, not for every README.
+
+[#92](https://github.com/nerdway/nerdway/issues/92)
+
+## 0.92.1
+
+A `## Platform` heading in a repository's `CLAUDE.md` counts as a leftover platform config only when a fenced `yaml` block in it names `tracker` or `vcs`. Any other section under that heading is an ordinary heading again: no migration report at session start and no "migration needed" from the platform read.
+
+[#86](https://github.com/nerdway/nerdway/issues/86)
+
+## 0.92.0
+
+On a machine without the wiki directory, such as a cloud session, the skills reach the wiki through any connected MCP server that reads and writes the vault, found by the tools it offers; `wiki.connector` or `NERDWAY_WIKI_CONNECTOR` names one when several fit. Guides and Checkpoints entries are written through that connector and checked by reading them back. New guides follow the language of the existing ones, and the start-of-work commit is `Start work on <ID>`.
+
+[#83](https://github.com/nerdway/nerdway/issues/83)
+
+## 0.91.0
+
+The Slack axis is removed: the `slack-thread` host, the `slack-intake` skill and the `slack` config section. A config that still has a `slack:` block gets the unknown-key notice; delete the block.
+
+[#79](https://github.com/nerdway/nerdway/issues/79)
+
+## 0.90.0
+
+Project configs of the user strategy move from `<config dir>/<slug>/config.yml` to `<config dir>/projects/<slug>/config.yml`; the first session after the update moves them. A project whose slug resolves to `wiki` or `projects` gets a reserved-name error. A host adapter for the Hermes agent is added. Commit messages in the repository's standards are English only.
+
+[#74](https://github.com/nerdway/nerdway/issues/74) [#76](https://github.com/nerdway/nerdway/issues/76) [#77](https://github.com/nerdway/nerdway/issues/77)
+
+## 0.89.1
+
+- A token budget for skills, adapters and flows with a ratchet, and a recorded eval baseline.
+- `issue-workflow` loads one phase file at a time.
+- Adapter operations are resolved one at a time with `adapter-op`.
+- A diff gate checks a branch against its implementation plan, in warn mode.
+- The plan names what already exists under "Reuse", and the review sceptics check it.
+- Higher eval scores for `debug`, `tdd` and `grill`.
+- Maintainer-only repository tooling is removed from the plugin tree.
+- Dual tracker mode: a human tracker for reports, an agent tracker for the working record.
+- Verified lines no longer carry the machine's host name.
+
+[#38](https://github.com/nerdway/nerdway/issues/38) [#39](https://github.com/nerdway/nerdway/issues/39) [#40](https://github.com/nerdway/nerdway/issues/40) [#41](https://github.com/nerdway/nerdway/issues/41) [#42](https://github.com/nerdway/nerdway/issues/42) [#57](https://github.com/nerdway/nerdway/issues/57) [#66](https://github.com/nerdway/nerdway/issues/66) [#69](https://github.com/nerdway/nerdway/issues/69) [#71](https://github.com/nerdway/nerdway/issues/71)
+
+## 0.89.0
+
+Every linkable identifier in skill outputs (issue, PR or MR, repository, commit, branch, file, comment, host or service URL, vault page) is a clickable Markdown link, from one shared rule in `adapters/statuses.md`. A guard validator and tests catch bare IDs and an ID set apart from its URL.
+
+[#36](https://github.com/nerdway/nerdway/issues/36)
+
+## 0.88.0
+
+`nerdway-setup` walks through machine and project setup one question at a time, reconfigures a single area on request, and gives other skills a read-only preflight (`issue-writer` is the first caller). The project config can live in the user store or in the repository (`.nerdway/config.yml`); under the repository location a relative `wiki.path` resolves from the repository root.
+
+[#33](https://github.com/nerdway/nerdway/issues/33)
+
+## 0.87.0
+
+Guides and Checkpoints entries are written only to the live wiki on a workstation and count only after a verify command passes there. Otherwise the text is queued on the issue, the PR merges with `Refs` instead of `Fixes`, and the issue stays In Review until `/nerdway:nerd-personal-docs drain` runs on the workstation. The resolved wiki path is the wiki directory itself.
+
+[#31](https://github.com/nerdway/nerdway/issues/31)
+
+## 0.86.0
+
+Slack thread intake and dispatch: a `slack-thread` host adapter, the `slack-intake` skill and a `slack` config section. Removed again in 0.91.0.
+
+[#28](https://github.com/nerdway/nerdway/issues/28)

@@ -1,15 +1,14 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
-  cacheEntry,
-  cachedMainVersion,
+  CACHE_FILE,
   detectVersionDrift,
-  fetchMainVersion,
   findStaleSkillCopies,
   renderHookOutput,
+  resolveReleaseVersion,
   type Finding,
   type Runtime,
   type SkillEntry,
@@ -54,24 +53,22 @@ function cacheDir(): string {
   return join(process.env.XDG_CACHE_HOME ?? join(homedir(), ".cache"), "nerdway");
 }
 
-async function mainVersion(): Promise<string | null> {
-  const override = process.env.NERDWAY_MAIN_VERSION;
-  if (override !== undefined) return override.length > 0 ? override : null;
-
-  const cacheFile = join(cacheDir(), "main-version.json");
-  const now = Date.now();
-  const cached = cachedMainVersion(existsSync(cacheFile) ? readFileSync(cacheFile, "utf8") : null, now);
-  if (cached !== null) return cached;
-
-  const fetched = await fetchMainVersion(fetch);
-  if (fetched !== null) rememberMainVersion(cacheFile, fetched, now);
-  return fetched;
+async function releaseVersion(): Promise<string | null> {
+  const cacheFile = join(cacheDir(), CACHE_FILE);
+  const { version, cacheWrite } = await resolveReleaseVersion({
+    env: process.env,
+    readCache: () => (existsSync(cacheFile) ? readFileSync(cacheFile, "utf8") : null),
+    now: Date.now(),
+    fetchImpl: fetch,
+  });
+  if (cacheWrite !== null) writeCache(cacheFile, cacheWrite);
+  return version;
 }
 
-function rememberMainVersion(cacheFile: string, version: string, now: number): void {
+function writeCache(cacheFile: string, text: string): void {
   try {
     mkdirSync(dirname(cacheFile), { recursive: true });
-    writeFileSync(cacheFile, cacheEntry(version, now));
+    writeFileSync(cacheFile, text);
   } catch {
     return;
   }
@@ -79,7 +76,7 @@ function rememberMainVersion(cacheFile: string, version: string, now: number): v
 
 function skillDirs(project: string): string[] {
   const override = process.env.NERDWAY_SKILL_DIRS;
-  if (override !== undefined) return override.split(":").filter((dir) => dir.length > 0);
+  if (override !== undefined) return override.split(delimiter).filter((dir) => dir.length > 0);
   const home = homedir();
   return [".claude", ".cursor", ".agents"].flatMap((dot) => [join(home, dot, "skills"), join(project, dot, "skills")]);
 }
@@ -109,7 +106,7 @@ async function main(): Promise<void> {
   const project = projectDir(await readStdin());
 
   const findings: Finding[] = [];
-  const drift = detectVersionDrift(installedVersion(), await mainVersion());
+  const drift = detectVersionDrift(installedVersion(), await releaseVersion());
   if (drift) findings.push(drift);
   findings.push(...findStaleSkillCopies(skillEntries(skillDirs(project)), currentSkillNames()));
 

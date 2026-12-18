@@ -21,7 +21,7 @@ interface Fixture {
 }
 
 function fixture(options: { git?: boolean; machine?: string } = {}): Fixture {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "nerdway-setup-")));
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), "nerdway-setup-")));
   const repo = join(root, "repo");
   const configDir = join(root, "config");
   mkdirSync(repo);

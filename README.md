@@ -6,8 +6,6 @@ You describe the work in Linear, GitHub Issues, GitLab Issues, Azure DevOps Boar
 
 ## Install
 
-Upgrading from 0.75.0 or earlier? Several names and the config location changed; follow [Upgrading](docs/UPGRADING.md) first.
-
 ### Claude Code
 
 Add the marketplace:
@@ -103,6 +101,10 @@ npx skills update
 ```
 
 Those agents read global skills from `~/.agents/skills/` (Cursor also reads `~/.cursor/skills/`), and the CLI installs there automatically. Restart the agent after installing. This path ships skills only, without the Cursor agents or hooks.
+
+### Upgrading from 0.75.0 or earlier
+
+Several names and the config location changed; follow [Upgrading](docs/UPGRADING.md) before you update. What each later version changed is in [the changelog](CHANGELOG.md).
 
 ## Quick start
 
@@ -223,6 +225,8 @@ Install notes, day-to-day steering, and the full skill reference are in the [Use
 - [Upgrading](docs/UPGRADING.md): moving an install of 0.75.0 or earlier to the current release, step by step.
 - [Support](docs/SUPPORT.md): MIT license, GitHub Issues, and https://nerdway.si.
 - [Contributing](docs/CONTRIBUTING.md): checking a change and releasing a version.
+- [Security](docs/SECURITY.md): reporting a vulnerability privately.
+- [Code of conduct](docs/CODE_OF_CONDUCT.md): how to behave in issues and pull requests, and where to report a problem.
 
 Report bugs and propose changes in [GitHub Issues](https://github.com/nerdway/nerdway/issues). Pull requests are welcome.
 

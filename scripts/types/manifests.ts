@@ -118,14 +118,16 @@ function isClaudeCodeHooksFile(content: unknown): boolean {
   return events.length > 0 && events.every((event) => CLAUDE_CODE_HOOK_EVENT.test(event));
 }
 
-function isJsonObject(value: unknown): boolean {
+function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isAgentPluginsManifest(value: unknown): boolean {
-  if (!isJsonObject(value)) return false;
-  const file = value as Record<string, unknown>;
-  return file.$schema === AGENT_PLUGINS_SCHEMA && Object.keys(file).every((key) => AGENT_PLUGIN_KEYS.has(key));
+  return (
+    isRecord(value) &&
+    value.$schema === AGENT_PLUGINS_SCHEMA &&
+    Object.keys(value).every((key) => AGENT_PLUGIN_KEYS.has(key))
+  );
 }
 
 export function validateClaudeCodeIsolation(

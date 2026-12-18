@@ -210,3 +210,67 @@ test("--print: a non-boolean pr.collapse_details exits 4 with a clear error", ()
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("--print pr.merge_method: absent key and absent config print merge", () => {
+  const present = repoWithConfig(VALID);
+  const missing = repoWithConfig(null);
+  const collapseOnly = repoWithConfig(`${VALID}pr:\n  collapse_details: false\n`);
+  try {
+    for (const { repo, env } of [present, missing, collapseOnly]) {
+      const result = run(["--print", "pr.merge_method", repo], env);
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(result.stdout.trim(), '"merge"');
+    }
+  } finally {
+    for (const { root } of [present, missing, collapseOnly]) rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("--print pr.merge_method: a stored squash is printed", () => {
+  const { root, repo, env } = repoWithConfig(`${VALID}pr:\n  merge_method: squash\n`);
+  try {
+    const result = run(["--print", "pr.merge_method", repo], env);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout.trim(), '"squash"');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("--print pr.base_branch: absent prints null, a stored name prints it", () => {
+  const absent = repoWithConfig(VALID);
+  const stored = repoWithConfig("pr:\n  base_branch: develop\n");
+  try {
+    const none = run(["--print", "pr.base_branch", absent.repo], absent.env);
+    assert.equal(none.status, 0, none.stderr);
+    assert.equal(none.stdout.trim(), "null");
+    const named = run(["--print", "pr.base_branch", stored.repo], stored.env);
+    assert.equal(named.status, 0, named.stderr);
+    assert.equal(named.stdout.trim(), '"develop"');
+  } finally {
+    rmSync(absent.root, { recursive: true, force: true });
+    rmSync(stored.root, { recursive: true, force: true });
+  }
+});
+
+test("--print pr.<key>: an unknown merge method or a shell-unsafe base branch exits 4", () => {
+  const cases: [string, RegExp][] = [
+    ["pr:\n  merge_method: fast-forward\n", /pr\.merge_method: expected one of/],
+    ["pr:\n  base_branch: \"dev$(x)\"\n", /pr\.base_branch: does not match pattern/],
+    ["pr:\n  base_branch: \"it's\"\n", /pr\.base_branch: does not match pattern/],
+    ["pr:\n  base_branch: \"a`b`\"\n", /pr\.base_branch: does not match pattern/],
+  ];
+  for (const [yaml, message] of cases) {
+    const { root, repo, env } = repoWithConfig(`${VALID}${yaml}`);
+    try {
+      for (const key of ["pr.merge_method", "pr.base_branch"]) {
+        const result = run(["--print", key, repo], env);
+        assert.equal(result.status, 4, `${key} ${yaml}`);
+        assert.equal(result.stdout, "");
+        assert.match(result.stderr, message);
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+});

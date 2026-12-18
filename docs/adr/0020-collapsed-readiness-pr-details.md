@@ -1,5 +1,7 @@
 # Collapsed details in the readiness PR/MR description
 
+*Amended by #91 (2026-12-18): the `pr` section holds two more optional keys. `pr.merge_method` (`merge`, `squash`, `rebase`; schema default `merge`) chooses how `issue-close` merges, and `pr.base_branch` (no default; a pattern keeps shell-unsafe characters and a leading `-` out) names the branch `issue-start` starts from. `validate-platform-config.ts --print pr.<key>` reads any key of the section with its default filled in. The project `pr:` still replaces the defaults' `pr:` whole; the defaults are filled after that merge, so a project that sets only `base_branch` merges with `merge`, never with an error.*
+
 The grilling session on GitHub issue #18 chose a config flag, on by
 default, so a readiness PR/MR description opens with a short human
 summary and hides the long agent-written sections behind

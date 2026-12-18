@@ -171,22 +171,23 @@ for the forms the workflow writes, with `<ID>` as the tracker adapter's
 
 ```bash
 git log origin/<default> --oneline -i -E \
-  --grep '^<ID>:' \
+  --grep '^(Merged PR [0-9]+: )?<ID>:' \
   --grep '^(Start work on|Rozpoczęcie prac nad) <ID>([^0-9]|$)' \
   --grep 'Fixes <ID>([^0-9]|$)' \
   --grep '\(<ID>\)'
 git log origin/<default> --oneline -F --grep '<branch>'
 ```
 
-The first command finds the PR/MR title (`<ID>: <title>`, kept in the merge
-commit), the start commit (`Start work on <ID>`, or the subject older
-versions wrote), the `Fixes <ID>` line a squash merge keeps from
-the PR/MR body, and a subject ending in `(<ID>)`. For `#<n>` IDs drop the
-last pattern: GitHub appends `(#<PR>)` to squash-merged subjects, and PRs
-share the issue numbers. The second finds the merge
-commit of the issue's branch, `<branch>` from `issue.read-branch`. A bare
-mention of the ID does not count: another issue's PR title naming it (a bug
-about it, say) would hide the incident.
+The first command finds the PR/MR title (`<ID>: <title>`, kept in a merge
+or squash commit, after `Merged PR <n>: ` on Azure DevOps), the start commit
+(`Start work on <ID>`, or the subject older versions wrote), the `Fixes <ID>`
+line a squash merge keeps from the PR/MR body, and a subject ending in
+`(<ID>)`. For `#<n>` IDs drop the last pattern: GitHub appends `(#<PR>)` to
+squash-merged subjects, and PRs share the issue numbers. The second finds the
+merge commit of the issue's branch, `<branch>` from `issue.read-branch`. A
+rebase merge leaves only the branch's own commits: the start commit is its
+only trace. A bare mention of the ID does not count: another issue's PR title
+naming it (a bug about it, say) would hide the incident.
 
 No hit from either command is a done issue without a trace of work. A parent
 issue carries no work of its own: skip it and check its children

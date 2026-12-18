@@ -1,7 +1,7 @@
 # Platform config — reading it from disk
 
 Every project records its platform (tracker, VCS, their identifiers, the
-optional `statuses` block and the optional `pr` layout flag) in a user-owned
+optional `statuses` block and the optional `pr` settings) in a user-owned
 store outside the repository.
 Defaults live in `<config dir>/config.yml`; the project overlay lives at the
 project-config location: `<config dir>/projects/<project-slug>/config.yml`
@@ -83,6 +83,19 @@ merged object is the platform config. Its keys are listed in
 No files → move on to the skill's next source. YAML that does not parse, or
 a map that is not a valid `PlatformConfig` → stop and report it, as for exit
 code `4`.
+
+## Base branch
+
+The branch an issue starts from and its PR/MR targets; never assume `main`.
+The first source with a name wins:
+
+1. `pr.base_branch`: `node "<plugin root>/scripts/validate-platform-config.ts" --print pr.base_branch "$(git rev-parse --show-toplevel)"`
+   prints the name in quotes, or `null` (exit codes as above);
+2. the VCS adapter's `repo.default-branch`;
+3. `git symbolic-ref --short refs/remotes/origin/HEAD` without `origin/`
+   (unset after some clones; `git remote set-head origin --auto` sets it).
+
+None → stop with "no base branch: set `pr.base_branch`".
 
 ## Writes
 

@@ -176,6 +176,43 @@ loader. Agent frontmatter keeps Claude Code keys (`tools:`, `model:`
 aliases, `skills:` on the gatherer) and adds `readonly: true`; Cursor
 model IDs are not substituted in.
 
+## One launcher for every hook command (#87)
+
+The hooks are TypeScript files run as `node <file>.ts`, which needs type
+stripping. Node 24, the minimum in `cli-dependencies.json`, has it; a Node
+below 22.18 fails on the file with `ERR_UNKNOWN_FILE_EXTENSION` and exit 1.
+Nothing checked the version first, so with an old Node every prompt, commit
+and push in Claude Code, and every session start, commit and push in Cursor,
+showed a hook error that did not name Node as the cause.
+
+Decision: every command in `hooks/hooks.json` and `hooks/cursor.hooks.json`
+is `node <plugin>/hooks/launch.cjs <hook> <arguments>`. The launcher is
+CommonJS (`.cjs`, so no `"type": "module"` above it can change that) in
+syntax Node 10 and newer can parse. It maps the hook name to a fixed file,
+reads the minimum from the `node` entry of `cli-dependencies.json` and
+compares it with the running Node:
+
+- at or above the minimum, it runs the hook in the same process with
+  `import()`, after setting `process.argv[1]` to the hook's real path so the
+  hook's entry guard sees it as started directly;
+- below it, it exits 0 without loading the hook. The issue gate prints its
+  runtime's allow answer, the install check prints one line naming the Node
+  found and the Node needed in the install check's envelope, and every other
+  hook prints nothing.
+
+The threshold is the declared minimum, not the first Node that can run the
+hooks (22.18): one number, kept in one file. Hooks that worked on 22.18 to
+23.x are now off there, and the session-start line says why.
+
+`hooks/check-install.sh` is gone with this change. The Claude Code install
+check is a `node` command like the others, so no hook needs bash, and every
+command still starts with an interpreter, as the Cursor section above
+requires. The earlier sections of this ADR describe the wrapper as it was.
+The launcher repeats three small parts of the TypeScript helpers it cannot
+import on an old Node (the version comparison, the envelope and the allow
+answer); `hooks/launch.test.ts` fails when they drift apart, and rejects
+syntax an old Node cannot parse.
+
 ## Considered Options
 
 - **Agent Plugins only (skills, no Cursor Plugin)** — rejected: SessionStart

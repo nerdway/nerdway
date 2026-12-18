@@ -12,7 +12,11 @@ Run the test suite (keep the glob quoted, so Node expands it rather than the she
 node --test 'scripts/**/*.test.ts' 'hooks/*.test.ts'
 ```
 
-The hook tests sit next to the hooks. They cover the session-start inject, the issue reminder and gate of `hooks/require-issue.ts` (including runs against throwaway git repos), and the commands in `hooks/hooks.json` and `hooks/cursor.hooks.json`.
+The hook tests sit next to the hooks. They cover the session-start inject, the issue reminder and gate of `hooks/require-issue.ts` (including runs against throwaway git repos), the commands in `hooks/hooks.json` and `hooks/cursor.hooks.json`, and the hook launcher `hooks/launch.cjs` (`hooks/launch.test.ts`). The suite runs on Node 24 only, so it cannot show that the launcher still parses on an older Node; its syntax guard rejects what an old Node cannot parse. Before a release that changes `hooks/launch.cjs`, run it once on an old Node and check that it exits 0 with no error text:
+
+```bash
+echo '{}' | npx -y node@20 hooks/launch.cjs require-issue --runtime claude --event gate
+```
 
 Check that every edge, gate and adapter in the workflow contract is consistent:
 
@@ -186,7 +190,7 @@ The workflow runs the manifest guard, collects the `CHANGELOG.md` entries of eve
 node scripts/release-notes.ts --after "$(gh release view --json tagName --jq .tagName)"
 ```
 
-Claude Code must never see a Cursor file: it reads `hooks/hooks.json` and a root `plugin.json` by convention, whatever its manifest says, and the claude.ai marketplace sync rejects what the CLI only warns about ([ADR-0007](adr/0007-dual-runtime-packaging.md)). Cursor's hooks therefore live in `hooks/cursor.hooks.json`, named in `.cursor-plugin/plugin.json`, while `hooks/hooks.json` holds only Claude Code hooks in Claude Code's format; `validate-manifests.ts` rejects a Cursor-shaped file at that path and any root `plugin.json`. Each Cursor command starts with `node` ([ADR-0007](adr/0007-dual-runtime-packaging.md)): a bare `.sh` path is opened through the Windows file association, which does not connect the hook's stdin and stdout. `hooks/check-install.sh` stays the Claude Code entry of the install check; the Claude Code issue hooks call `node` directly, so a missing `node` is a non-blocking hook error that lets the action through. Cursor calls `node ./scripts/check-install.ts --runtime cursor` directly. The sync also checks claude.ai's upload rules, which the CLI does not, and reports a breach as a warning: the plugin description is at most 500 characters (one text in all four manifests), and a skill or agent `name` or `description` holds no `<` or `>` (write `{slug}`, not `<slug>`).
+Claude Code must never see a Cursor file: it reads `hooks/hooks.json` and a root `plugin.json` by convention, whatever its manifest says, and the claude.ai marketplace sync rejects what the CLI only warns about ([ADR-0007](adr/0007-dual-runtime-packaging.md)). Cursor's hooks therefore live in `hooks/cursor.hooks.json`, named in `.cursor-plugin/plugin.json`, while `hooks/hooks.json` holds only Claude Code hooks in Claude Code's format; `validate-manifests.ts` rejects a Cursor-shaped file at that path and any root `plugin.json`. Each Cursor command starts with `node` ([ADR-0007](adr/0007-dual-runtime-packaging.md)): a bare `.sh` path is opened through the Windows file association, which does not connect the hook's stdin and stdout. Every hook command of both runtimes starts with `node` and the launcher `hooks/launch.cjs`, so no hook needs bash, a missing `node` is a non-blocking hook error that lets the action through, and a Node older than the minimum in `cli-dependencies.json` turns the hooks off with one line at session start instead of an error on every prompt. The sync also checks claude.ai's upload rules, which the CLI does not, and reports a breach as a warning: the plugin description is at most 500 characters (one text in all four manifests), and a skill or agent `name` or `description` holds no `<` or `>` (write `{slug}`, not `<slug>`).
 
 Before every release, run the guards below. CI runs all of them on every pull request and every push to `main`.
 

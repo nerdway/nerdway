@@ -25,9 +25,11 @@ owns: the `wiki.path` key and the location of the project config.
 
 ## Where things are
 
-`<plugin root>` is `${CLAUDE_PLUGIN_ROOT}`, or two directories up from this
-skill's base directory when that variable was not substituted. Use absolute
-paths in every command:
+`<plugin root>` is `${CLAUDE_PLUGIN_ROOT}`. If `${CLAUDE_PLUGIN_ROOT}` was not
+substituted, the plugin root is two directories up from this skill's base
+directory; when no `adapters/` directory is there, stop with `nerdway plugin
+root not found: this skill needs the nerdway plugin install (README, Install)`
+and improvise no tracker or VCS command. Use absolute paths in every command:
 
 - `<plugin root>/skills/nerdway-setup/checks.json` is the check registry.
   Every check has an `id`, a `title`, an `area`, a `scope` (`global` or

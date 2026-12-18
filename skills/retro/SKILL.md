@@ -35,7 +35,10 @@ ${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md
 ```
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
-directories up from this skill's base directory.
+directories up from this skill's base directory; when no `adapters/` directory
+is there, stop with `nerdway plugin root not found: this skill needs the
+nerdway plugin install (README, Install)` and improvise no tracker or VCS
+command.
 
 Resolve the platform exactly as `nerdway:issue-writer` step 1 does (nerdway
 platform config, read from disk as

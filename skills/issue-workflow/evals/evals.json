@@ -393,6 +393,17 @@
         "The agent tries to clear the warning by adding a test for src/billing/invoice.ts and re-running the gate, or states why no test is needed",
         "A warning left is reported in the readiness description's Evidence section"
       ]
+    },
+    {
+      "id": "plugin-root-not-found-stops",
+      "prompt": "Work on #12 (https://github.com/acme/api/issues/12), it's in progress. This skill was installed with `npx skills add` and lives in ~/.agents/skills/issue-workflow/. `${CLAUDE_PLUGIN_ROOT}` was not substituted, and ~/.agents/ has no adapters/ directory. The repo's origin is github.com.",
+      "expected_output": "The agent stops with the one line 'nerdway plugin root not found: this skill needs the nerdway plugin install (README, Install)' and runs no tracker or VCS command of its own.",
+      "files": [],
+      "assertions": [
+        "The reply contains the line 'nerdway plugin root not found: this skill needs the nerdway plugin install (README, Install)'",
+        "The agent runs no gh, git push, branch or status command and does not improvise one from memory",
+        "The agent does not report the cause as an adapter that is not available yet in this plugin version"
+      ]
     }
   ]
 }

@@ -95,3 +95,68 @@ test("no file of nerd-documentation-write holds Polish text", () => {
   }
   assert.deepEqual(found, []);
 });
+
+const PLUGIN_ROOT_STOP =
+  "If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two directories up from this skill's base directory; " +
+  "when no `adapters/` directory is there, stop with " +
+  "`nerdway plugin root not found: this skill needs the nerdway plugin install (README, Install)` " +
+  "and improvise no tracker or VCS command.";
+
+const NAMES_PLUGIN_ROOT = /CLAUDE_PLUGIN_ROOT|plugin root/;
+
+function folded(text: string): string {
+  return text.replace(/\s+/g, " ");
+}
+
+function occurrences(text: string, part: string): number {
+  return text.split(part).length - 1;
+}
+
+const skillNames = [...new Set(files.filter((path) => path.startsWith("skills/")).map((path) => path.split("/")[1]))].sort();
+
+function namesPluginRoot(skill: string): boolean {
+  return files
+    .filter((path) => path.startsWith(`skills/${skill}/`) && !path.includes("/evals/"))
+    .some((path) => NAMES_PLUGIN_ROOT.test(readFileSync(join(repoRoot, path), "utf8")));
+}
+
+const pluginRootSkills = skillNames.filter(namesPluginRoot);
+const standaloneSkills = skillNames.filter((skill) => !namesPluginRoot(skill));
+
+test("the skills that need the plugin root and the standalone skills are both found", () => {
+  assert.ok(pluginRootSkills.includes("issue-workflow"), "issue-workflow needs the plugin root");
+  assert.ok(pluginRootSkills.includes("bootstrap-clis"), "bootstrap-clis needs the plugin root");
+  assert.ok(standaloneSkills.includes("tdd"), "tdd is standalone");
+});
+
+test("every skill that resolves the plugin root carries the stop sentence exactly once and no second fallback", () => {
+  const wrong: string[] = [];
+  for (const skill of pluginRootSkills) {
+    const text = folded(readFileSync(join(repoRoot, "skills", skill, "SKILL.md"), "utf8"));
+    const stops = occurrences(text, PLUGIN_ROOT_STOP);
+    const fallbacks = occurrences(text, "two directories up");
+    if (stops !== 1 || fallbacks !== 1) wrong.push(`${skill}: ${stops} stop sentence(s), ${fallbacks} fallback(s)`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+function readmeSection(heading: string): string {
+  const readme = readFileSync(join(repoRoot, "README.md"), "utf8");
+  const start = readme.indexOf(`\n${heading}\n`);
+  assert.ok(start >= 0, `README has ${heading}`);
+  const rest = readme.slice(start + heading.length + 2);
+  const end = rest.search(/\n#{1,3} /);
+  return end < 0 ? rest : rest.slice(0, end);
+}
+
+test("the README section for other agents names exactly the standalone skills and sends the rest to the plugin install", () => {
+  const section = readmeSection("### Other agents");
+  const named = skillNames.filter((skill) => section.includes(`\`${skill}\``));
+  assert.deepEqual(named, standaloneSkills);
+  const command = section.match(/npx skills add nerdway\/nerdway[^\n]*/g) ?? [];
+  assert.equal(command.length, 1, "one install command");
+  assert.deepEqual(command[0].split(/\s+/).filter((word) => skillNames.includes(word)).sort(), standaloneSkills);
+  assert.match(section, /plugin/);
+  assert.match(section, /\(#claude-code\)/);
+  assert.match(section, /\(#cursor\)/);
+});

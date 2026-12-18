@@ -42,9 +42,11 @@ With `issue: <ID>`, run tracker operations by ID from the adapter the
 platform config selects
 (`${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md`, chosen as
 `${CLAUDE_PLUGIN_ROOT}/adapters/platform.md` describes): `issue.read`,
-`issue.comment`, `issue.update-description`. If
-`${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
-directories up from this skill's base directory.
+`issue.comment`, `issue.update-description`. If `${CLAUDE_PLUGIN_ROOT}` was
+not substituted, the plugin root is two directories up from this skill's base
+directory; when no `adapters/` directory is there, stop with `nerdway plugin
+root not found: this skill needs the nerdway plugin install (README, Install)`
+and improvise no tracker or VCS command.
 
 ## Entry: resume or start
 

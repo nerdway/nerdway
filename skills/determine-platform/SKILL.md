@@ -34,8 +34,10 @@ ${CLAUDE_PLUGIN_ROOT}/adapters/vcs/<vcs>.md
 ```
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
-directories up from this skill's base directory. Run an operation by its ID
-from the adapter's `## Operations` table.
+directories up from this skill's base directory; when no `adapters/` directory
+is there, stop with `nerdway plugin root not found: this skill needs the
+nerdway plugin install (README, Install)` and improvise no tracker or VCS
+command. Run an operation by its ID from the adapter's `## Operations` table.
 
 ## The config shape
 

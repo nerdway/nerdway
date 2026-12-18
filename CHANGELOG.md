@@ -2,6 +2,12 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.97.0
+
+Skills no longer write this repository's own layout into your issues. When a planning conversation settles a term or a hard-to-reverse decision, the glossary file and the ADR folder are the ones your repository already has (`GLOSSARY.md`, `docs/glossary.md`, `doc/adr/`, a folder named in `.adr-dir`, and so on), found in the repository rather than asked. The acceptance criterion for a glossary term is checked by your repository's own glossary validator when it documents one, else by `git grep` on the glossary file, never by `node scripts/validate-context-terms.ts`, which exists only in the nerdway repository. A repository with no glossary file or ADR folder keeps the decision in the issue and gets no new file unless you ask. The plan's conventions gatherer and the `repo-standards` review axis read your `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, glossary and ADRs, and say where they looked; the review's built-in list of code smells now applies only when none of them exists, so a repository whose rules live in `CONTRIBUTING.md` is reviewed against those rules.
+
+[#88](https://github.com/nerdway/nerdway/issues/88)
+
 ## 0.96.0
 
 The check that blocks commits and pushes on a branch without an issue ID follows the branch names a project already uses. On GitHub Issues, GitLab Issues and Azure DevOps Boards, `fix/123-login`, `jane/123-login` and `issue-123` now pass, while `release/1.4` and `2026-12-fix` still need an issue. A new `issue_gate` config key turns the check off or sets the branch prefixes that need no issue ID, for one project or for all of them, without a restart; `NERDWAY_NO_ISSUE=1` keeps working. A commit message given with `-F <file>` is read, a commit whose message is not known yet is no longer blocked, and in Claude Code the reminder comes once per session instead of on every prompt.

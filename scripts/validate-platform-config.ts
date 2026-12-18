@@ -54,9 +54,6 @@ function prKey(field: string | undefined): string | undefined {
   return Object.hasOwn(getSection("pr")?.schema.properties ?? {}, key) ? key : undefined;
 }
 
-// Reads one key of the pr section with the schema defaults filled in, so an
-// absent key, an absent section and an absent config all print the default
-// (`null` for a key that has none).
 function prFieldFromStore(repoRoot: string, env: NodeJS.ProcessEnv, key: string): { status: "ok"; value: unknown } | { status: "invalid"; errors: string[] } {
   const section = getSection("pr");
   const read = readSection("pr", { repoRoot, env });

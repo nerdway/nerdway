@@ -246,7 +246,7 @@ marker is in those comments), then:
 | `in-progress`, no comment starting with `## Implementation plan` | **Planning** first — same as `backlog` / `todo` without a plan: draft and post the plan, write phase **`todo`**. Never Start, never edit, never CloudAgent — even on `zaimplementuj` |
 | `in-progress`, plan comment present | **Implementation** — rebuild context from the description (the spec), the `## Implementation plan` comment and later comments (`## Spec change`, plan extensions); if branch/PR missing, run the Start step first |
 | `in-review` | **Code review** — present the code-review menu with the clickable issue link (`[<ID>](<url>)` from `issue.url`) |
-| `done` (set manually, PR unmerged) | **Close-out** — the user's guide (`nerd-personal-docs`), then push, merge PR, ask about switching to main/master |
+| `done` (set manually, PR unmerged) | **Close-out** — the user's guide (`nerd-personal-docs`), then push, merge PR, ask about switching to the base branch |
 | `done`, no PR, no trace of work | **Warning and bug proposal** — the rule *A done issue without a trace of work* in `${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md`: report it with the clickable issue link (`[<ID>](<url>)` from `issue.url`), offer to draft the bug with `nerdway:issue-writer`, and stop; never a comment alone, never a phase change |
 | unknown | report the raw value read from the tracker with the clickable issue link (`[<ID>](<url>)` from `issue.url`) and stop |
 

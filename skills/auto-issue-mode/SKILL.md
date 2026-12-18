@@ -306,8 +306,9 @@ Stop the run, never force it, when:
 
 - the tracker or VCS CLI returns an error, or an adapter or operation is
   missing (`—`; a missing `pr.mark-ready` is only skipped);
-- `issue-start` or `issue-close` stops early (a dirty tree, a checkout off
-  `main`/`master`, an existing branch, a missing guide, a child of the issue
+- `issue-start` or `issue-close` stops early (a dirty tree, an untracked
+  file, a checkout off the base branch, an existing branch, a merge method
+  the host does not offer, a missing guide, a child of the issue
   that is not `done`, a PR/MR description still the start draft);
 - the spec turns out wrong and would have to change — a spec change needs
   the user's acceptance, which the run cannot ask for;

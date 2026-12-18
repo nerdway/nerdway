@@ -8,13 +8,11 @@ description: >-
   nerd-personal-docs (verified or not needed continues; pending merges with
   Refs and leaves the issue In Review; else it stops), check that every child of the issue is done (an unfinished child
   stops it before the merge), check that the PR/MR description is no longer
-  the start draft (the caller writes the readiness description first), commit
+  the start draft, commit
   leftover changes to tracked files (an untracked file stops it), push, merge
-  the PR (GitHub, Azure DevOps) or MR (GitLab) with the method of `pr.merge_method`,
-  switch the
-  checkout to the PR/MR base branch, and move the issue to done. Purely
-  procedural with explicit commands, pinned to Haiku (the `model`
-  frontmatter above) to keep it cheap. Invoked by
+  the PR/MR with the method of `pr.merge_method`, switch the checkout to the
+  PR/MR base branch, and move the issue to done. Purely procedural, pinned to
+  Haiku to keep it cheap. Invoked by
   issue-workflow's close-out, or directly when the user asks to
   close/merge/finish an issue ("domknij", "zamknij", "zmerguj i zamknij", "close
   out", "merge and close"). Tracker and VCS commands come from the platform

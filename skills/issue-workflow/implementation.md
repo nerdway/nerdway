@@ -32,18 +32,19 @@ The mechanical part of Start — branch from the issue's native `branchName`,
 empty start commit, push with upstream, draft PR/MR carrying the `Fixes <ID>`
 magic word — is the **`nerdway:issue-start`** chain (Haiku), the mirror of
 `issue-close` at the other end of the issue. The chain asks no questions and
-requires a clean checkout on `main`/`master`, so settle the branch question
+requires a clean checkout of the base branch (`## Base branch` in
+`${CLAUDE_PLUGIN_ROOT}/adapters/platform.md`), so settle the branch question
 here first:
 
 1. **Branch policy** — existing policy unchanged:
-   - On `main`/`master`: delegate — invoke `nerdway:issue-start` with
+   - On the base branch: delegate — invoke `nerdway:issue-start` with
      `<ID>` and a one-paragraph summary for the PR body (from the plan's
      Objective). It reads `branchName` itself, creates the branch, makes the
      start commit, pushes, opens the draft PR/MR and reports the branch and
      the PR/MR URL.
    - On another issue branch: ask the user — (a) branch from current,
-     (b) branch from main/master, (c) stay. After (b), `git checkout main &&
-     git pull` (or `master`), then delegate as above. After (a) or (c) the
+     (b) branch from the base branch, (c) stay. After (b),
+     `git checkout <base> && git pull`, then delegate as above. After (a) or (c) the
      chain's precondition does not hold — run its steps by hand: for (a)
      `issue.create-branch` with `<branchName>` from `issue.read-branch` and
      the current branch as `<base>`, then on the resulting branch:

@@ -283,16 +283,83 @@ export function resolveSlug(projectDir: string, options: ResolveSlugOptions = {}
   return resolveSlugs(projectDir, options).slug;
 }
 
+function resolvePaths(
+  repoRoot: string,
+  env: NodeJS.ProcessEnv,
+  options: ConfigLocationOptions,
+): { configDir: string } & SlugResolution {
+  const home = options.home ?? homedir();
+  return {
+    configDir: resolveConfigDir(env, options.platform ?? process.platform, home),
+    ...resolveSlugs(repoRoot, { aliasesPath: options.aliasesPath, gitRemote: options.gitRemote }),
+  };
+}
+
 export function configPaths(
   repoRoot: string,
   env: NodeJS.ProcessEnv,
   options: ConfigLocationOptions = {},
 ): { configDir: string; slug: string } {
-  const home = options.home ?? homedir();
-  return {
-    configDir: resolveConfigDir(env, options.platform ?? process.platform, home),
-    slug: resolveSlug(repoRoot, { aliasesPath: options.aliasesPath, gitRemote: options.gitRemote }),
-  };
+  const { configDir, slug } = resolvePaths(repoRoot, env, options);
+  return { configDir, slug };
+}
+
+/** A name the legacy rule produced that may be used as one directory or file name under nerdway's own directories. */
+function isSafeLegacyName(name: string): boolean {
+  if (name.length === 0 || name === "." || name === "..") return false;
+  if (/[/\\\0]/.test(name)) return false;
+  return !isReservedConfigSlug(name);
+}
+
+function exists(path: string): boolean {
+  try {
+    statSync(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Move the project directory stored under the slug the legacy rule gave this
+ * clone's remote (in `projects/`, else in the pre-0.90 place) to
+ * `projects/<slug>/`. Never overwrites, and reports nothing: neither a return
+ * value nor an error may carry the legacy slug, which can hold a token.
+ */
+function migrateLegacySlugConfig(configDir: string, legacySlug: string, slug: string): boolean {
+  if (!isSafeLegacyName(legacySlug)) return false;
+  const newDir = join(projectsDir(configDir), slug);
+  if (exists(newDir)) return false;
+  for (const legacyDir of [join(projectsDir(configDir), legacySlug), join(configDir, legacySlug)]) {
+    if (!isFile(join(legacyDir, "config.yml"))) continue;
+    try {
+      mkdirSync(projectsDir(configDir), { recursive: true });
+      renameSync(legacyDir, newDir);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+/**
+ * Resolve the slug and, when the legacy rule named a file `<dir>/<legacy slug><suffix>`
+ * for this clone's remote, rename it to `<dir>/<slug><suffix>`. An existing file
+ * under the new name wins. Returns the slug; never the legacy one.
+ */
+export function resolveSlugMovingFile(projectDir: string, options: ResolveSlugOptions, dir: string, suffix: string): string {
+  const { slug, legacySlug } = resolveSlugs(projectDir, options);
+  if (legacySlug === undefined || slug.length === 0 || !isSafeLegacyName(legacySlug)) return slug;
+  const legacyPath = join(dir, `${legacySlug}${suffix}`);
+  const newPath = join(dir, `${slug}${suffix}`);
+  if (!isFile(legacyPath) || exists(newPath)) return slug;
+  try {
+    renameSync(legacyPath, newPath);
+  } catch {
+    // left in place; the caller works with the new name
+  }
+  return slug;
 }
 
 /** Where a project's config lives, relative to the repo root, under the `repo` strategy. */
@@ -324,7 +391,7 @@ export function projectConfigLocation(
   env: NodeJS.ProcessEnv,
   options: ConfigLocationOptions = {},
 ): ProjectConfigLocation {
-  const { configDir, slug } = configPaths(repoRoot, env, options);
+  const { configDir, slug, legacySlug } = resolvePaths(repoRoot, env, options);
   const repoPath = join(repoRoot, REPO_CONFIG_FILE);
   if (isFile(repoPath)) return { strategy: "repo", path: repoPath, configDir, slug };
   const path = userProjectConfigPath(configDir, slug);
@@ -332,6 +399,9 @@ export function projectConfigLocation(
   if (!isReservedConfigSlug(slug)) {
     const migrated = migrateLegacyProjectConfig(configDir, slug);
     if (migrated !== null) return { strategy: "user", path, configDir, slug };
+    if (legacySlug !== undefined && migrateLegacySlugConfig(configDir, legacySlug, slug)) {
+      return { strategy: "user", path, configDir, slug };
+    }
   }
   return {
     strategy: "user",

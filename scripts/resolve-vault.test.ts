@@ -63,6 +63,7 @@ test("resolve-vault.ts --json prints path, source and exists", () => {
       machine: "workstation",
       reason: "missing",
       connector: null,
+      enabled: false,
     });
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -97,7 +98,7 @@ test("resolve-vault.ts --json --host marks a chat host as remote and never live"
     assert.equal(JSON.parse(local.stdout).live, true);
     const chat = run(["--json", "--host", "grok-bot", repo], { NERDWAY_WIKI: wiki });
     assert.equal(chat.status, 0, chat.stderr);
-    assert.deepEqual(JSON.parse(chat.stdout), { path: wiki, source: "env", exists: true, live: false, machine: "remote", reason: "remote", connector: null });
+    assert.deepEqual(JSON.parse(chat.stdout), { path: wiki, source: "env", exists: true, live: false, machine: "remote", reason: "remote", connector: null, enabled: true });
     const unknown = run(["--json", "--host", "codex", repo], { NERDWAY_WIKI: wiki });
     assert.equal(unknown.status, 2);
     assert.match(unknown.stderr, /unknown host/);
@@ -116,6 +117,25 @@ test("resolve-vault.ts --json prints the connector NERDWAY_WIKI_CONNECTOR names"
     const result = run(["--json", repo], { NERDWAY_CONFIG_DIR: configDir, NERDWAY_WIKI_CONNECTOR: "notes" });
     assert.equal(result.status, 0, result.stderr);
     assert.equal(JSON.parse(result.stdout).connector, "notes");
+    assert.equal(JSON.parse(result.stdout).enabled, true);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("resolve-vault.ts --json prints enabled false for a recorded no, even with the default directory present", () => {
+  const root = mkdtempSync(join(tmpdir(), "resolve-vault-off-"));
+  try {
+    const repo = join(root, "repo");
+    mkdirSync(repo);
+    const configDir = join(root, "config");
+    mkdirSync(join(configDir, "wiki"), { recursive: true });
+    const on = run(["--json", repo], { NERDWAY_CONFIG_DIR: configDir });
+    assert.equal(JSON.parse(on.stdout).enabled, true);
+    writeFileSync(join(configDir, "config.yml"), "wiki:\n  enabled: false\n");
+    const off = run(["--json", repo], { NERDWAY_CONFIG_DIR: configDir });
+    assert.equal(off.status, 0, off.stderr);
+    assert.equal(JSON.parse(off.stdout).enabled, false);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

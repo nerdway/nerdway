@@ -70,6 +70,7 @@ export type ResolveVaultResult =
       machine: MachineKind;
       reason: LiveReason;
       connector: string | null;
+      enabled: boolean;
     }
   | { status: "invalid"; errors: string[] };
 
@@ -202,6 +203,22 @@ function wikiKeyFromSection(
   return { kind: "ok", value };
 }
 
+/** `wiki.enabled` as recorded: project layer first, then defaults; `undefined` when neither records it. */
+function wikiEnabledKey(
+  repoRoot: string,
+  env: NodeJS.ProcessEnv,
+  options: ResolveVaultOptions,
+): { kind: "ok"; value: boolean | undefined } | { kind: "invalid"; errors: string[] } {
+  for (const layer of ["project", "defaults"] as const) {
+    const read = readSection("wiki", { repoRoot, env, layer, ...options });
+    if (read.status === "invalid") return { kind: "invalid", errors: read.errors };
+    if (read.status !== "found" || typeof read.value !== "object" || read.value === null || Array.isArray(read.value)) continue;
+    const value = (read.value as Record<string, unknown>).enabled;
+    if (typeof value === "boolean") return { kind: "ok", value };
+  }
+  return { kind: "ok", value: undefined };
+}
+
 function wikiConnector(repoRoot: string, env: NodeJS.ProcessEnv, options: ResolveVaultOptions): WikiValue {
   const fromEnv = trimmed(env.NERDWAY_WIKI_CONNECTOR);
   if (fromEnv !== undefined) return { kind: "ok", value: fromEnv };
@@ -229,6 +246,12 @@ function wikiConnector(repoRoot: string, env: NodeJS.ProcessEnv, options: Resolv
  * `connector` is the MCP server the user named for the wiki: env
  * `NERDWAY_WIKI_CONNECTOR`, then `wiki.connector` in the project file, then
  * in `<configDir>/config.yml`; `null` leaves the choice to the tier probe.
+ *
+ * `enabled` says whether the user turned the wiki on (ADR-0030). The env
+ * variables turn it on whatever the config says; then a recorded
+ * `wiki.enabled` (project file first) decides; then `wiki.path`,
+ * `wiki.connector` or an existing default directory turn it on. A bare
+ * machine has the wiki off.
  */
 export function resolveVault(repoRoot: string, env: NodeJS.ProcessEnv, options: ResolveVaultOptions = {}): ResolveVaultResult {
   const home = options.home ?? homedir();
@@ -237,12 +260,16 @@ export function resolveVault(repoRoot: string, env: NodeJS.ProcessEnv, options: 
   const named = wikiConnector(repoRoot, env, { ...options, home });
   if (named.kind === "invalid") return { status: "invalid", errors: named.errors };
   const connector = named.kind === "ok" ? named.value.trim() : null;
+  const recorded = wikiEnabledKey(repoRoot, env, { ...options, home });
+  if (recorded.kind === "invalid") return { status: "invalid", errors: recorded.errors };
+  const fromEnv = trimmed(env.NERDWAY_WIKI) ?? trimmed(env.NERDBRAIN_VAULT);
+  const envOn = fromEnv !== undefined || trimmed(env.NERDWAY_WIKI_CONNECTOR) !== undefined;
   const located = (path: string, source: VaultSource): ResolveVaultResult => {
     const exists = existsSync(path);
     const reason: LiveReason = !exists ? "missing" : machine === "workstation" ? "workstation" : "remote";
-    return { status: "ok", path, source, exists, live: reason === "workstation", machine, reason, connector };
+    const enabled = envOn || (recorded.value ?? (source !== "default" || connector !== null || exists));
+    return { status: "ok", path, source, exists, live: reason === "workstation", machine, reason, connector, enabled };
   };
-  const fromEnv = trimmed(env.NERDWAY_WIKI) ?? trimmed(env.NERDBRAIN_VAULT);
   if (fromEnv !== undefined) return located(absoluteWikiPath(fromEnv, home, options.cwd ?? process.cwd()), "env");
 
   const fromProject = wikiKeyFromSection("path", repoRoot, env, { ...options, home }, "project");

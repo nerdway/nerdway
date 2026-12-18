@@ -2,6 +2,16 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.93.0
+
+The update check at session start follows releases instead of `main`. It compares the installed version with the newest [GitHub release](https://github.com/nerdway/nerdway/releases) and links its notes, so you hear about a new version once per release and not after every merge. A failed fetch is remembered for a day like a successful one, so a machine without access to GitHub no longer waits for the network at every session start. `NERDWAY_NO_UPDATE_CHECK=1` turns the version check off. The notice is a system message for you; the agent is no longer told to repeat it before anything else. On Windows, a Cursor local clone gets the right update command.
+
+Releases are cut by a manual workflow that creates the tag and the GitHub release from this file. The manifest guard checks the version of the Cursor marketplace too, and fails when the version has no entry here. The repository has a security policy, a code of conduct, an issue form and a pull request template, and the test suite runs on Linux, Windows and macOS.
+
+Upgrade note: the cache file of the check is now `release-version.json`; the old `main-version.json` in the same directory is no longer read and can be deleted. `NERDWAY_MAIN_VERSION`, used only for the manual run of the check, is now `NERDWAY_RELEASE_VERSION`.
+
+[#94](https://github.com/nerdway/nerdway/issues/94)
+
 ## 0.92.2
 
 `nerd-documentation-write` shows invented English examples, gives way to the documentation style a repository already has, and loads only when asked for by name or by a skill or standard that names it, not for every README.

@@ -100,12 +100,14 @@ Requirements, installation in Claude Code, Cursor and other agents, and updating
 
 ### The plugin tells you when it is out of date
 
-Neither Claude Code nor Cursor says when a newer version of a third-party plugin exists, so the plugin checks for itself at the start of every session (startup, resume and `/clear` in Claude Code; every `sessionStart` in Cursor). When something is off, the agent opens its first reply with one line per finding, and in Claude Code the same text also appears as a system message:
+Neither Claude Code nor Cursor says when a newer version of a third-party plugin exists, so the plugin checks for itself at the start of every session (startup, resume and `/clear` in Claude Code; every `sessionStart` in Cursor). When something is off, Claude Code shows one line per finding as a system message; Cursor hands the same lines to the agent, which can pass them on:
 
-- `nerdway plugin 0.45.0 is installed, main is 0.51.0: run ...`. Your copy is older than the `main` branch of the repository. The line ends with the fix for your runtime. In Claude Code: `/plugin marketplace update nerdway`, then `/plugin update nerdway@nerdway`, then restart. In Cursor, for a clone under `~/.cursor/plugins/local/`: `git -C <that directory> pull --ff-only`, then Reload Window; for a marketplace install: `agent plugin marketplace remove nerdway`, `agent plugin marketplace add nerdway/nerdway`, then reinstall the card in Customize.
+- `nerdway plugin 0.45.0 is installed, release 0.51.0 is out (<link>): run ...`. A newer version has been released, and the link opens its notes. Changes merged to `main` but not yet released do not trigger the line. It ends with the fix for your runtime. In Claude Code: `/plugin marketplace update nerdway`, then `/plugin update nerdway@nerdway`, then restart. In Cursor, for a clone under `~/.cursor/plugins/local/`: `git -C <that directory> pull --ff-only`, then Reload Window; for a marketplace install: `agent plugin marketplace remove nerdway`, `agent plugin marketplace add nerdway/nerdway`, then reinstall the card in Customize.
 - `stale copy of the nerdway skill <name> at <path>: remove it`. A skill directory of yours (`~/.claude/skills`, `~/.cursor/skills`, `~/.agents/skills`, or the same under the project) holds an old copy of a plugin skill, typically from an `npx skills add` run or an early manual install. Such a copy shadows or duplicates the plugin's current skill. Delete the directory named in the line.
 
-When everything is current the check prints nothing. The version of `main` is fetched from GitHub at most once a day and the check stays silent when the network is unavailable (this includes `claude.ai/code`, which blocks that host), so an offline session is never slowed down or warned by mistake. The check needs `node` in the session's PATH; without it, it exits silently.
+When everything is current the check prints nothing. The newest release is looked up on GitHub at most once a day. When the lookup fails, the check stays silent and does not try again for a day, so a session without access to GitHub is neither slowed down nor warned by mistake. The check needs `node` in the session's PATH; without it, it exits silently.
+
+To turn the version check off, set `NERDWAY_NO_UPDATE_CHECK=1` in the environment the agent runs in and start a new session. The check for stale skill copies keeps running.
 
 ### No commit without an issue
 
@@ -373,7 +375,7 @@ Put it in `<config dir>/config.yml` (user defaults) or the project overlay, or s
 - **A phase is missing on the board** (no In Review, no `status::*` labels, too few ADO columns): run `/board-setup`. It asks before creating anything. On Linear it reports a missing default workflow state and stops; it never creates Linear states. Do not add Project Status options by hand unless you also snapshot every item's Status first (`updateProjectV2Field` replaces the option list).
 - **`linearis` errors about authentication**: set `LINEAR_API_TOKEN` or run `linearis auth login` (see [Requirements](../README.md#requirements)).
 - **`/plugin update` says nothing changed**: run `/plugin marketplace update nerdway` first; if it still reports no change, no new version has been released yet.
-- **The session opens with "nerdway plugin X is installed, main is Y" or "stale copy of the nerdway skill"**: see [The plugin tells you when it is out of date](#the-plugin-tells-you-when-it-is-out-of-date); follow the fix the line ends with.
+- **The session opens with "nerdway plugin X is installed, release Y is out" or "stale copy of the nerdway skill"**: see [The plugin tells you when it is out of date](#the-plugin-tells-you-when-it-is-out-of-date); follow the fix the line ends with.
 - **`nerdway blocked git commit` (or `git push`)**: the branch has no issue ID; see [No commit without an issue](#no-commit-without-an-issue). Create or pick the issue and work on its branch, or restart the agent with `NERDWAY_NO_ISSUE=1` when the work really has no issue.
 - **Commands, variables or the platform config stopped working after an update from 0.75.0 or earlier**: old names are ignored without a warning; walk through [Upgrading](UPGRADING.md).
 - **A skill doesn't trigger**: invoke it explicitly with the slash form, e.g. `/issue-workflow DEMO-123` or `/nerdway:issue-workflow DEMO-123`.

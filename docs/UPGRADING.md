@@ -13,7 +13,7 @@ after the update migrates the machine.
 
 This page takes an install of nerdway 0.75.0 or earlier to the current `main` (0.88.0). Several changes in between are breaking and have no compatibility alias: old names are ignored without a warning. Work through the sections in order, or jump to [Upgrade order](#upgrade-order) for the short version.
 
-Upgrades from one recent `main` commit to the next need nothing from this page. The install check at session start tells you when your copy is behind and how to update it (see [The plugin tells you when it is out of date](USER-GUIDE.md#the-plugin-tells-you-when-it-is-out-of-date)).
+Upgrades from one release to the next need nothing from this page; an entry of [the changelog](../CHANGELOG.md) says when a version asks you to do something. The install check at session start tells you when a newer release is out and how to update to it (see [The plugin tells you when it is out of date](USER-GUIDE.md#the-plugin-tells-you-when-it-is-out-of-date)).
 
 ## Your installed version
 
@@ -100,6 +100,7 @@ Added later:
 
 - `NERDWAY_CONFIG_DIR` (0.79.0) moves the user config directory; see [Platform config in the user store](#platform-config-in-the-user-store).
 - `NERDWAY_WIKI` (0.83.0) points at the wiki directory; see [Wiki location](#wiki-location).
+- `NERDWAY_NO_UPDATE_CHECK` (0.93.0) turns the version check at session start off, and `NERDWAY_RELEASE_VERSION` replaces `NERDWAY_MAIN_VERSION`; see [0.93.0: the update check follows releases](#0930-the-update-check-follows-releases).
 
 Unchanged: `NERDBRAIN_VAULT` (still read, after `NERDWAY_WIKI`), `NERDBRAIN_INJECT_BUDGET` and `NERDBRAIN_ALIASES`.
 
@@ -290,6 +291,10 @@ node <plugin dir>/scripts/resolve-vault.ts --json <your repo>
 **Language of guides and wiki headings.** A new guide is written in the language of the guides already in your wiki, else in the language you write in. Earlier versions always wrote Polish. An entity page that lists its guides under `## Dokumentacja` keeps that heading; a page without such a section gets `## Documentation`. New entries of `index.md` go under whichever heading already lists your project pages.
 
 **Commit subjects.** The empty start-of-work commit is `Start work on <ID>` instead of the Polish subject of earlier versions; commits with the older subject are still recognised. The leftover commit of `issue-close` follows the convention your repository's history shows.
+
+## 0.93.0: the update check follows releases
+
+No action is needed. The install check at session start compares your copy with the newest [GitHub release](https://github.com/nerdway/nerdway/releases) instead of the `main` branch, so you hear about a version once it is released, with a link to its notes. Its cache is now `release-version.json`; the older `main-version.json` beside it (in `~/.cache/nerdway`, or the directory `NERDWAY_CACHE_DIR` names) is no longer read and can be deleted. `NERDWAY_MAIN_VERSION` is now `NERDWAY_RELEASE_VERSION`; only the manual run of the check in [Contributing](CONTRIBUTING.md) used it. `NERDWAY_NO_UPDATE_CHECK=1` turns the version check off.
 
 ## Upgrade order
 

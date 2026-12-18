@@ -12,6 +12,12 @@ description: >-
 
 # Grill
 
+**Skill extensions.** Before the first step run
+`node <base>/../../scripts/skill-extensions.ts load grill before`, with
+`<base>` this skill's base directory, and after the last step the same with
+`after`. Follow what it prints; a failed command or a missing script means no
+extensions.
+
 Turns a fuzzy topic into settled decisions. Ends only on confirmed shared
 understanding. Writes the record after every answer so another machine can
 resume from the tracker.

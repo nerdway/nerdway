@@ -13,6 +13,12 @@ description: >-
 
 # nerdbrain-wiki: writing entity pages
 
+**Skill extensions.** Before the first step run
+`node <base>/../../scripts/skill-extensions.ts load nerdbrain-wiki before`, with
+`<base>` this skill's base directory, and after the last step the same with
+`after`. Follow what it prints; a failed command or a missing script means no
+extensions.
+
 This skill is the **HOW**. [`triggers.md`](triggers.md) next to it says
 **WHEN** to write and holds the safety rules (wiki root, never git against
 the wiki). Pages are plain Markdown with `[[slug]]` links.

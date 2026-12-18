@@ -10,6 +10,12 @@ description: >-
 
 # Auto issue mode
 
+**Skill extensions.** Before the first step run
+`node <base>/../../scripts/skill-extensions.ts load auto-issue-mode before`, with
+`<base>` this skill's base directory, and after the last step the same with
+`after`. Follow what it prints; a failed command or a missing script means no
+extensions.
+
 You are the **orchestrator** of an autonomous run: one issue, from a task
 description (or an existing issue ID) to a merged PR/MR and the `done` phase.
 Every stage runs on its own subagent (`Agent` tool, `general-purpose`). You

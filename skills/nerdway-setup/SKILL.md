@@ -17,6 +17,12 @@ description: >-
 
 # nerdway setup
 
+**Skill extensions.** Before the first step run
+`node <base>/../../scripts/skill-extensions.ts load nerdway-setup before`, with
+`<base>` this skill's base directory, and after the last step the same with
+`after`. Follow what it prints; a failed command or a missing script means no
+extensions.
+
 **Orchestrate, don't abstract.** This skill reads the state, explains it and
 asks. Every fix that belongs to another skill is that skill's job: invoke it
 and let it run its own steps. This skill never runs a tracker, VCS, board or

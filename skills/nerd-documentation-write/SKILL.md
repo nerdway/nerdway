@@ -11,6 +11,12 @@ description: >-
 
 # nerd-documentation-write
 
+**Skill extensions.** Before the first step run
+`node <base>/../../scripts/skill-extensions.ts load nerd-documentation-write before`, with
+`<base>` this skill's base directory, and after the last step the same with
+`after`. Follow what it prints; a failed command or a missing script means no
+extensions.
+
 ## Overview
 
 Style rules for tutorial/README-style documentation aimed at readers outside

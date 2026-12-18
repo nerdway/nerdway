@@ -19,6 +19,12 @@ description: >-
 
 # Issue workflow
 
+**Skill extensions.** Before the first step run
+`node <base>/../../scripts/skill-extensions.ts load issue-workflow before`, with
+`<base>` this skill's base directory, and after the last step the same with
+`after`. Follow what it prints; a failed command or a missing script means no
+extensions.
+
 ## First step: the issue, before the work
 
 The first step after accepting a task is an issue in the tracker, and its

@@ -185,6 +185,13 @@ test("mergePlatformConfigs: a project key replaces the default key whole; missin
   });
 });
 
+test("mergePlatformConfigs: skill_extensions merges entry by entry, as readSection does", () => {
+  assert.deepEqual(
+    mergePlatformConfigs({ tracker: "github", skill_extensions: { "house-rules": false, extra: true } }, { skill_extensions: { "house-rules": true } }),
+    { tracker: "github", skill_extensions: { "house-rules": true, extra: true } },
+  );
+});
+
 test("resolves from user config", () => {
   const root = mkdtempSync(join(tmpdir(), "nerdway-read-"));
   try {
@@ -712,6 +719,22 @@ test("readPlatformConfig: defaults with tracker and no vcs are still invalid", (
     const read = readOf(repo, env);
     assert.equal(read.status, "invalid");
     assert.match(read.errors.join("\n"), /vcs/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("writePlatformConfig: a project slug that resolves to extensions is refused with every reserved name", () => {
+  const root = mkdtempSync(join(tmpdir(), "nerdway-write-reserved-"));
+  try {
+    const { env, repo, configDir } = configEnv(root);
+    writeFileSync(join(repo, ".nerdbrain-slug"), "extensions\n");
+    const written = writeOf(repo, env, PLATFORM, { keys: ["tracker", "vcs"] });
+    assert.equal(written.status, "invalid");
+    if (written.status === "invalid") {
+      assert.match(written.errors.join("\n"), /project slug "extensions" is reserved \(wiki, projects, private-terms, extensions\)/);
+    }
+    assert.equal(existsSync(join(configDir, "projects", "extensions")), false);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

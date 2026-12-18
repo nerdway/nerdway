@@ -11,6 +11,12 @@ description: >-
 
 # Bootstrap CLIs
 
+**Skill extensions.** Before the first step run
+`node <base>/../../scripts/skill-extensions.ts load bootstrap-clis before`, with
+`<base>` this skill's base directory, and after the last step the same with
+`after`. Follow what it prints; a failed command or a missing script means no
+extensions.
+
 `cli-dependencies.json` at the repo root declares which CLIs the skills here
 require. `scripts/bootstrap-clis.ts` probes and installs a subset. Mapping is
 the inverse of each entry's `requiredBy` (no separate manifesto).

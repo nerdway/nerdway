@@ -13,6 +13,12 @@ description: >-
 
 # Retro
 
+**Skill extensions.** Before the first step run
+`node <base>/../../scripts/skill-extensions.ts load retro before`, with
+`<base>` this skill's base directory, and after the last step the same with
+`after`. Follow what it prints; a failed command or a missing script means no
+extensions.
+
 A lesson that ends in a memory file, a chat line or nowhere is lost by the
 next session, and on another machine at once. This plugin's rule is that a
 lesson becomes an issue on the tracker: there it is planned, implemented and

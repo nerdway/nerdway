@@ -12,6 +12,12 @@ description: >-
 
 # nerdbrain-search: the four recall operations
 
+**Skill extensions.** Before the first step run
+`node <base>/../../scripts/skill-extensions.ts load nerdbrain-search before`, with
+`<base>` this skill's base directory, and after the last step the same with
+`after`. Follow what it prints; a failed command or a missing script means no
+extensions.
+
 Four operations against the wiki directory `<WIKI>`. This skill owns what each one
 means and how its result is used; how it runs is the recipe of the vault
 adapter for the current tier:

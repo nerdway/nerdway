@@ -16,6 +16,12 @@ description: >-
 
 # Debug
 
+**Skill extensions.** Before the first step run
+`node <base>/../../scripts/skill-extensions.ts load debug before`, with
+`<base>` this skill's base directory, and after the last step the same with
+`after`. Follow what it prints; a failed command or a missing script means no
+extensions.
+
 A failure nobody has explained yet is not a task to fix; it is a task to
 understand. The common move, trying the first plausible change and running the
 tests again, costs little per attempt and a lot in total: the fix that happens

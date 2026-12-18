@@ -1,6 +1,9 @@
 # Config section contract
 
-*2026-11-15.*
+*2026-11-15. Amended by ADR-0032: a core section may set `merge: "entries"`
+so the project file overrides only the entries it lists (`skill_extensions`,
+`issue_gate`); skill extensions have a loader, `extensions.<id>` still has
+none.*
 
 #23 added an internal registry of known top-level config keys (platform,
 `wiki`, `pr`) and kept unknown keys as notices. Every new setting still

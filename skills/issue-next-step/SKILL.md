@@ -13,6 +13,12 @@ description: >-
 
 # Issue next step
 
+**Skill extensions.** Before the first step run
+`node <base>/../../scripts/skill-extensions.ts load issue-next-step before`, with
+`<base>` this skill's base directory, and after the last step the same with
+`after`. Follow what it prints; a failed command or a missing script means no
+extensions.
+
 One pass for one issue: **diagnose → propose → ask once → hand off**. The
 diagnosis only reads. The single write this skill makes itself is the
 `in-progress` phase of the diagnosed issue, after the user agrees in chat;

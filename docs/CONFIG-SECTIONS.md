@@ -3,9 +3,13 @@
 This page is the reference for the public config **section** API in
 `scripts/lib/config-sections.ts`. Built-in settings and any future
 third-party settings go through the same register / read / write path.
-There is no extension loader in this plugin: nothing here discovers,
-loads or installs third-party code. A caller that already has a section
-definition registers it on a registry and then reads or writes it.
+Nothing here discovers, loads or installs third-party config sections or
+code. A caller that already has a section definition registers it on a
+registry and then reads or writes it. Skill extensions, Markdown
+instructions for skills, are a different thing: the plugin installs and
+loads them ([ADR-0032](adr/0032-skill-extensions.md), "Skill extensions" in
+the [user guide](USER-GUIDE.md#skill-extensions)), and the `skill_extensions`
+section below only switches them on or off.
 
 The files themselves stay YAML 1.2 in the user-owned store
 (`<config dir>/config.yml` defaults merged with
@@ -22,6 +26,7 @@ sections are:
 - `wiki` - `wiki`
 - `pr` - `pr`
 - `issue_gate` - `issue_gate`
+- `skill_extensions` - `skill_extensions`
 
 An **extension section** owns exactly `extensions.<id>`. The id must
 match `^[a-z][a-z0-9-]*$`. Core sections keep their own top-level keys;
@@ -41,6 +46,8 @@ pr:
 issue_gate:
   enabled: true
   exempt_prefixes: [feature/, hotfix/]
+skill_extensions:
+  house-rules: false
 extensions:
   demo:
     enabled: true
@@ -93,7 +100,8 @@ issue" in the [user guide](USER-GUIDE.md#no-commit-without-an-issue)):
   one without a trailing `/` also matches the whole name: `main` exempts
   `main` (and `main-old`). An empty list exempts nothing.
 
-The schema declares no defaults for these keys, and `readIssueGate` in
+The schema declares no defaults for these keys. The section merges entry
+by entry (see "How the two files merge" below), and `readIssueGate` in
 `scripts/lib/issue-gate.ts` reads the two files key by key: the project
 file over the defaults file over the built-in values. A project file that
 sets only `exempt_prefixes` keeps an `enabled: false` from the defaults
@@ -109,6 +117,38 @@ issue_gate:
 The agent can edit these files like any other, so the gate stays a guard
 against forgetting the rule, not a security boundary: its deny message
 tells the agent to ask the user instead of changing the setting itself.
+
+The `skill_extensions` section maps the name of an installed skill
+extension to `true` (on) or `false` (off). A name must match
+`^[a-z][a-z0-9-]*$`; a name with no installed extension is kept and has no
+effect. An installed extension with no entry in either file is on. When a
+file does not parse or the section is invalid, skills apply no extension at
+all and report the error, so a typo never switches back on an extension you
+turned off.
+
+## How the two files merge
+
+A key the project file sets replaces the defaults file's key whole, and a
+key it does not set comes from the defaults file. A core section registered
+with `merge: "entries"` is the exception: the project file overrides only
+the entries it lists, and the defaults file's other entries stay.
+`issue_gate` and `skill_extensions` merge this way, so with
+
+```yaml
+# <config dir>/config.yml
+skill_extensions:
+  house-rules: false
+  review-extra: false
+# project config
+skill_extensions:
+  house-rules: true
+```
+
+`house-rules` is on in that project and `review-extra` stays off. Only a
+section of one key may ask for `merge: "entries"`. `readSection`,
+`writeSection` and `mergePlatformConfigs` (behind
+`validate-platform-config.ts --print`) all merge through one helper,
+`mergeConfigLayers`.
 
 ## Schema subset
 
@@ -161,22 +201,23 @@ registry.registerSection(demo);
 ```
 
 Calling `createSectionRegistry()` returns a mutable copy of the built-in
-registry (platform, wiki, pr and issue_gate already registered). The module default is
-that same set, frozen, so tests and a future loader do not share
+registry (platform, wiki, pr, issue_gate and skill_extensions already registered). The module default is
+that same set, frozen, so tests and a future section loader do not share
 mutable global state. Calling `registerSection(def)` without a registry
 uses the frozen default and throws.
 
 Registration rejects duplicate ids, core key collisions, a core section
 claiming `extensions`, an invalid extension id, a `validate` function
-on an extension section, and an unsupported schema keyword.
+or a `merge` on an extension section, `merge: "entries"` on a core section
+of several keys, and an unsupported schema keyword.
 
 The functions `listSections()` and `getSection(id)` read the registry.
 
 ## Read and write
 
 The call `readSection(id, { repoRoot, env })` loads the defaults file
-and the project overlay, takes that section only, applies schema
-defaults, and returns
+and the project overlay, merges them as "How the two files merge" says,
+takes that section only, applies schema defaults, and returns
 `{ status: "absent" | "found" | "invalid", value, errors }`.
 Pass `layer: "defaults"` or `layer: "project"` to read one file.
 Errors are scoped to the section (`pr.collapse_details: expected boolean`,

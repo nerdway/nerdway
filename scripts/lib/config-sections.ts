@@ -18,12 +18,15 @@ export type SectionContext = {
   trackerAdapter: string | undefined;
 };
 
+export type SectionMerge = "whole" | "entries";
+
 export type CoreSectionDefinition = {
   id: string;
   scope: "core";
   keys: readonly string[];
   schema: SectionSchema;
   validate?: (value: unknown, context: SectionContext) => string[];
+  merge?: SectionMerge;
   description: string;
 };
 
@@ -43,6 +46,7 @@ export type DefineSectionInput =
       keys: readonly string[];
       schema: SectionSchema;
       validate?: (value: unknown, context: SectionContext) => string[];
+      merge?: SectionMerge;
       description: string;
     }
   | {
@@ -52,6 +56,7 @@ export type DefineSectionInput =
       description: string;
       validate?: unknown;
       keys?: unknown;
+      merge?: unknown;
     };
 
 export type SectionRegistry = {
@@ -129,6 +134,7 @@ export function defineSection(input: DefineSectionInput): SectionDefinition {
     if (!EXTENSION_ID.test(input.id)) fail(`extension section id ${input.id} must match ${EXTENSION_ID.source}`);
     if (input.validate !== undefined) fail(`extension section ${input.id} may not have a validate function`);
     if (input.keys !== undefined) fail(`extension section ${input.id} may not own top-level keys`);
+    if (input.merge !== undefined) fail(`extension section ${input.id} may not set merge`);
     return Object.freeze({ id: input.id, scope: "extension", schema: input.schema, description: input.description });
   }
   if (input.scope !== "core") fail(`section ${input.id}: scope must be core or extension`);
@@ -137,12 +143,17 @@ export function defineSection(input: DefineSectionInput): SectionDefinition {
     fail(`core section ${input.id} keys must be non-empty strings`);
   }
   if (new Set(input.keys).size !== input.keys.length) fail(`core section ${input.id} keys must be unique`);
+  if (input.merge !== undefined && input.merge !== "whole" && input.merge !== "entries") {
+    fail(`core section ${input.id}: merge must be whole or entries`);
+  }
+  if (input.merge === "entries" && input.keys.length !== 1) fail(`core section ${input.id}: merge entries needs a section of one key`);
   return Object.freeze({
     id: input.id,
     scope: "core",
     keys: Object.freeze([...input.keys]),
     schema: input.schema,
     validate: input.validate,
+    ...(input.merge === undefined ? {} : { merge: input.merge }),
     description: input.description,
   });
 }
@@ -238,9 +249,9 @@ const PR_SCHEMA: SectionSchema = {
   description: "Pull request layout, merge method and base branch",
 };
 
-// No schema default: a single-key section is merged whole, so a default filled
-// into the project layer would hide `enabled: false` set in the defaults file.
-// `readIssueGate` merges the two layers key by key instead.
+// No schema default: a default filled into the project layer would hide
+// `enabled: false` set in the defaults file. The section merges entry by entry,
+// and `readIssueGate` reads each layer on its own to name the file of an error.
 const ISSUE_GATE_SCHEMA: SectionSchema = {
   type: "object",
   properties: {
@@ -257,6 +268,21 @@ const ISSUE_GATE_SCHEMA: SectionSchema = {
   additionalProperties: false,
   description: "Issue gate: the check that blocks commits and pushes on a branch without an issue ID",
 };
+
+export const SKILL_EXTENSION_NAME = EXTENSION_ID;
+
+const SKILL_EXTENSIONS_SCHEMA: SectionSchema = {
+  type: "object",
+  additionalProperties: { type: "boolean" },
+  description: "Skill extension name to on (true) or off (false); an installed extension with no entry is on",
+};
+
+function skillExtensionNameErrors(value: unknown): string[] {
+  if (!isRecord(value)) return [];
+  return Object.keys(value)
+    .filter((name) => !SKILL_EXTENSION_NAME.test(name))
+    .map((name) => `skill_extensions: ${name} is not a valid extension name (${SKILL_EXTENSION_NAME.source})`);
+}
 
 const BUILTIN_SECTIONS: readonly SectionDefinition[] = [
   defineSection({
@@ -287,7 +313,17 @@ const BUILTIN_SECTIONS: readonly SectionDefinition[] = [
     scope: "core",
     keys: ["issue_gate"],
     schema: ISSUE_GATE_SCHEMA,
+    merge: "entries",
     description: "Issue gate switch and exempt branch prefixes",
+  }),
+  defineSection({
+    id: "skill_extensions",
+    scope: "core",
+    keys: ["skill_extensions"],
+    schema: SKILL_EXTENSIONS_SCHEMA,
+    merge: "entries",
+    validate: (value) => skillExtensionNameErrors(value),
+    description: "Skill extensions switched on or off, merged entry by entry",
   }),
 ];
 
@@ -453,6 +489,33 @@ export function applySectionPatch(
   return next;
 }
 
+function mergesEntries(section: SectionDefinition): boolean {
+  return section.scope === "core" && section.merge === "entries";
+}
+
+function mergeKeyValue(entries: boolean, fromDefaults: unknown, fromProject: unknown): unknown {
+  if (fromProject === undefined) return fromDefaults;
+  if (entries && isRecord(fromDefaults) && isRecord(fromProject)) return { ...fromDefaults, ...fromProject };
+  return fromProject;
+}
+
+// Every merge of the defaults and project layers goes through here, so the
+// printed config (mergePlatformConfigs) and readSection never disagree.
+export function mergeConfigLayers(
+  defaults: Record<string, unknown>,
+  project: Record<string, unknown>,
+  registry: SectionRegistry = defaultRegistry,
+): Record<string, unknown> {
+  const merged: Record<string, unknown> = { ...defaults, ...project };
+  for (const section of registry.listSections()) {
+    if (section.scope !== "core" || !mergesEntries(section)) continue;
+    const key = section.keys[0];
+    if (!Object.hasOwn(merged, key)) continue;
+    merged[key] = mergeKeyValue(true, Object.hasOwn(defaults, key) ? defaults[key] : undefined, Object.hasOwn(project, key) ? project[key] : undefined);
+  }
+  return merged;
+}
+
 function mergeSectionValue(section: SectionDefinition, defaults: Record<string, unknown>, project: Record<string, unknown>): unknown {
   const fromDefaults = extractSectionValue(section, defaults);
   const fromProject = extractSectionValue(section, project);
@@ -460,7 +523,7 @@ function mergeSectionValue(section: SectionDefinition, defaults: Record<string, 
   if (section.scope === "core" && section.keys.length > 1) {
     return { ...(isRecord(fromDefaults) ? fromDefaults : {}), ...(isRecord(fromProject) ? fromProject : {}) };
   }
-  return fromProject !== undefined ? fromProject : fromDefaults;
+  return mergeKeyValue(mergesEntries(section), fromDefaults, fromProject);
 }
 
 function extensionsMapError(config: Record<string, unknown>): string[] {
@@ -603,7 +666,7 @@ export function writeSection(id: string, value: unknown, options: WriteSectionOp
   }
   const defaults = targetIsDefaults ? nextTarget : valueOf(loaded.defaults);
   const project = targetIsDefaults ? valueOf(loaded.project) : nextTarget;
-  const merged = { ...defaults, ...project };
+  const merged = mergeConfigLayers(defaults, project, registry);
   const inspected = inspectConfig(merged, sectionContextFrom(extractSectionValue(getSection("platform", registry) ?? section, merged), options), registry);
   if (inspected.errors.length > 0) return { status: "invalid", errors: inspected.errors };
   const text = file.kind === "ok" ? file.text : "";

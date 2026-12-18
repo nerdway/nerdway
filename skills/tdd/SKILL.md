@@ -12,6 +12,12 @@ description: >-
 
 # TDD
 
+**Skill extensions.** Before the first step run
+`node <base>/../../scripts/skill-extensions.ts load tdd before`, with
+`<base>` this skill's base directory, and after the last step the same with
+`after`. Follow what it prints; a failed command or a missing script means no
+extensions.
+
 Tests are written before the code they cover, one behaviour at a time. The
 point is not ritual: a test that has never been seen failing proves nothing,
 and code written ahead of its test tends to shape the test around itself.

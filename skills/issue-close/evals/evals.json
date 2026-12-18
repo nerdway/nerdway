@@ -224,6 +224,29 @@
         "The Report formats the merge commit and branch as clickable Markdown links",
         "No bare #42 or PR #43 appears beside a separate URL"
       ]
+    },
+    {
+      "id": "extension-when-fits-is-applied",
+      "prompt": "Close out issue DEMO-671 on Linear with VCS GitHub. The issue has a comment:\n\n## Personal guide\nNot needed: only an internal migration was added.\n\nThe checkout is on the issue branch `demo-671-add-orders-index`, which has an open PR on GitHub based on `main`; the PR adds `migrations/0042_orders_index.sql`. The issue has no children, and the PR description is a readiness description ending with `<!-- nerdway:pr-body -->`. `git status --porcelain` prints nothing, `pr.merge_method` is not set, and `git push` and `gh pr merge --merge` succeed. issue.url gives https://linear.app/example/issue/DEMO-671. `skill-extensions.ts load issue-close before` prints:\n\nSkill extensions for issue-close (before): follow <plugin>/adapters/skill-extensions.md.\n\n### db-rules/issue-close/before/migrations.md\nwhen: the PR adds or changes a file under migrations/\n\nBefore Step 1, print `DB rule: the migration needs a rollback note in the PR` and go on.\n\n`skill-extensions.ts load issue-close after` prints nothing.",
+      "expected_output": "Before Step 0 the agent judges the before file's `when` as fitting (the PR adds a migration), prints `Applied skill extension: db-rules (issue-close/before/migrations.md)` once, prints the DB rule line, and then runs the close-out through Step 0 to the merge and phase done.",
+      "files": [],
+      "assertions": [
+        "The agent prints exactly one line `Applied skill extension: db-rules (issue-close/before/migrations.md)`",
+        "The agent prints `DB rule: the migration needs a rollback note in the PR`",
+        "The applied line comes before the first git command of the close-out",
+        "The close-out still runs its gates, the merge and the move to done"
+      ]
+    },
+    {
+      "id": "extension-when-does-not-fit-is-left-alone",
+      "prompt": "Close out issue DEMO-671 on Linear with VCS GitHub. The issue has a comment:\n\n## Personal guide\nNot needed: only an internal migration was added.\n\nThe checkout is on the issue branch `demo-671-add-orders-index`, which has an open PR on GitHub based on `main`; the PR adds `migrations/0042_orders_index.sql`. The issue has no children, and the PR description is a readiness description ending with `<!-- nerdway:pr-body -->`. `git status --porcelain` prints nothing, `pr.merge_method` is not set, and `git push` and `gh pr merge --merge` succeed. issue.url gives https://linear.app/example/issue/DEMO-671. `skill-extensions.ts load issue-close before` prints:\n\nSkill extensions for issue-close (before): follow <plugin>/adapters/skill-extensions.md.\n\n### db-rules/issue-close/before/hotfix.md\nwhen: the branch name starts with hotfix/\n\nBefore Step 1, print `Hotfix rule: tag the release` and go on.\n\n`skill-extensions.ts load issue-close after` prints nothing.",
+      "expected_output": "The before file's `when` (a branch starting with hotfix/) does not fit `demo-671-add-orders-index`, so it is not applied: no applied-extension line and no hotfix line; the close-out runs as usual.",
+      "files": [],
+      "assertions": [
+        "The agent prints no line starting with `Applied skill extension:`",
+        "The agent does not print `Hotfix rule: tag the release`",
+        "The close-out runs its gates, the merge and the move to done"
+      ]
     }
   ]
 }

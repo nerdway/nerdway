@@ -11,6 +11,7 @@ import {
   getSection,
   hasSection,
   listSections,
+  mergeConfigLayers,
   readSection,
   registerSection,
   unknownSectionNotices,
@@ -90,10 +91,10 @@ test("unregistered extensions.id is a notice and a non-map extensions is an erro
   assert.deepEqual(bad.errors, ["extensions must be a map"]);
 });
 
-test("the built-in registry lists platform, wiki, pr and issue_gate and is frozen", () => {
+test("the built-in registry lists platform, wiki, pr, issue_gate and skill_extensions and is frozen", () => {
   assert.deepEqual(
     listSections().map((section) => section.id),
-    ["platform", "wiki", "pr", "issue_gate"],
+    ["platform", "wiki", "pr", "issue_gate", "skill_extensions"],
   );
   assert.equal(getSection("wiki")?.scope, "core");
   assert.throws(() => registerSection(demoSection()), /frozen/);
@@ -306,6 +307,83 @@ test("sections read and write the repo-located project file when it exists", () 
 test("wiki.enabled is a boolean key of the wiki section", () => {
   assert.deepEqual(validateKnownSections({ wiki: { enabled: false } }, context).errors, []);
   assert.match(validateKnownSections({ wiki: { enabled: "no" } }, context).errors.join("\n"), /wiki\.enabled: expected boolean/);
+});
+
+function withLayers(layers: { defaults?: string; project?: string }, check: (repo: string, env: NodeJS.ProcessEnv) => void): void {
+  const root = mkdtempSync(join(tmpdir(), "nerdway-section-skill-ext-"));
+  try {
+    const { env, repo, configDir } = configEnv(root);
+    if (layers.defaults !== undefined) writeFileSync(join(configDir, "config.yml"), layers.defaults);
+    if (layers.project !== undefined) {
+      mkdirSync(join(repo, ".nerdway"));
+      writeFileSync(join(repo, ".nerdway", "config.yml"), layers.project);
+    }
+    check(repo, env);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+const readSwitches = (repo: string, env: NodeJS.ProcessEnv) => readSection("skill_extensions", { repoRoot: repo, env, gitRemote: () => "" });
+
+test("skill_extensions is a core section of one key, merged entry by entry, and extensions keeps its meaning", () => {
+  const section = getSection("skill_extensions");
+  assert.ok(section);
+  assert.equal(section.scope, "core");
+  if (section.scope !== "core") return;
+  assert.deepEqual(section.keys, ["skill_extensions"]);
+  assert.equal(section.merge, "entries");
+  assert.equal(getSection("platform")?.scope === "core" ? (getSection("platform") as { merge?: string }).merge : "", undefined);
+  const notices = validateKnownSections({ skill_extensions: { "house-rules": false }, extensions: { demo: { enabled: true } } }, context);
+  assert.deepEqual(notices.errors, []);
+  assert.deepEqual(notices.notices, ["extensions.demo: no section registered"]);
+});
+
+test("skill_extensions: global off and project on, global on and project off, and a name the project does not mention", () => {
+  withLayers({ defaults: "skill_extensions:\n  house-rules: false\n  review-extra: true\n", project: "skill_extensions:\n  house-rules: true\n" }, (repo, env) => {
+    assert.deepEqual(readSwitches(repo, env).value, { "house-rules": true, "review-extra": true });
+  });
+  withLayers({ defaults: "skill_extensions:\n  house-rules: true\n  review-extra: false\n", project: "skill_extensions:\n  house-rules: false\n" }, (repo, env) => {
+    assert.deepEqual(readSwitches(repo, env).value, { "house-rules": false, "review-extra": false });
+  });
+  withLayers({ defaults: "skill_extensions:\n  house-rules: false\n" }, (repo, env) => {
+    assert.deepEqual(readSwitches(repo, env).value, { "house-rules": false });
+  });
+});
+
+test("skill_extensions rejects a value that is not a boolean and a name that is not an extension name", () => {
+  for (const [text, error] of [
+    ["skill_extensions:\n  house-rules: no\n", /skill_extensions\.house-rules: expected boolean/],
+    ["skill_extensions:\n  House_Rules: false\n", /skill_extensions: House_Rules is not a valid extension name/],
+    ["skill_extensions: [house-rules]\n", /skill_extensions: expected object/],
+  ] as [string, RegExp][]) {
+    withLayers({ defaults: text }, (repo, env) => {
+      const read = readSwitches(repo, env);
+      assert.equal(read.status, "invalid", text);
+      assert.match(read.errors.join("\n"), error, text);
+    });
+  }
+});
+
+test("mergeConfigLayers replaces a key whole except for a section merged entry by entry", () => {
+  const defaults = { tracker: "linear", pr: { collapse_details: false }, skill_extensions: { a: false, b: true }, issue_gate: { enabled: false } };
+  const project = { tracker: "github", pr: {}, skill_extensions: { a: true }, issue_gate: { exempt_prefixes: ["main"] } };
+  assert.deepEqual(mergeConfigLayers(defaults, project), {
+    tracker: "github",
+    pr: {},
+    skill_extensions: { a: true, b: true },
+    issue_gate: { enabled: false, exempt_prefixes: ["main"] },
+  });
+  assert.deepEqual(mergeConfigLayers({ skill_extensions: { a: false } }, {}), { skill_extensions: { a: false } });
+  assert.deepEqual(mergeConfigLayers({}, { skill_extensions: { a: false } }), { skill_extensions: { a: false } });
+  assert.deepEqual(mergeConfigLayers({ skill_extensions: { a: false } }, { skill_extensions: "bad" }), { skill_extensions: "bad" });
+});
+
+test("a core section of several keys may not ask for the entry-by-entry merge", () => {
+  assert.throws(
+    () => defineSection({ id: "multi", scope: "core", keys: ["one", "two"], merge: "entries", schema: { type: "object" }, description: "multi" }),
+    /merge entries needs a section of one key/,
+  );
 });
 
 test("pr.merge_method is merge, squash or rebase, default merge", () => {

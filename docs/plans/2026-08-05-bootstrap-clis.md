@@ -13,7 +13,7 @@
 - **No npm dependencies.** No `package.json`, no lockfile, no `node_modules`. Everything comes from `node:` builtins or system binaries.
 - **Node 24 runs `.ts` directly.** Verified on v24.19.0. Every local import MUST carry the `.ts` extension (`./version.ts`, not `./version.js`) or Node cannot resolve it.
 - **No code comments.** Repo rule (`~/.claude/CLAUDE.md` Coding discipline §5): no `//`, `/* */`, `#`, or descriptive docstrings. Express intent through naming and structure. Allowed only: shebangs and tool directives. Scan the diff before reporting a task done.
-- **Commands are `argv` arrays, never shell strings.** `shell: true` resolves to `cmd.exe` on Windows; a piped `curl … | sh` would not run.
+- **Commands are `argv` arrays, never shell strings.** `shell: true` resolves to `cmd.exe` on Windows; a piped download-to-shell install would not run.
 - **Commit messages in Polish**, starting with a declarative noun form (`Dodanie`, `Poprawa`). Never add yourself as co-author.
 - **Install target:** `path.join(os.homedir(), ".local", "bin")` — already on `PATH` on this machine.
 - **Archives are `.tar.gz` on all platforms**, extracted via the system `tar` binary.

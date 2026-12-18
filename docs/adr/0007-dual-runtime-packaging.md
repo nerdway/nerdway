@@ -158,7 +158,7 @@ entity page or stopped with "no platform configured".
 
 Decision: every skill reads the section **from disk** with one recipe,
 `adapters/platform.md`. The script path is
-`node scripts/validate-platform-config.ts --print <repo>/CLAUDE.md` (JSON on
+`node scripts/validate-platform-config.ts --print "$REPO"/CLAUDE.md` (JSON on
 stdout; exit `0` found, `3` absent, `4` broken; `1` stays Node's own
 failure), and a manual read of the line-start section is the fallback
 without Node 22. A `CLAUDE.md` in the

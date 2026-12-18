@@ -58,7 +58,7 @@ echo '{"cwd":"'"$PWD"'"}' | NERDWAY_RELEASE_VERSION=9.9.9 NERDWAY_SKILL_DIRS= no
 Run the session-start nerdbrain inject by hand the same way. `NERDWAY_WIKI` (then the legacy `NERDBRAIN_VAULT`) points it at another vault directory (a missing one gives the `mcp` hint, which names a connector only when `NERDWAY_WIKI_CONNECTOR` or `wiki.connector` pins one), `NERDBRAIN_INJECT_BUDGET` changes the byte budget, and `--runtime cursor` prints Cursor's envelope instead. Without those env vars the path comes from `wiki.path` or `<config dir>/wiki` (`scripts/resolve-vault.ts`), and on a machine where nothing turns the wiki on (`enabled: false`) the inject prints nothing at all:
 
 ```bash
-echo '{"cwd":"'"$PWD"'"}' | node hooks/session-start.ts --runtime claude
+node hooks/session-start.ts --runtime claude <<< '{"cwd":"'"$PWD"'"}'
 ```
 
 Check the token budget of what the plugin makes an agent read. The check estimates tokens as UTF-8 bytes divided by 4, rounded up, for every `skills/*/SKILL.md`, the frontmatter of all skills summed, every `adapters/**/*.md`, and every flow listed in `skill-budget.json` (a flow is the set of files one session loads together, such as the `issue-workflow` core with one tracker and one VCS adapter, or that core plus the files of one phase, as in `issue-workflow/github+github/planning`). The number is a trend guard, not the billed token count.

@@ -161,7 +161,7 @@ node <plugin dir>/scripts/validate-platform-config.ts --print <your repo>
 Check that the section is gone from the repository:
 
 ```bash
-grep -n '^## Platform' <your repo>/CLAUDE.md
+grep -n '^## Platform' CLAUDE.md
 ```
 
 If you ran 0.79.0 or 0.80.0: those releases already removed the section from `CLAUDE.md` after copying it, and deleted a `CLAUDE.md` that held nothing else. There is nothing to restore; the user store is the source. If that removal is still uncommitted in a working tree, commit it or discard it on purpose.
@@ -403,5 +403,5 @@ You are done when:
 - the plugin list (`claude plugin list`) or the Cursor manifest shows 0.87.0, and a new session prints no install warning;
 - the environment (`env | grep '^NERDWAY_'`) shows the variables you use, and your profiles hold no old names;
 - the platform check (`validate-platform-config.ts --print <your repo>`) prints your platform for every project;
-- the section search (`grep -n '^## Platform' <your repo>/CLAUDE.md`) prints nothing;
+- the section search (`grep -n '^## Platform' CLAUDE.md`) prints nothing;
 - the wiki check (`resolve-vault.ts --json <your repo>`) prints your wiki directory with `"exists":true` and, on your workstation, `"live":true`, if you keep a wiki.

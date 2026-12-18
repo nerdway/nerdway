@@ -176,7 +176,7 @@ Twenty-two skills ship in `skills/`. Invoke one with `/<name>` or `/nerdway:<nam
 | [`nerdbrain-search`](skills/nerdbrain-search/SKILL.md) | The four recall operations of the nerdbrain Obsidian vault: phrase search, outgoing links, backlinks, and 1-hop graph assembly. |
 | [`nerdbrain-wiki`](skills/nerdbrain-wiki/SKILL.md) | How to create or update a nerdbrain second-brain entity page in the user's Obsidian vault. |
 | [`nerd-personal-docs`](skills/nerd-personal-docs/SKILL.md) | Write or update a human-readable guide in the nerdbrain vault whenever finished work created or changed something the user will use. |
-| [`nerd-documentation-write`](skills/nerd-documentation-write/SKILL.md) | Conventions for writing or revising a tutorial, README, or step-by-step guide meant to be read by people outside your own tooling stack. |
+| [`nerd-documentation-write`](skills/nerd-documentation-write/SKILL.md) | Optional style rules for a tutorial, README or step-by-step guide read by people outside your own tooling stack. Applied when you ask for the skill or another nerdway skill names it; the documentation style a repository already has wins. |
 
 ### Meta
 

@@ -203,6 +203,8 @@ These CLIs on your `PATH`:
 | `acli` (Atlassian CLI) | 1.3.0 | Jira Cloud |
 | `rg` (ripgrep) | 14 | search |
 
+With an older `node`, the plugin's hooks switch themselves off and say so in one line at session start, naming the version found and the version needed; the skills that run its scripts need Node 24 too.
+
 You don't have to install the CLIs by hand. Once the plugin is installed,
 `/bootstrap-clis` lists the tools in the table and you multi-select which to
 install. A skill that needs a missing CLI asks yes or no for that one tool;

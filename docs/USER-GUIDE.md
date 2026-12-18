@@ -106,15 +106,23 @@ Neither Claude Code nor Cursor says when a newer version of a third-party plugin
 - `stale copy of the nerdway skill <name> at <path>: remove it`. A skill directory of yours (`~/.claude/skills`, `~/.cursor/skills`, `~/.agents/skills`, or the same under the project) holds a copy of a skill under a name the plugin used before, such as `linear-issue-workflow`, typically from an early manual install. Delete the directory named in the line.
 - `the nerdway skill <name> is loaded twice, from the plugin and from <path>: remove that copy`. A skill directory your agent loads holds a copy of a current plugin skill, typically from an `npx skills add` run. Your agent then sees the skill twice, and the copy may be older than the plugin. Delete the directory named in the line. Claude Code loads only `.claude/skills`; Cursor loads `.cursor/skills`, `.agents/skills` and `.claude/skills`. A copy in a directory your agent does not load belongs to another agent and is not reported.
 
-When everything is current the check prints nothing. The newest release is looked up on GitHub at most once a day. When the lookup fails, the check stays silent and does not try again for a day, so a session without access to GitHub is neither slowed down nor warned by mistake. The check needs `node` in the session's PATH; without it, it exits silently.
+When everything is current the check prints nothing. The newest release is looked up on GitHub at most once a day. When the lookup fails, the check stays silent and does not try again for a day, so a session without access to GitHub is neither slowed down nor warned by mistake. The check needs `node` in the session's PATH; without it, the hook reports an error at session start and the session goes on.
 
 To turn the version check off, set `NERDWAY_NO_UPDATE_CHECK=1` in the environment the agent runs in and start a new session. The check for skill copies keeps running.
+
+### When your Node is too old
+
+The plugin's hooks and scripts need Node 24 or newer (the minimum in [Requirements](../README.md#requirements)). With an older Node the hooks do not run at all, and you get one line at session start instead of an error on every prompt and every commit:
+
+`nerdway needs Node 24.0.0 or newer, found 20.20.2: its hooks are off (no session context, no update check, no issue reminder, no commit gate) and its scripts will fail until Node is updated.`
+
+Claude Code shows the line as a system message; Cursor hands it to the agent. Prompts, commits and pushes go on as if the plugin had no hooks, so nothing stops a commit on a branch without an issue. Skills that run the plugin's scripts fail until Node is updated. Update Node, then start a new session.
 
 ### No commit without an issue
 
 Every piece of work starts with an issue. In a repo whose nerdway platform config has a tracker, the plugin reminds the agent of that when work starts (on every prompt in Claude Code, at session start in Cursor), and it refuses `git commit` and `git push` on a branch whose name carries no issue ID. On Linear that means the team key and a number anywhere in the branch name (`demo-123-...`); on Jira Cloud the project key the same way (`proj-123-...`); on GitHub Issues, GitLab Issues and Azure DevOps Boards a branch that starts with the issue number (`123-...`). The branches `issue-start` creates always pass. A commit whose message names the issue (`DEMO-123`, `#123`) passes too. Pushing tags alone always passes, whatever branch you are on, so a release tag made on `main` or `master` goes out: `git push origin <tag>`, `git push origin refs/tags/<tag>` or `git push --tags`. A push that also carries a branch (`git push origin main v1.2.3`) is checked as usual, and so is `git push --follow-tags`, because it pushes the current branch too. On a branch whose name starts with `feature/` or `hotfix/` you can commit and push without an issue ID, and the agent gets no reminder there.
 
-Questions, reading code and edits are never blocked, and the plugin asks the tracker nothing: it only looks at the branch name and the command. A repo without a nerdway platform config is not checked at all. To work without an issue on purpose, start the agent with `NERDWAY_NO_ISSUE=1` in its environment (for example `NERDWAY_NO_ISSUE=1 claude`); the agent cannot set it for itself. If the check itself breaks (no `node`, a timeout), the commit goes through.
+Questions, reading code and edits are never blocked, and the plugin asks the tracker nothing: it only looks at the branch name and the command. A repo without a nerdway platform config is not checked at all. To work without an issue on purpose, start the agent with `NERDWAY_NO_ISSUE=1` in its environment (for example `NERDWAY_NO_ISSUE=1 claude`); the agent cannot set it for itself. If the check itself breaks (no `node`, a Node older than 24, a timeout), the commit goes through.
 
 Agents that do not run the plugin's hooks get the same rule from the `issue-workflow` and `auto-issue-mode` skills: the first step is the issue and its number, before any work.
 
@@ -377,6 +385,7 @@ Put it in `<config dir>/config.yml` (user defaults) or the project overlay, or s
 - **`linearis` errors about authentication**: set `LINEAR_API_TOKEN` or run `linearis auth login` (see [Requirements](../README.md#requirements)).
 - **`/plugin update` says nothing changed**: run `/plugin marketplace update nerdway` first; if it still reports no change, no new version has been released yet.
 - **The session opens with "nerdway plugin X is installed, release Y is out" "stale copy of the nerdway skill" or "is loaded twice"**: see [The plugin tells you when it is out of date](#the-plugin-tells-you-when-it-is-out-of-date); follow the fix the line ends with.
+- **The session opens with "nerdway needs Node 24.0.0 or newer"**: your `node` is older than the plugin needs, so its hooks are off; see [When your Node is too old](#when-your-node-is-too-old).
 - **`nerdway blocked git commit` (or `git push`)**: the branch has no issue ID; see [No commit without an issue](#no-commit-without-an-issue). Create or pick the issue and work on its branch, or restart the agent with `NERDWAY_NO_ISSUE=1` when the work really has no issue.
 - **Commands, variables or the platform config stopped working after an update from 0.75.0 or earlier**: old names are ignored without a warning; walk through [Upgrading](UPGRADING.md).
 - **A skill doesn't trigger**: invoke it explicitly with the slash form, e.g. `/issue-workflow DEMO-123` or `/nerdway:issue-workflow DEMO-123`.

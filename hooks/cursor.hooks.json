@@ -3,22 +3,22 @@
   "hooks": {
     "sessionStart": [
       {
-        "command": "node ./hooks/migrate-platform.ts --runtime cursor"
+        "command": "node ./hooks/launch.cjs migrate-platform --runtime cursor"
       },
       {
-        "command": "node ./hooks/session-start.ts --runtime cursor"
+        "command": "node ./hooks/launch.cjs session-start --runtime cursor"
       },
       {
-        "command": "node ./scripts/check-install.ts --runtime cursor"
+        "command": "node ./hooks/launch.cjs check-install --runtime cursor"
       },
       {
-        "command": "node ./hooks/require-issue.ts --runtime cursor --event reminder",
+        "command": "node ./hooks/launch.cjs require-issue --runtime cursor --event reminder",
         "timeout": 5
       }
     ],
     "beforeShellExecution": [
       {
-        "command": "node ./hooks/require-issue.ts --runtime cursor --event gate",
+        "command": "node ./hooks/launch.cjs require-issue --runtime cursor --event gate",
         "matcher": "git (commit|push)",
         "timeout": 5
       }

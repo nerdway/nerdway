@@ -85,7 +85,9 @@ after the first turn. If no inject is present, infer `<slug>` from the repo
 and resolve `<WIKI>` once with
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-vault.ts" "$(git rev-parse --show-toplevel)"`,
 then `Read` `<WIKI>/entities/projects/<slug>.md` when
-that file exists. Skip this step silently — no error — if the vault is
+that file exists; on tier `mcp` (no directory, a vault connector connected)
+read `<H1>::Decisions` with `page.read-section` of
+`${CLAUDE_PLUGIN_ROOT}/adapters/vault/mcp.md`. Skip this step silently — no error — if the vault is
 unreachable (`tier=none`), the page is a stub, or the section is missing/empty.
 
 Treat any decisions found as constraints while drafting the plan: the

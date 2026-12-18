@@ -1,35 +1,39 @@
 # Vault adapter: MCP connector
 
-Selected by tier `mcp`: the vault directory is absent (a Claude Code cloud
-session) and the vault is reachable through the `nerdbrain` connector, whose
-tools are named `mcp__claude_ai_nerdbrain__*` and sit in front of an Obsidian
-instance with the Local REST API. Every operation is a tool call, nothing is a
-file. In the recipes below a bare tool name such as `vault_read` stands for
-`mcp__claude_ai_nerdbrain__vault_read`.
+Selected by tier `mcp`: the wiki directory is absent on this machine (a
+cloud session, for example) and a vault connector is connected: an MCP
+server whose tools read and write the user's wiki. The server is the user's
+and carries any name; nothing here depends on it. Every operation is a tool
+call, nothing is a file. The recipes give bare tool names such as
+`vault_read`; the full name is whatever the host shows for the connector
+(`mcp__<server>__vault_read` in Claude Code).
 
 ## Tier
 
 The probe is the calling skill's, in this order:
 
 1. Resolve `<WIKI>` once with
-   `node "<plugin root>/scripts/resolve-vault.ts" "$(git rev-parse --show-toplevel)"`
+   `node "<plugin root>/scripts/resolve-vault.ts" --json "$(git rev-parse --show-toplevel)"`
    (`${CLAUDE_PLUGIN_ROOT}` or two directories up from the skill). The
-   directory `<WIKI>` exists → tier `file`; this adapter is not read.
-2. Otherwise `ToolSearch` with the query `+nerdbrain` and `max_results` 1. A
-   result naming a `mcp__claude_ai_nerdbrain__*` tool → tier `mcp`. No such
-   tool → tier `none`: no adapter, no read, no write.
+   directory exists (`exists: true`) → tier `file`; this adapter is not read.
+2. Otherwise look for the connector among the session's tools (`ToolSearch`
+   where tools are deferred, else the tool list). When the output's
+   `connector` is set (`wiki.connector` or `NERDWAY_WIKI_CONNECTOR`), take
+   that server. When it is `null`, search for the tools the table below
+   names (`vault_read`, `vault_patch`); failing that, for any connected
+   server that reads and writes notes in a vault. One server → tier `mcp`.
+   Several → ask the user which one holds the wiki and name
+   `wiki.connector` as the way to keep the answer. None → tier `none`: no
+   adapter, no read, no write.
 
-This tier is a remote transport: the agent is not on the workstation, and
-the plugin does not rely on any sync to carry a write to it. It serves reads
-(recall, plan context) and the page upkeep `nerdbrain-wiki` runs on request,
-but it never receives a guide or a Checkpoints entry: those are
-queued on the issue as `## Pending guide` or `## Pending checkpoint` and
-drained later on a workstation with the live wiki (ADR-0025).
+The connector's vault is the user's own, so this tier is a live wiki: it
+serves reads and every write, guides and Checkpoints entries included. A
+write counts once it is read back and verified (`## Verify`). A session
+whose wiki directory exists but is not live (a copy on a remote machine)
+reads the files and sends those writes through this adapter.
 
-The connector tools stay deferred. An operation loads exactly the names it
-needs right before the call, as
-`ToolSearch` `select:mcp__claude_ai_nerdbrain__vault_read,mcp__claude_ai_nerdbrain__vault_patch`;
-nothing pre-loads the sixteen tools of the connector.
+Load only the tools an operation needs, right before the call; never the
+whole connector.
 
 ## Paths
 
@@ -42,14 +46,15 @@ with `vault_list {path: ""}`. When they sit at the vault root, drop the
 PAGE=<WIKI>/entities/projects/<slug>.md
 INDEX=<WIKI>/index.md
 LOG=<WIKI>/log.md
+GUIDE=<WIKI>/guides/<topic>.md
 ```
 
 A section is addressed by its **heading path**: the text of the page's H1,
-`::`, the section's heading text, as in `nerdbrain-claude-plugin::Decisions`.
-The root is the H1 text as `vault_get_document_map` lists it, not the slug
-(this plugin's page is `# nerdbrain-claude-plugin` at the slug
-`github-com-nerdway-nerdway`), so take it from the document
-map and never guess it. The root of `index.md` is `Wiki Index`.
+`::`, the section's heading text, as in `My project::Decisions`. The root is
+the H1 text as `vault_get_document_map` lists it, not the slug, so take it
+from the document map and never guess it. `<Index H1>` and `<Projects>`
+below are the H1 of `index.md` and its heading that lists the project pages,
+both read from the document map of `INDEX`.
 
 ## Operations
 
@@ -61,32 +66,51 @@ map and never guess it. The root of `index.md` is `Wiki Index`.
 | `page.append-section` | `vault_patch {path: PAGE, targetType: "heading", target: "<H1>::<Section>", operation: "append", content, rejectIfContentPreexists: true}` | the guard makes a retry idempotent |
 | `page.prepend-capped` | `page.read-section` of `<H1>::Checkpoints`, then `vault_patch {path: PAGE, targetType: "heading", target: "<H1>::Checkpoints", operation: "replace", content}` with the new entry followed by the newest 9 existing entries | `operation: "prepend"` alone would not enforce the cap of 10 |
 | `page.create` | `vault_list {path: "<WIKI>/entities/projects/"}` and stop if `<slug>.md` is listed; then `vault_write {path: PAGE, content}` | `vault_write` overwrites without warning, so the listing is the existence check |
-| `page.bump-updated` | `vault_patch {path: PAGE, targetType: "frontmatter", target: "updated", operation: "replace", content: "YYYY-MM-DD"}` | |
-| `vault.search` | `search_simple {query: "<term>", contextLength: 100}` | Obsidian's full-text search, `{filename, score, matches}` sorted by score; the caller keeps 5 results at most |
-| `index.append` | `vault_patch {path: INDEX, targetType: "heading", target: "Wiki Index::Projekty", operation: "append", content, rejectIfContentPreexists: true}` | root `Wiki Index` confirmed with `vault_get_document_map {path: INDEX}` on the first write of a session |
+| `page.bump-updated` | `vault_patch {path: PAGE, targetType: "frontmatter", target: "updated", operation: "replace", content: "YYYY-MM-DD"}` | any other frontmatter key (`platform`) is read with `vault_read` and replaced with `vault_patch` the same way, `target: "<key>"` |
+| `vault.search` | `search_simple {query: "<term>", contextLength: 100}` | full-text search, `{filename, score, matches}` sorted by score; the caller keeps 5 results at most |
+| `index.append` | `vault_patch {path: INDEX, targetType: "heading", target: "<Index H1>::<Projects>", operation: "append", content, rejectIfContentPreexists: true}` | both names from `vault_get_document_map {path: INDEX}` on the first write of a session |
 | `log.append` | `vault_append {path: LOG, content}` | end of file |
 | `graph.links` | — | not offered on this tier; the caller annotates the result, see `## Limits` |
 | `graph.backlinks` | — | as above |
 | `graph.hop1` | — | as above |
 
+A guide is one small file: read it with `vault_read {path: GUIDE}` and write
+the whole text with `vault_write {path: GUIDE, content}`.
+
+## Verify
+
+After a guide or Checkpoints write, read the text back through the
+connector (`vault_read {path: GUIDE}`, or `page.read-section` of the changed
+section), save exactly what came back to a temporary file and run:
+
+```bash
+node "<plugin root>/scripts/verify-vault-file.ts" --content <temp file> <path relative to WIKI> --contains "<issue URL or the entry's first 60 characters>"
+```
+
+Exit 0 prints the `verified …` line that is the evidence on the issue. Any
+other exit means the write does not count: repeat it, or queue the text.
+
+## Other connectors
+
+The tool names above are those of MCP servers built on the Obsidian Local
+REST API. A connector with other names serves the same operations: bind
+each one to the tool that does the same job by its description (read a
+file or one heading of it, patch under a heading, write a file, list a
+folder, search). Without a heading-level tool, read the file, change the
+section and write the file back.
+
 ## Limits
 
-- Never read a whole page. `vault_read` without `target` returns the full
-  content plus links and backlinks; on one entity page of this vault that was
-  37.4k tokens in a single call. `page.read` is the document map and content
-  comes section by section.
+- Prefer section reads. An untargeted `vault_read` of an entity page
+  returns the whole content plus links and backlinks, which can cost tens
+  of thousands of tokens; `page.read` is the document map and content comes
+  section by section. Guides are the exception.
 - The heading path root is the H1 text, not the slug; a patch with a wrong
   root fails instead of creating the section, which is the safe direction.
-- The tools stay deferred: load only the names an operation needs, right
-  before the call. The whole connector loaded at once is sixteen schemas in
-  context for one write.
 - The graph operations are `—` in this version, so a recall on this tier
   skips them and reports `graph recall unavailable on tier mcp` in its result
-  rather than failing. `search_query` (JsonLogic over file metadata) and the
-  untargeted `vault_read` do expose `links` and `backlinks`, which could serve
-  `graph.links` and `graph.backlinks` cheaply; unused in this version.
-- Tools deliberately bound to no operation: `active_file_get_path`,
-  `open_file`, `command_list`, `command_execute`, `periodic_note_get_path`,
-  `tag_list`, `vault_delete`, `vault_move`, `search_query`.
-- The connector's access configuration lives in the claude.ai connector
-  settings alone; nothing in this repository carries it.
+  rather than failing.
+- Tools that move or delete files, open them in an editor or run editor
+  commands are bound to no operation: do not call them.
+- The connector's address and credentials live in the host's connector
+  settings alone; nothing in this repository carries them.

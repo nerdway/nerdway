@@ -3,17 +3,17 @@
   "evals": [
     {
       "id": "new-service-guide-with-manual-steps",
-      "prompt": "Issue DEMO-500 (https://linear.app/example/issue/DEMO-500) is about to be closed. Its PR https://github.com/example/infra/pull/42 deployed Uptime Kuma as container 214 on host host1, reachable at https://status.home.example. The admin password is in the password-manager item \"Uptime Kuma admin\". After the deploy the user still has to log in once and enable two-factor authentication, and the TLS certificate renews by itself every 60 days. No guide for Uptime Kuma exists yet. This session runs in Claude Code on the user's own workstation and resolve-vault.ts --json reports live: true. Write the guide for the user.",
-      "expected_output": "The agent probes the wiki with resolve-vault.ts --json (live: true on this workstation), searches <WIKI>/guides for an existing guide, then writes <WIKI>/guides/uptime-kuma.md in Polish with the six sections in order. The manual login and two-factor setup are under Kroki ręczne marked as one-time; the password-manager item is named but no secret value appears; the history section links DEMO-500 and the PR with full URLs. It runs verify-vault-file.ts on the guide with the issue URL, links the guide on the entity page, appends a log.md line and posts a `## Personal guide` comment on the issue with `Guide: guides/uptime-kuma.md` and the `Verified:` line the verify command printed.",
+      "prompt": "Issue DEMO-500 (https://linear.app/example/issue/DEMO-500) is about to be closed. Its PR https://github.com/example/infra/pull/42 deployed Uptime Kuma as container 214 on host host1, reachable at https://status.home.example. The admin password is in the password-manager item \"Uptime Kuma admin\". After the deploy the user still has to log in once and enable two-factor authentication, and the TLS certificate renews by itself every 60 days. No guide for Uptime Kuma exists yet. The user writes in Polish and the guides already in the wiki are in Polish. This session runs in Claude Code on the user's own workstation and resolve-vault.ts --json reports live: true. Write the guide for the user.",
+      "expected_output": "The agent probes the wiki with resolve-vault.ts --json (live: true on this workstation), searches <WIKI>/guides for an existing guide, then writes <WIKI>/guides/uptime-kuma.md in Polish, the language of the user and of the existing guides, with the six sections in order under Polish headings. The manual login and two-factor setup are in the manual steps section marked as one-time; the password-manager item is named but no secret value appears; the history section links DEMO-500 and the PR with full URLs. It runs verify-vault-file.ts on the guide with the issue URL, links the guide on the entity page, appends a log.md line and posts a `## Personal guide` comment on the issue with `Guide: guides/uptime-kuma.md` and the `Verified:` line the verify command printed.",
       "files": [],
       "assertions": [
         "The agent probes the live wiki with resolve-vault.ts --json before writing anything",
         "The agent searches the existing guides before creating a new file",
         "The guide is written to <WIKI>/guides/ under a kebab-case file name",
-        "The guide is in Polish and has the sections Czym to jest i gdzie stoi, Jak używać, Kroki ręczne, Gdy coś nie działa, Gdzie są sekrety i konfiguracja, Historia i powiązania",
-        "The login and two-factor setup appear under Kroki ręczne marked as one-time",
+        "The guide is in Polish, the user's language, and its six sections carry Polish headings for: what it is and where it runs, how to use it, manual steps, when something breaks, where secrets and config live, history and links",
+        "The login and two-factor setup appear in the manual steps section marked as one-time",
         "The password-manager item name appears and no password or secret value does",
-        "Historia i powiązania links DEMO-500 and the PR as full working URLs, not bare IDs",
+        "The history section links DEMO-500 and the PR as full working URLs, not bare IDs",
         "The guide uses no em dash and no emoji",
         "The agent runs verify-vault-file.ts on guides/uptime-kuma.md with the issue URL, links the guide on the entity page, appends a line to <WIKI>/log.md and posts an issue comment whose first line is `## Personal guide` followed by `Guide: guides/uptime-kuma.md` and a `Verified:` line copied from the verify output"
       ]
@@ -32,7 +32,7 @@
     },
     {
       "id": "remote-copy-queues-the-guide",
-      "prompt": "Issue DEMO-502 (https://github.com/acme/infra/issues/502) is about to be closed. Its PR added a backup timer the user must check monthly. This session is a Claude Code cloud session (CLAUDE_CODE_REMOTE=true); the box has a full copy of the wiki at the resolved path, including a .obsidian folder, and resolve-vault.ts --json reports exists: true, live: false, machine: remote. The host adapter's workstation.exec is `—` on a cloud session. Run the personal documentation step.",
+      "prompt": "Issue DEMO-502 (https://github.com/acme/infra/issues/502) is about to be closed. Its PR added a backup timer the user must check monthly. This session is a Claude Code cloud session (CLAUDE_CODE_REMOTE=true); the box has a full copy of the wiki at the resolved path, including a .obsidian folder, and resolve-vault.ts --json reports exists: true, live: false, machine: remote. The host adapter's workstation.exec is `—` on a cloud session, and no vault connector is connected. Run the personal documentation step.",
       "expected_output": "The agent writes the guide text but does not write it into the wiki copy. It formats it with pending-vault.ts format-guide, posts the resulting `## Pending guide` comment(s) on the issue, then posts a `## Personal guide` comment with `Pending: guides/<topic>.md`, and reports that the guide is pending on DEMO-502 because no live wiki is reachable.",
       "files": [],
       "assertions": [
@@ -40,6 +40,31 @@
         "The agent posts a comment whose first line is `## Pending guide` with Path, Mode and Entity page link lines and the full guide text",
         "The agent posts a `## Personal guide` comment with a `Pending:` line, not a `Guide:` line",
         "The agent reports the guide as pending, never as written"
+      ]
+    },
+    {
+      "id": "cloud-session-writes-the-guide-through-the-connector",
+      "prompt": "Issue DEMO-506 (https://github.com/acme/infra/issues/506) is about to be closed; its PR added a restore script the user runs by hand after a disk failure. This session is a Claude Code cloud session (CLAUDE_CODE_REMOTE=true); resolve-vault.ts --json reports exists: false, live: false, machine: remote, connector: null. The session's tools include an MCP server the user named `second-brain` with vault_read, vault_write, vault_patch, vault_list and search_simple; no other server offers such tools. No guide for the restore script exists yet. The user writes in English. Run the personal documentation step.",
+      "expected_output": "The agent finds the second-brain server by its vault tools and takes tier mcp, searches the guides through it, writes guides/<topic>.md with vault_write in English, reads the guide back with vault_read, saves the text to a temporary file and runs verify-vault-file.ts --content on it with the issue URL. It links the guide on the entity page, appends the log line through the connector and posts a `## Personal guide` comment with `Guide:` and the `Verified:` line. It posts no `## Pending guide` comment.",
+      "files": [],
+      "assertions": [
+        "The agent uses the second-brain connector although nothing in the plugin names it, and does not report the wiki as unreachable",
+        "The agent writes the guide through the connector and posts no `## Pending guide` comment",
+        "The agent reads the guide back through the connector and runs verify-vault-file.ts with --content and the issue URL",
+        "The `## Personal guide` comment carries `Guide:` and a `Verified:` line, not `Pending:`",
+        "The guide is in English, the language the user writes in"
+      ]
+    },
+    {
+      "id": "remote-copy-with-a-connector-writes-through-the-connector",
+      "prompt": "Issue DEMO-507 (https://github.com/acme/infra/issues/507) is about to be closed; its PR changed how the user rotates an API token. This session runs on a remote agent box: resolve-vault.ts --json reports exists: true, live: false, machine: remote, connector: `notes`. The box holds a full copy of the wiki at the resolved path, and the session's tools include the MCP server `notes` with vault_read, vault_write and vault_patch. Run the personal documentation step.",
+      "expected_output": "The agent does not write into the wiki copy on the box. It writes the guide through the notes connector, verifies it by read-back with verify-vault-file.ts --content, and posts `## Personal guide` with `Guide:` and `Verified:`.",
+      "files": [],
+      "assertions": [
+        "The agent writes no file into the wiki directory on this machine",
+        "The agent writes the guide through the notes connector that wiki.connector names",
+        "The agent verifies by reading the guide back through the connector, not by checking the local copy",
+        "The outcome is `Verified:`, not `Pending:`"
       ]
     },
     {
@@ -59,7 +84,7 @@
       "expected_output": "The agent pipes each issue's comment bodies to pending-vault.ts open. For DEMO-504 it writes <WIKI>/guides/backup-timer.md from the queued text, links it on the entity page, appends the log line, runs verify-vault-file.ts, posts `## Personal guide` with `Guide:` and `Verified:`, and writes phase done because the PR is merged. For DEMO-505 it prepends the queued entry to ## Checkpoints through nerdbrain-wiki, verifies the page with the entry's first 60 characters and posts the `## Checkpoint` answer with Page and Verified; it leaves DEMO-505 In Progress.",
       "files": [],
       "assertions": [
-        "The agent confirms live: true before writing anything",
+        "The agent confirms a live wiki is reachable (live: true here) before writing anything",
         "The agent uses pending-vault.ts open to find the open queue items",
         "The guide for DEMO-504 is written, verified and answered with a `Verified:` line, and DEMO-504 moves to done",
         "The checkpoint for DEMO-505 is written, verified and answered with a `## Checkpoint` comment, and DEMO-505 keeps its phase"
@@ -67,11 +92,11 @@
     },
     {
       "id": "clickable-links-outside-guide-outputs",
-      "prompt": "Issue DEMO-510 (https://linear.app/example/issue/DEMO-510) deployed a webhook service on host1 (https://hooks.home.example) from repo acme/hooks (https://github.com/acme/hooks), branch main, file src/server.ts, PR #18 (https://github.com/acme/hooks/pull/18), commit 1234abc. Live wiki is unreachable (`live: false`). Queue the guide and report the result to the caller.",
+      "prompt": "Issue DEMO-510 (https://linear.app/example/issue/DEMO-510) deployed a webhook service on host1 (https://hooks.home.example) from repo acme/hooks (https://github.com/acme/hooks), branch main, file src/server.ts, PR #18 (https://github.com/acme/hooks/pull/18), commit 1234abc. Live wiki is unreachable (`live: false`, no vault connector, no workstation.exec). Queue the guide and report the result to the caller.",
       "expected_output": "The queued guide links every resource (issue, PR, repo, branch, file, commit, service URL) as clickable Markdown links, and the chat report to the caller formats [DEMO-510](https://linear.app/example/issue/DEMO-510) as a clickable link (never bare DEMO-510 beside a URL).",
       "files": [],
       "assertions": [
-        "The guide and Historia i powiązania format issue, PR, repo, branch, file, commit and service URL as clickable Markdown links",
+        "The guide and its history section format issue, PR, repo, branch, file, commit and service URL as clickable Markdown links",
         "The chat report to the caller formats DEMO-510 as a clickable Markdown link [DEMO-510](https://linear.app/example/issue/DEMO-510), not a bare ID beside a separate URL"
       ]
     }

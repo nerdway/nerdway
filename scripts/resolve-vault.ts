@@ -33,8 +33,8 @@ if (result.status !== "ok") {
 }
 
 if (json) {
-  const { path, source, exists, live, machine, reason } = result;
-  console.log(JSON.stringify({ path, source, exists, live, machine, reason }));
+  const { path, source, exists, live, machine, reason, connector } = result;
+  console.log(JSON.stringify({ path, source, exists, live, machine, reason, connector }));
 } else {
   console.log(result.path);
 }

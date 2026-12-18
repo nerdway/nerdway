@@ -206,6 +206,7 @@ const WIKI_SCHEMA: SectionSchema = {
   type: "object",
   properties: {
     path: { type: "string", minLength: 1, description: "Vault directory" },
+    connector: { type: "string", minLength: 1, description: "MCP server that reaches the wiki, as the host names it" },
   },
   description: "Wiki location",
 };

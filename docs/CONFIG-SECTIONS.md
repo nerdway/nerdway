@@ -31,12 +31,18 @@ tracker: github
 vcs: github
 wiki:
   path: ~/notes
+  connector: my-notes
 pr:
   collapse_details: true
 extensions:
   demo:
     enabled: true
 ```
+
+The `wiki` section holds two optional keys. `path` is the wiki directory.
+`connector` names the MCP server that reaches the wiki on a machine without
+that directory; leave it out unless more than one connected server offers
+vault tools, because the skills find a single connector by themselves.
 
 ## Schema subset
 

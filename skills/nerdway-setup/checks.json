@@ -8,7 +8,7 @@
       "scope": "global",
       "probe": "wiki-dir",
       "preflight": true,
-      "explain": "Every wiki write lands under the resolved wiki directory. A path one level too high (the vault instead of its wiki folder) or one level too deep sends pages to the wrong place, so this check runs first.",
+      "explain": "Every wiki write lands under the resolved wiki directory. A path one level too high (the vault instead of its wiki folder) or one level too deep sends pages to the wrong place, so this check runs first. A machine without the directory reaches the wiki through a vault connector; `wiki.connector` names it when more than one fits.",
       "fix": { "kind": "config-key", "key": "wiki.path", "layer": "defaults" }
     },
     {
@@ -28,7 +28,7 @@
       "scope": "global",
       "probe": "machine-kind",
       "preflight": false,
-      "explain": "Skills write the live vault only on a workstation; elsewhere they queue the change. The classification comes from the host and can be forced with an environment variable.",
+      "explain": "A wiki directory counts as the live wiki only on a workstation; on a remote machine it is treated as a copy, and writes go through the vault connector or are queued. The classification comes from the host and can be forced with an environment variable.",
       "fix": { "kind": "env-hint", "variable": "NERDWAY_MACHINE" }
     },
     {

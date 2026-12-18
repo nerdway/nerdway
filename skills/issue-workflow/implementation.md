@@ -49,7 +49,7 @@ here first:
      the current branch as `<base>`, then on the resulting branch:
 
      ```bash
-     git commit --allow-empty -m "Rozpoczęcie prac nad <ID>"
+     git commit --allow-empty -m "Start work on <ID>"
      git push -u origin <branch>
      ```
 

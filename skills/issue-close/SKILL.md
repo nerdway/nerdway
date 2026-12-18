@@ -184,14 +184,15 @@ git status --porcelain
 ```
 
 - **Empty output** → nothing to commit, go to Step 2.
-- **Non-empty** → commit everything with a repo-convention message (Polish,
-  noun form: `Dodanie…`, `Poprawa…`, `Aktualizacja…`; **no co-author, no
-  self-attribution**). Derive the summary from the changed files or the issue
-  title:
+- **Non-empty** → commit everything with a message in the repository's own
+  convention: the language and form `git log --oneline -15` shows, or a
+  plain English imperative (`Add …`, `Fix …`, `Update …`) when the history
+  shows none; **no co-author, no self-attribution**. Derive the summary
+  from the changed files or the issue title:
 
   ```bash
   git add -A
-  git commit -m "<PL, forma rzeczownikowa — krótkie podsumowanie zmian>"
+  git commit -m "<short summary of the changes, in the repository's convention>"
   ```
 
 ## Step 2 — Push
@@ -258,8 +259,8 @@ git checkout <base> && git pull
 With **guide pending** from Step 0, write the phase `in-review` with
 `issue.set-status` instead of `done`, and report "guide pending on [<ID>](<url>):
 the merge is done, the issue stays In Review until
-`nerdway:nerd-personal-docs drain` writes and verifies the guide on a
-workstation". Otherwise:
+`nerdway:nerd-personal-docs drain` writes and verifies the guide in the
+live wiki". Otherwise:
 
 
 Run `issue.set-status` from the tracker adapter with the phase `done`: the

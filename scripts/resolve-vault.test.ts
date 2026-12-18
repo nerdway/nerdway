@@ -13,6 +13,7 @@ function run(args: string[], env: NodeJS.ProcessEnv) {
     NERDWAY_CONFIG_DIR: _ignored,
     NERDWAY_WIKI: _wiki,
     NERDBRAIN_VAULT: _legacy,
+    NERDWAY_WIKI_CONNECTOR: _connector,
     NERDWAY_MACHINE: _machine,
     NERDWAY_HOST: _host,
     AGENT_HOST: _agentHost,
@@ -61,6 +62,7 @@ test("resolve-vault.ts --json prints path, source and exists", () => {
       live: false,
       machine: "workstation",
       reason: "missing",
+      connector: null,
     });
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -95,10 +97,25 @@ test("resolve-vault.ts --json --host marks a chat host as remote and never live"
     assert.equal(JSON.parse(local.stdout).live, true);
     const chat = run(["--json", "--host", "grok-bot", repo], { NERDWAY_WIKI: wiki });
     assert.equal(chat.status, 0, chat.stderr);
-    assert.deepEqual(JSON.parse(chat.stdout), { path: wiki, source: "env", exists: true, live: false, machine: "remote", reason: "remote" });
+    assert.deepEqual(JSON.parse(chat.stdout), { path: wiki, source: "env", exists: true, live: false, machine: "remote", reason: "remote", connector: null });
     const unknown = run(["--json", "--host", "codex", repo], { NERDWAY_WIKI: wiki });
     assert.equal(unknown.status, 2);
     assert.match(unknown.stderr, /unknown host/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("resolve-vault.ts --json prints the connector NERDWAY_WIKI_CONNECTOR names", () => {
+  const root = mkdtempSync(join(tmpdir(), "resolve-vault-connector-"));
+  try {
+    const repo = join(root, "repo");
+    mkdirSync(repo);
+    const configDir = join(root, "config");
+    mkdirSync(configDir);
+    const result = run(["--json", repo], { NERDWAY_CONFIG_DIR: configDir, NERDWAY_WIKI_CONNECTOR: "notes" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(JSON.parse(result.stdout).connector, "notes");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

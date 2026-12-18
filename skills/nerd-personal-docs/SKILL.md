@@ -8,10 +8,11 @@ description: >-
   auto-issue-mode run it before issue-close, which refuses to merge without
   it. Based on nerd-documentation-write, reversed: the reader is the user, so
   links to the issues, PRs and commits are REQUIRED. Covers usage, the manual
-  steps only the user can do (Kroki ręczne), troubleshooting, where secrets
-  and config live, and the history. Writes only to the live wiki on a user
-  workstation and verifies the file there; otherwise queues the text on the
-  issue, and its drain mode writes the queue later. Use also when the user
+  steps only the user can do, troubleshooting, where secrets and config
+  live, and the history. Writes only to the live wiki (the wiki directory on
+  a user workstation, or the user's vault connector) and verifies the write;
+  with neither reachable it queues the text on the issue, and its drain mode
+  writes the queue later. Use also when the user
   asks ("udokumentuj dla mnie", "napisz przewodnik", "personal docs", "write
   a guide in nerdbrain", "drain pending guides").
 ---
@@ -47,10 +48,10 @@ No guide for work that needs one means the issue is not finished.
 ## Live wiki and paths
 
 A guide is written only to the **live wiki**: the wiki directory
-`resolveVault` returns, on a user workstation. A copy of that directory on a
-remote agent machine (a cloud session, a chat bot's box, a sandbox) is never
-written, even when it is complete, because nothing guarantees it ever reaches
-the user (ADR-0025).
+`resolveVault` returns on a user workstation, or the vault the user's
+connector serves (tier `mcp`). A copy of the directory on a remote agent
+machine is never written, even when it is complete, because nothing
+guarantees it ever reaches the user (ADR-0025, ADR-0028).
 
 - Detect the host first (`host.detect` of `${CLAUDE_PLUGIN_ROOT}/adapters/hosts/`),
   then resolve and probe the wiki once:
@@ -62,28 +63,36 @@ the user (ADR-0025).
   If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
   directories up from this skill's base directory. `path` is `<WIKI>`, the
   wiki directory itself; every path below is relative to it.
-- `live: true`: write here, then verify (below).
-- `live: false`: read the host adapter's `workstation.exec`. When it has a
-  recipe and a user workstation is reachable, run the probe there (it must
-  print `live: true`), then the write and the verify, all on that machine.
-  When the recipe is `—`, no workstation is reachable or the probe there is
-  not live, queue the guide on the issue (below). Never write into a
-  directory whose probe says `live: false`.
+- Take the first target that is reachable:
+  1. `live: true`: write the file here, then verify (below).
+  2. A vault connector is connected (the probe of `## Tier` in
+     `${CLAUDE_PLUGIN_ROOT}/adapters/vault/mcp.md`): write the guide through
+     it and verify by reading it back, as that adapter's `## Verify` says.
+  3. The host adapter's `workstation.exec` has a recipe and a user
+     workstation is reachable: run the probe there (it must print
+     `live: true`), then the write and the verify, all on that machine.
+  4. None of them: queue the guide on the issue (below).
+
+  Never write into a directory whose probe says `live: false`.
 - Guides live in `<WIKI>/guides/{topic}.md`, one file per tool, service or
   solution, named with a short kebab-case slug (`home-assistant.md`,
   `pangolin.md`). Search first with `nerdway:nerdbrain-search` and update
-  the existing guide instead of creating a near-duplicate. Reads may use any
-  tier, including `mcp`; the write may not.
+  the existing guide instead of creating a near-duplicate.
 - The project's entity page (`<WIKI>/entities/projects/{slug}.md`) links to
-  its guides in a `## Dokumentacja` section; add the section when it is
-  missing. Write the entity page through `nerdway:nerdbrain-wiki`.
-- Before editing an existing file, copy it next to itself with a `.bak`
-  suffix, and delete the copy once the write is verified. After every write,
-  read the file back and check that Polish characters survived.
+  its guides in a `## Documentation` section; add the section when it is
+  missing. A page that lists its guides under another heading (an older
+  `## Dokumentacja`) keeps it. Write the entity page through
+  `nerdway:nerdbrain-wiki`.
+- On the `file` tier, before editing an existing file, copy it next to
+  itself with a `.bak` suffix, and delete the copy once the write is
+  verified. After every write, read the file back and check that non-ASCII
+  characters survived.
 
 ### Verify
 
-Right after the write, on the same machine:
+Right after a write to the directory, on the same machine (a write through
+the connector uses `verify-vault-file.ts --content`, as the `mcp` adapter's
+`## Verify` says, and prints the same line):
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/verify-vault-file.ts" <WIKI> guides/{topic}.md --contains <issue URL>
@@ -93,13 +102,14 @@ Exit 0 prints one line, `verified guides/{topic}.md <bytes> bytes
 sha256:<hash> <date>`; that line is the evidence for the
 `Verified:` line of [Finishing](#finishing). Any other exit means the guide
 does not count: exit 1 (missing, empty, no issue URL) is fixed and verified
-once more; exit 3 (not the live wiki) means queue instead. "Written" without
-this line is never reported.
+once more; exit 3 (not the live wiki) means the next target of the list
+above. "Written" without this line is never reported.
 
 ### Queue
 
 With no live wiki reachable, post the full guide text on the issue so any
-workstation session can write it later. Write the text to a file, then:
+session that reaches the live wiki can write it later. Write the text to a
+file, then:
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/pending-vault.ts" format-guide --path guides/{topic}.md --mode create --entity <slug> --out <dir> < <guide file>
@@ -137,24 +147,27 @@ platform; when it did not, resolve it the way `nerdway:issue-close` does.
 
 ## Structure of a guide
 
-Write in natural Polish, as one person to another. Use these sections in
-this order and skip only the ones that are truly empty:
+Write in the user's language, as one person to another: the language of the
+guides already in the wiki, else the language the user writes in. The
+section names below are English; use their equivalents in the guide's
+language, and keep the headings an existing guide already has. Use these
+sections in this order and skip only the ones that are truly empty:
 
-1. **Czym to jest i gdzie stoi**: one short paragraph on what it is, where
-   it runs (host, VM or container ID, IP, DNS name) and which agent or bot
-   owns it.
-2. **Jak używać**: the everyday tasks, with the real addresses, commands and
-   UI paths.
-3. **Kroki ręczne**: every step only the user can do, now or one day:
+1. **What it is and where it runs**: one short paragraph on what it is,
+   where it runs (host, VM or container ID, IP, DNS name) and which agent or
+   bot owns it.
+2. **How to use it**: the everyday tasks, with the real addresses, commands
+   and UI paths.
+3. **Manual steps**: every step only the user can do, now or one day:
    logins, approvals, UI clicks, physical actions, secrets to rotate,
-   decisions waiting on them. Mark each one as `jednorazowo`, `cyklicznie`
-   or `awaryjnie`. This section is the reason the skill exists: a manual
-   step never lives only in an issue.
-4. **Gdy coś nie działa**: known symptoms and their fixes, plus how to roll
-   back.
-5. **Gdzie są sekrety i konfiguracja**: password-manager item names, repo
+   decisions waiting on them. Mark each one as one-time, recurring or
+   emergency. This section is the reason the skill exists: a manual step
+   never lives only in an issue.
+4. **When something breaks**: known symptoms and their fixes, plus how to
+   roll back.
+5. **Where secrets and config live**: password-manager item names, repo
    paths, config files. Never a secret value.
-6. **Historia i powiązania**: the issues, PRs and commits that created or
+6. **History and links**: the issues, PRs and commits that created or
    changed it, newest first, each a full working link with one line on what
    it changed, e.g. `[DEMO-400](https://linear.app/...)` or
    `[repo#14](https://github.com/...)`.
@@ -173,10 +186,9 @@ Kept from `nerdway:nerd-documentation-write`:
 - **A plain hyphen (-), never an em dash.** No emoji.
 - **Bold and italic only for structural weight**, never for emphasis on an
   ordinary word.
-- **Headings are noun phrases** ("Dodanie gniazdka", not "Dodajemy
-  gniazdko").
-- **No loanword jargon in prose** when a plain Polish word exists;
-  identifiers stay as they are.
+- **Headings are noun phrases** ("Adding a socket", not "We add a socket").
+- **No loanword jargon in prose** when the guide's language has a plain
+  word; identifiers stay as they are.
 - **One runnable command per fenced code block**, with its description in a
   sentence above it and no `#` step comments inside. Join commands only when
   splitting them could silently give a wrong result.
@@ -187,14 +199,14 @@ Reversed, because the reader is the user inside their own stack:
   other skill outputs (chat reports, tracker comments, drain summaries):
   issues, PRs/MRs, repos, commits, branches, tracked files, comments,
   hosts/service URLs and vault pages appear as clickable Markdown links
-  (`[label](url)`), inline ("zmienione w [DEMO-401](...)") and in
-  `Historia i powiązania`, never as bare IDs or bare IDs beside URLs.
+  (`[label](url)`), inline ("changed in [DEMO-401](...)") and in the history
+  section, never as bare IDs or bare IDs beside URLs.
 - **Internal names are fine**: bot names, hostnames, VM IDs,
   password-manager item names.
 
 ## Finishing
 
-1. Link the guide on the project's entity page under `## Dokumentacja`
+1. Link the guide on the project's entity page under its guides section
    (live wiki only; a queued guide is linked by the drain).
 2. Append one line to `<WIKI>/log.md`:
    `## [YYYY-MM-DD] guide | {topic} ({short note})` (live wiki only).
@@ -229,10 +241,11 @@ Reversed, because the reader is the user inside their own stack:
 
 ## Drain
 
-Runs on a workstation, from `/nerdway:nerd-personal-docs drain` or the
-SessionStart line "drain pending guides". It needs the platform config and
-the live wiki; when the probe of [Live wiki and paths](#live-wiki-and-paths)
-says `live: false`, report "not the live wiki here, nothing drained" and stop.
+Runs wherever the live wiki is reachable, from
+`/nerdway:nerd-personal-docs drain` or the SessionStart line "drain pending
+guides". It needs the platform config and a write target of
+[Live wiki and paths](#live-wiki-and-paths); when the list there ends at
+step 4, report "no live wiki here, nothing drained" and stop.
 
 1. List the active issues with the tracker adapter's `issue.list-active`.
 2. For each issue, read it with `issue.read`, take the comment bodies oldest
@@ -246,7 +259,7 @@ says `live: false`, report "not the live wiki here, nothing drained" and stop.
    because a Checkpoints entry is queued after any working session.
 3. A pending guide: write it to `<WIKI>/<path>` (`create`: a new file, or an
    update of the guide that appeared since; `update`: replace the guide with
-   the queued text), link it under `## Dokumentacja` of the entity page the
+   the queued text), link it under the guides section of the entity page the
    item names, append the log line, run [Verify](#verify), and post the
    `Verified:` outcome of [Finishing](#finishing) step 3. When the issue's
    PR/MR is already merged (the close-out left the issue In Review only for
@@ -264,8 +277,8 @@ says `live: false`, report "not the live wiki here, nothing drained" and stop.
 
 - [ ] The guide was written to the live wiki and verified there, or it is
       queued on the issue as `## Pending guide`.
-- [ ] Every manual or future step for the user is in "Kroki ręczne".
-- [ ] Every linkable resource (issue, PR/MR, repo, commit, branch, file, comment, host/service URL, vault page) is a clickable Markdown link, never a bare ID, including in "Historia i powiązania" and the skill's report.
+- [ ] Every manual or future step for the user is in the manual steps section.
+- [ ] Every linkable resource (issue, PR/MR, repo, commit, branch, file, comment, host/service URL, vault page) is a clickable Markdown link, never a bare ID, including in the history section and the skill's report.
 - [ ] The entity page links to the guide (live wiki only).
 - [ ] The issue has a `## Personal guide` comment with `Guide:` plus
       `Verified:`, `Pending:`, or `Not needed:`.

@@ -76,7 +76,8 @@ Check the sources in this order and keep the first one that yields a config:
    merge, then run `--resolve` as that recipe says before writing anything.
 2. **Entity page frontmatter** (`<WIKI>/entities/projects/<slug>.md`,
    slug from the SessionStart inject; resolve `<WIKI>` once with
-   `node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-vault.ts" "$(git rev-parse --show-toplevel)"`):
+   `node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-vault.ts" "$(git rev-parse --show-toplevel)"`;
+   on tier `mcp` read it through `${CLAUDE_PLUGIN_ROOT}/adapters/vault/mcp.md`):
    the `platform:` key.
 3. **Legacy entity page alias**: a `linear:` block without `platform:` means
    `tracker: linear` with its `team` and `project`; take `vcs` and its
@@ -178,9 +179,9 @@ Non-zero exit → show the errors, fix the object with the user, write again.
 Running the skill twice with the same result must leave the config file
 unchanged.
 
-**Entity page** — only when the vault is reachable (`tier=file`) and the page
-exists. Follow `nerdway:nerdbrain-wiki` for the write (filesystem only,
-`updated:` bump, one `log.md` line):
+**Entity page** — only when the vault is reachable (`tier=file` or `mcp`)
+and the page exists. Follow `nerdway:nerdbrain-wiki` for the write (the
+vault adapter of that tier, `updated:` bump, one `log.md` line):
 
 - set the frontmatter key `platform:` to the same object, keeping an existing
   `platform.statuses`, and omit `wiki` — `wiki.path` is machine-local;

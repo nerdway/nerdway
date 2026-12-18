@@ -117,12 +117,13 @@ issue was started before, and `issue-workflow` skips Start in that case.
 The VCS host needs at least one commit to open a PR/MR:
 
 ```bash
-git commit --allow-empty -m "Rozpoczęcie prac nad <ID>"
+git commit --allow-empty -m "Start work on <ID>"
 git push -u origin <branchName>
 ```
 
-The message is fixed: Polish, noun form, **no co-author, no model or tool
-attribution**.
+The message is fixed, because the trace check of
+`${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md` looks for it: **no co-author,
+no model or tool attribution**.
 
 ## Step 3 — Open the draft PR/MR
 

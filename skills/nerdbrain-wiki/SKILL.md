@@ -16,12 +16,12 @@ description: >-
 
 This skill is the **HOW**. The user rules / `AGENTS.md` / global
 `~/.claude/CLAUDE.md` decide **WHEN** to write and hold the hard safety
-rules (vault root, never git against the vault). Use the `obsidian-markdown` skill for note
-syntax.
+rules (vault root, never git against the vault). Pages are plain Markdown
+with `[[slug]]` links.
 
 Entity pages live at `<WIKI>/entities/projects/<slug>.md` and are **English-only**
-(tokenization efficiency). Index and log entries follow the vault language
-(currently PL).
+(tokenization efficiency). Index and log entries follow the language the
+wiki is already written in.
 
 ## Section update modes
 - **Edit (rewrite):** Purpose, Stack, Commands, Conventions, References.
@@ -34,8 +34,8 @@ Always bump frontmatter `updated: YYYY-MM-DD` on every write.
 
 ## Inject budget: always vs lazy sections
 
-The SessionStart hook (`nerdbrain-load.sh`) does NOT inject the whole entity
-page. It injects a fixed whitelist and drops the rest (DEMO-204):
+The SessionStart hook (`hooks/session-start.ts`) does NOT inject the whole
+entity page. It injects a fixed whitelist and drops the rest:
 
 - **Always in inject:** frontmatter + H1, Purpose, Stack, Commands,
   Conventions, Active context.
@@ -113,13 +113,12 @@ directories up from this skill's base directory.
 node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-vault.ts" "$(git rev-parse --show-toplevel)"
 ```
 
-**Tier probe** (the same steps as `## Tier` of `adapters/vault/mcp.md`): the
-directory `<WIKI>` exists → `file`. Otherwise `ToolSearch` with
-the query `+nerdbrain` and `max_results` 1: a result naming a
-`mcp__claude_ai_nerdbrain__*` tool → `mcp`; none → `none`. The connector tools
-stay deferred: an operation loads only the names it needs
-(`select:mcp__claude_ai_nerdbrain__vault_read,...`) right before the call, as
-the adapter says.
+**Tier probe** (the steps are `## Tier` of `adapters/vault/mcp.md`): the
+directory `<WIKI>` exists → `file`. Otherwise a vault connector among the
+session's tools → `mcp`: any MCP server that reads and writes the wiki,
+under whatever name the user gave it (the one `wiki.connector` names when it
+is set). None → `none`. Connector tools are loaded one operation at a time,
+as the adapter says.
 
 | Step | Operation |
 |------|-----------|
@@ -134,7 +133,8 @@ the adapter says.
 user asks something the wiki would have answered.
 
 **Checkpoints entries go to the live wiki only** (frozen rule
-`vault-write-live-and-verified`, ADR-0025). When this skill is the
+`vault-write-live-and-verified`, ADR-0025, ADR-0028): the wiki directory on
+a user workstation, or the vault connector. When this skill is the
 `wiki-write` node after a Session summary, probe first:
 
 ```bash
@@ -150,10 +150,14 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-vault.ts" --json --host <host> "$(gi
 
    The Session summary's Checkpoint field names the page and the printed
    `verified …` line.
-2. `live: false` → run the probe, the write and the verify on a workstation
+2. `live: false` and a vault connector is connected → `page.prepend-capped`
+   on the `mcp` tier, then the adapter's `## Verify` (read the section back,
+   `verify-vault-file.ts --content`), with the same Checkpoint field.
+3. Neither → run the probe, the write and the verify on a workstation
    through the host adapter's `workstation.exec` when it has a recipe and a
-   workstation is reachable. Otherwise do not write (not to a wiki copy on
-   this machine, not through `mcp`): queue the entry on the issue with
+   workstation is reachable. Never write into a wiki copy on a remote
+   machine.
+4. Nothing reachable → queue the entry on the issue with
    `node "${CLAUDE_PLUGIN_ROOT}/scripts/pending-vault.ts" format-checkpoint --page entities/projects/<slug>.md --entry "<entry>" --out <dir>`
    and the tracker adapter's `issue.comment`; the Checkpoint field says
    `pending: queued on the issue`. `nerdway:nerd-personal-docs drain`
@@ -205,7 +209,7 @@ is not the heading and must not be used as the Edit or replace span — that
 substring match has truncated `## Active context` and the sections after it.
 The section ends at the next line-start `## ` (or EOF). On `file` the
 adapter's `page.prepend-capped` recipe is that span; on `mcp` the heading
-path is `<H1>::Checkpoints` (DEMO-454).
+path is `<H1>::Checkpoints`.
 
 **If the heading is missing** on an older page (no line that is exactly
 `## Checkpoints`), add it between the line-start `## Decisions` and the
@@ -214,8 +218,9 @@ line-start `## Active context` and treat the section as empty.
 ## Index and log maintenance
 
 **New entity page created:**
-1. `index.append` under `## Projekty` of `<WIKI>/index.md`:
-   `- [[<slug>]] — <one-line description>` (description in vault language, PL)
+1. `index.append` under the heading of `<WIKI>/index.md` that lists the
+   project pages (`## Projects` in a new wiki):
+   `- [[<slug>]] — <one-line description>` (description in the wiki's language)
 2. `log.append` to `<WIKI>/log.md`:
    `## [YYYY-MM-DD] entity | <slug> (new project page)`
 

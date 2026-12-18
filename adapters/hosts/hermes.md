@@ -54,9 +54,9 @@ workstation: the live-wiki probe
 no `--host`), then the write, then
 `node <plugin dir>/scripts/verify-vault-file.ts <WIKI> <path> --contains <issue URL>`.
 When the wiki is not reachable from this session (for example a sandboxed
-session), the recipe is `—` and the write is queued on the issue as
-`## Pending guide` / `## Pending checkpoint`; a later drain on the machine
-writes it.
+session), the recipe is `—`: the write goes through the vault connector
+(`adapters/vault/mcp.md`) when one is connected, and is otherwise queued on
+the issue as `## Pending guide` / `## Pending checkpoint` for a later drain.
 
 ### Runtime notes
 
@@ -66,5 +66,5 @@ writes it.
 - Island workflows (plan fan-out, review verify) run through Hermes'
   subagent API when available; the skills' sequential fallback is the
   contract when it is not.
-- Agent frontmatter model pins (`haiku`, `sonnet`) are ignored on the GLM
-  runtime; they stay in the files for the other hosts.
+- Agent frontmatter model pins (`haiku`, `sonnet`) are ignored when Hermes
+  runs another model; they stay in the files for the other hosts.

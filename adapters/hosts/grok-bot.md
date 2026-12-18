@@ -58,8 +58,9 @@ Call `ListMachines`; when a user computer is registered and online, pass its
 `machineId` to `Shell` (and to `Read` for a check) so the command runs there.
 Run the plugin's scripts from the plugin copy on that computer, or copy the
 guide text across with `CopyFromBox` first. With no registered computer, or
-the user's local-tool approval declined, the recipe is `—` and the write is
-queued on the issue.
+the user's local-tool approval declined, the recipe is `—`: the write goes
+through the vault connector (`adapters/vault/mcp.md`), and is queued on the
+issue only when no connector is connected.
 
 Run the three steps of a guide or Checkpoints write on that computer, each
 through `Shell` with its `machineId`: the live-wiki probe

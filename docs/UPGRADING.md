@@ -45,6 +45,7 @@ grep '"version"' ~/.cursor/plugins/local/nerdway/.claude-plugin/plugin.json
 | [Slack intake](#new-and-changed-skills) | 0.86.0 | no | none, unless you use it | `slack-project.ts` |
 | [Live wiki and wiki root](#live-wiki-and-wiki-root) | 0.87.0 | yes, if `wiki.path` or `NERDWAY_WIKI` points at a vault root that holds the wiki in a subfolder | append that subfolder to the value | `resolve-vault.ts --json` |
 | [Setup skill and project-config location](#setup-skill-and-project-config-location) | 0.88.0 | no | none; run `/nerdway:nerdway-setup` to check a vault-root `wiki.path` | `setup-state.ts --preflight` |
+| [Any vault connector, and writes through it](#0920-any-vault-connector-and-writes-through-it) | 0.92.0 | no | none, or set `wiki.connector` when several servers fit | `resolve-vault.ts --json` |
 
 ## The plugin directory
 
@@ -266,6 +267,29 @@ The `slack-thread` host, the `slack-intake` skill, the `slack` config
 section and the Slack-aware dispatch prose are gone (ADR-0024 rejected).
 An install that still carries a `slack:` block in its config gets the
 standard unknown-key notice; delete the block.
+
+## 0.92.0: any vault connector, and writes through it
+
+No action is needed; three things behave differently.
+
+**Vault connector.** On a machine without the wiki directory, such as a cloud session, the skills reach the wiki through any connected MCP server that reads and writes your vault. Earlier versions accepted one server name only, so a connector under another name left the wiki off. Guides and Checkpoints entries are now written through the connector and checked by reading them back; before, a cloud session could only queue them on the issue as `## Pending guide` or `## Pending checkpoint`. This replaces the sentence about the `mcp` tier in [Live wiki and wiki root](#live-wiki-and-wiki-root). A copy of the wiki directory on a remote machine is still never written, and the queue remains for a session that reaches neither a workstation nor a connector.
+
+When more than one connected server offers vault tools, name yours:
+
+```yaml
+wiki:
+  connector: <server name as your host shows it>
+```
+
+The environment variable `NERDWAY_WIKI_CONNECTOR` does the same and wins over the file. The check prints the name, or `null` when none is set:
+
+```bash
+node <plugin dir>/scripts/resolve-vault.ts --json <your repo>
+```
+
+**Language of guides and wiki headings.** A new guide is written in the language of the guides already in your wiki, else in the language you write in. Earlier versions always wrote Polish. An entity page that lists its guides under `## Dokumentacja` keeps that heading; a page without such a section gets `## Documentation`. New entries of `index.md` go under whichever heading already lists your project pages.
+
+**Commit subjects.** The empty start-of-work commit is `Start work on <ID>` instead of the Polish subject of earlier versions; commits with the older subject are still recognised. The leftover commit of `issue-close` follows the convention your repository's history shows.
 
 ## Upgrade order
 

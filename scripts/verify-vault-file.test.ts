@@ -91,3 +91,51 @@ test("a path outside the wiki and missing arguments are usage errors (exit 2)", 
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("--content verifies text read back through a connector, on any machine", () => {
+  const { root } = wiki();
+  try {
+    const readBack = join(root, "read-back.md");
+    writeFileSync(readBack, `# App\n\nSource: ${URL}\n`);
+    for (const env of [{ NERDWAY_MACHINE: "workstation" }, { NERDWAY_MACHINE: "remote" }, { CLAUDE_CODE_REMOTE: "true" }]) {
+      const result = run(["--content", readBack, "guides/app.md", "--contains", URL], env);
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(result.stdout, /^verified guides\/app\.md \d+ bytes sha256:[0-9a-f]{12} \d{4}-\d{2}-\d{2}\n$/);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("--content with a missing, empty or URL-less read-back is not verified (exit 1)", () => {
+  const { root } = wiki();
+  try {
+    writeFileSync(join(root, "empty.md"), "");
+    writeFileSync(join(root, "other.md"), "no link here\n");
+    for (const [file, message] of [
+      ["missing.md", /does not exist/],
+      ["empty.md", /is empty/],
+      ["other.md", /does not contain/],
+    ] as const) {
+      const result = run(["--content", join(root, file), "guides/app.md", "--contains", URL], { NERDWAY_MACHINE: "remote" });
+      assert.equal(result.status, 1, file);
+      assert.equal(result.stdout, "");
+      assert.match(result.stderr, message);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("--content needs the wiki path of the page and rejects an absolute or escaping one (exit 2)", () => {
+  const { root } = wiki();
+  try {
+    const readBack = join(root, "read-back.md");
+    writeFileSync(readBack, URL);
+    assert.equal(run(["--content", readBack, "--contains", URL]).status, 2);
+    assert.equal(run(["--content", readBack, "../outside.md", "--contains", URL]).status, 2);
+    assert.equal(run(["--content", readBack, join(root, "guides", "app.md"), "--contains", URL]).status, 2);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

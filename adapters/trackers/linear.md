@@ -43,7 +43,7 @@ first one that actually resolves. Taking the leftmost match alone is not safe:
 a branch named `sprint-24-demo-456-fix` yields `SPRINT-24` before `DEMO-456`,
 and that wrong-but-plausible ID would flow into a status write and close
 somebody else's issue. Resolving each candidate also keeps older branches
-working — a `pawel/demo-123-tytul` branch still lands on `DEMO-123`. If no
+working — a `jane/demo-123-title` branch still lands on `DEMO-123`. If no
 candidate resolves, stop and ask the user for the ID — never guess it.
 
 ## Operations
@@ -125,8 +125,8 @@ Linear can close children on its own: with the team setting **Sub-issue
 auto-close** on (Settings → Team → Workflow, API field
 `autoCloseChildIssues`), marking a parent Done marks every remaining
 sub-issue Done too, including when the GitHub integration closes the parent
-on a merged `Fixes <ID>`. That setting closed DEMO-380 without any work when
-its parent DEMO-374 merged. The opposite setting, **Parent auto-close**,
+on a merged `Fixes <ID>`: a child can reach Done without any work when its
+parent merges. The opposite setting, **Parent auto-close**,
 marks a parent Done once all its sub-issues are done. Neither setting is
 visible to `linearis`, so the plugin never relies on either: the close-out
 reads the children before the merge.

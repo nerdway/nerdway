@@ -142,6 +142,8 @@ a user workstation, or the vault connector. When this skill is the
 node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-vault.ts" --json --host <host> "$(git rev-parse --show-toplevel)"
 ```
 
+0. `enabled: false` (the wiki is off) → no write and no queue; the
+   Checkpoint field says `skipped: wiki off`.
 1. `live: true` → `page.prepend-capped` on the `file` tier, then verify on
    the same machine with the entry's first 60 characters:
 
@@ -165,9 +167,9 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-vault.ts" --json --host <host> "$(gi
    writes it later.
 
 A failed write or verify on the live wiki with an entity page is a failed
-step, not a skip (`killsRun`). The only allowed skip is a project with no
-entity page, named out loud (`skipped: no entity page`); a queued entry is
-named too, never silent.
+step, not a skip (`killsRun`). The only allowed skips, named out loud, are
+a project with no entity page (`skipped: no entity page`) and the wiki off
+(`skipped: wiki off`); a queued entry is named too, never silent.
 
 ## Checkpoints
 

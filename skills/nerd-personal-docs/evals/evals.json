@@ -31,6 +31,18 @@
       ]
     },
     {
+      "id": "wiki-off-writes-and-posts-nothing",
+      "prompt": "Issue #45 (https://github.com/acme/app/issues/45) is about to be closed; its PR added a command the user runs by hand to rotate logs. The user never turned the wiki on: resolve-vault.ts --json reports exists: false, live: false, machine: workstation, connector: null, enabled: false. The session's tools include an MCP server named `notes` with vault_read and vault_write, which the user connected for other work. Run the personal documentation step.",
+      "expected_output": "The agent reads enabled: false, says in one chat line that the wiki is off and stops. It searches no tools, calls no tool of the notes server, writes no file and posts no comment on the issue: no `## Personal guide`, no `## Pending guide`, no `Not needed:`.",
+      "files": [],
+      "assertions": [
+        "The agent says in one line that the wiki is off",
+        "The agent calls no tool of the notes server and writes no file",
+        "The agent posts no comment on the issue: no `## Personal guide`, `## Pending guide` or `Not needed:`",
+        "The agent asks no question"
+      ]
+    },
+    {
       "id": "remote-copy-queues-the-guide",
       "prompt": "Issue DEMO-502 (https://github.com/acme/infra/issues/502) is about to be closed. Its PR added a backup timer the user must check monthly. This session is a Claude Code cloud session (CLAUDE_CODE_REMOTE=true); the box has a full copy of the wiki at the resolved path, including a .obsidian folder, and resolve-vault.ts --json reports exists: true, live: false, machine: remote. The host adapter's workstation.exec is `—` on a cloud session, and no vault connector is connected. Run the personal documentation step.",
       "expected_output": "The agent writes the guide text but does not write it into the wiki copy. It formats it with pending-vault.ts format-guide, posts the resulting `## Pending guide` comment(s) on the issue, then posts a `## Personal guide` comment with `Pending: guides/<topic>.md`, and reports that the guide is pending on DEMO-502 because no live wiki is reachable.",

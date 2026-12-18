@@ -33,7 +33,8 @@ reversals listed below.
   this skill first, on the session model, with the issue ID:
   `nerdway:issue-workflow` in its close-out and `nerdway:auto-issue-mode`
   at the start of its close-out stage. `issue-close` itself only checks the
-  result (its Step 0) and stops the close-out when it is missing. Decide
+  result (its Step 0) and stops the close-out when it is missing; with the
+  wiki off neither runs it nor checks (`enabled: false`, below). Decide
   whether the work created or changed something the user uses, operates or
   may have to do by hand. If yes, write or update the guide. If no (a
   refactor, a test, a typo), say so in one line, post the not-needed comment
@@ -66,11 +67,15 @@ the user (ADR-0025, ADR-0028).
   needs the nerdway plugin install (README, Install)` and improvise no tracker
   or VCS command. `path` is `<WIKI>`, the wiki directory itself; every path
   below is relative to it.
+- `enabled: false`: the wiki is off. Say so in one chat line and stop,
+  drain included: nothing is written, queued or posted (no `Not needed:`
+  either), and the caller records `wiki-off`.
 - Take the first target that is reachable:
   1. `live: true`: write the file here, then verify (below).
-  2. A vault connector is connected (the probe of `## Tier` in
-     `${CLAUDE_PLUGIN_ROOT}/adapters/vault/mcp.md`): write the guide through
-     it and verify by reading it back, as that adapter's `## Verify` says.
+  2. The probe of `## Tier` in `${CLAUDE_PLUGIN_ROOT}/adapters/vault/mcp.md`
+     gives a connector (named, or confirmed by the user's yes to its one
+     question): write the guide through it and verify by reading it back,
+     as that adapter's `## Verify` says.
   3. The host adapter's `workstation.exec` has a recipe and a user
      workstation is reachable: run the probe there (it must print
      `live: true`), then the write and the verify, all on that machine.

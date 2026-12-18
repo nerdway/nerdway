@@ -5,8 +5,8 @@ description: >-
   Mechanically close out a tracker issue (Linear, GitHub Issues, GitLab
   Issues, Azure DevOps Boards, Jira Cloud) once the work
   is done: check the guide outcome the caller recorded with
-  nerd-personal-docs (verified or not needed continues; pending merges with
-  Refs and leaves the issue In Review; else it stops), check that every child of the issue is done (an unfinished child
+  nerd-personal-docs (verified, not needed or the wiki off continues;
+  pending merges with Refs and leaves the issue In Review; else it stops), check that every child of the issue is done (an unfinished child
   stops it before the merge), check that the PR/MR description is no longer
   the start draft (the caller writes the readiness description first), commit any
   leftover changes, push, merge the PR (GitHub, Azure DevOps) or MR (GitLab),
@@ -107,7 +107,16 @@ close-out, `auto-issue-mode`'s close-out stage) and records the outcome as a
 found by a search is not enough: only the verify line on the issue proves it
 reached the live wiki.
 
-1. Run `issue.read`, take the comment bodies oldest first as a JSON array of
+1. Run, from the repository:
+
+   ```bash
+   node ${CLAUDE_PLUGIN_ROOT}/scripts/resolve-vault.ts --json "$(git rev-parse --show-toplevel)"
+   ```
+
+   `enabled: false` (the wiki is off) → note **wiki off** and go to Step
+   0b: no `## Personal guide` comment is needed. Only this output decides
+   it; never conclude it from anything else.
+2. Run `issue.read`, take the comment bodies oldest first as a JSON array of
    strings (GitHub's `issue.read` JSON may be passed as it is) and pipe them
    to the reader:
 
@@ -116,14 +125,14 @@ reached the live wiki.
    ```
 
    It prints the newest `## Personal guide` outcome as JSON with a `kind`.
-2. `verified` (a `Guide:` line with the `Verified:` line of the verify
+3. `verified` (a `Guide:` line with the `Verified:` line of the verify
    command) or `not-needed` → note the guide path or the reason for the
    Report and go to Step 0b.
-3. `pending` (`Pending: <path>`: no live wiki was reachable and the guide is
+4. `pending` (`Pending: <path>`: no live wiki was reachable and the guide is
    queued on the issue) → note **guide pending** and go to Step 0b. Step 2b
    switches the magic word before the merge, and Step 5 writes `in-review`
    instead of `done`.
-4. Anything else (`none`, or `unverified`: a `Guide:` line without
+5. Anything else (`none`, or `unverified`: a `Guide:` line without
    `Verified:`) → stop — commit, push and merge nothing — and report exactly:
 
    > No verified guide for [<ID>](<url>): the issue has no `## Personal guide`
@@ -284,7 +293,7 @@ Confirm briefly what happened, formatting every identifier as a clickable
 Markdown link per *Clickable links* and *Asking the human to move a phase*
 in `${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md` (never a bare ID beside a
 URL): the guide check (the guide path with its verify line, the not-needed
-reason, or guide pending with the `Refs` switch), the children check (no
+reason, guide pending with the `Refs` switch, or wiki off), the children check (no
 children, or how many, all done), the description check (`readiness` or
 `manual`), committed (or clean), pushed, merged (`[PR #<n>](<prUrl>)` /
 `[MR !<n>](<mrUrl>)`, commit `[<shortSha>](<commitUrl>)`), now on

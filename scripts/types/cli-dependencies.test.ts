@@ -106,7 +106,7 @@ test("rejects a non-object payload", () => {
   assert.equal(validateContract(null, skillDirs).length, 1);
 });
 
-test("the node entry keeps 24.0.0 and names both cursor hooks", () => {
+test("the node entry keeps 24.0.0 and names the hooks", () => {
   const contract = JSON.parse(readFileSync(new URL("../../cli-dependencies.json", import.meta.url), "utf8")) as {
     clis: Array<{ id: string; minVersion: string; requiredBy: string[] }>;
   };
@@ -115,6 +115,10 @@ test("the node entry keeps 24.0.0 and names both cursor hooks", () => {
   assert.equal(node.minVersion, "24.0.0");
   assert.equal(node.requiredBy.includes("hooks/require-issue.ts"), true);
   assert.equal(node.requiredBy.includes("hooks/session-start.ts"), true);
+  assert.equal(node.requiredBy.includes("hooks/private-data.ts"), true);
+  const gh = contract.clis.find((item) => item.id === "gh");
+  assert.ok(gh);
+  assert.equal(gh.requiredBy.includes("hooks/private-data.ts"), true);
 });
 
 test("the acli entry is the Jira Cloud tracker CLI with unscoped-token headless auth", () => {

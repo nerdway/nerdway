@@ -35,19 +35,43 @@ test("UserPromptSubmit runs the issue reminder through the launcher with a short
   assert.deepEqual(config.hooks.UserPromptSubmit, [{ hooks: [{ type: "command", command: REMINDER, timeout: 5 }] }]);
 });
 
-test("PreToolUse gates only Bash git commit and git push through the launcher", () => {
+const PRIVATE_SHELL = `${LAUNCH} private-data --runtime claude --event shell`;
+const PRIVATE_MCP = `${LAUNCH} private-data --runtime claude --event mcp`;
+const WRITE_CLIS = ["gh", "glab", "linearis", "acli", "az"];
+
+test("PreToolUse gates Bash git commit and git push, and checks the tracker CLIs and MCP writes for private data, through the launcher", () => {
   assert.deepEqual(config.hooks.PreToolUse, [
     {
       matcher: "Bash",
       hooks: [
         { type: "command", if: "Bash(git commit *)", command: GATE, timeout: 5 },
         { type: "command", if: "Bash(git push *)", command: GATE, timeout: 5 },
+        ...WRITE_CLIS.map((cli) => ({ type: "command", if: `Bash(${cli} *)`, command: PRIVATE_SHELL, timeout: 5 })),
       ],
+    },
+    {
+      matcher: "mcp__.*([Cc]reate|[Uu]pdate|[Ee]dit|[Aa]dd|[Pp]ost|[Ww]rite|[Rr]eply|[Ss]ubmit|[Ss]ave).*",
+      hooks: [{ type: "command", command: PRIVATE_MCP, timeout: 5 }],
     },
   ]);
 });
 
-test("no Claude Code hook sets onFailure, so a broken issue hook lets the action through", () => {
+test("the MCP matcher takes tracker writes under any server name and leaves reads and other tools alone", () => {
+  const matcher = new RegExp(`^(?:${config.hooks.PreToolUse[1].matcher})$`);
+  for (const tool of ["mcp__github__add_issue_comment", "mcp__Linear__PostComment", "mcp__any_server__create_pull_request", "mcp__atlassian__editJiraIssue"]) {
+    assert.equal(matcher.test(tool), true, tool);
+  }
+  for (const tool of ["mcp__github__issue_read", "mcp__Linear__ListIssues", "Bash", "Edit", "Write"]) {
+    assert.equal(matcher.test(tool), false, tool);
+  }
+});
+
+test("the private-data hook's write table and the Bash filters name the same CLIs", async () => {
+  const { WRITE_CLIS: table } = await import("../scripts/lib/tracker-write.ts");
+  assert.deepEqual([...table].sort(), [...WRITE_CLIS].sort());
+});
+
+test("no Claude Code hook sets onFailure, so a broken issue or private-data hook lets the action through", () => {
   assert.equal(handlers().some((handler) => "onFailure" in handler), false);
 });
 

@@ -295,16 +295,22 @@ Print the created issue(s) as clickable Markdown links (`[DEMO-123](<url>)`
 from `issue.url`), following *Clickable links* and *Asking the human to
 move a phase* in `${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md`. Keep the
 literal token after `Wpisz` unlinked so the user can copy-paste it; every
-other identifier in the message is a clickable link. Substitute the
-captured ID and URL below, then point at the status-driven flow — do
-**not** offer to plan it yourself in this session:
+other identifier in the message is a clickable link.
+
+Then ask one question in the conversation language, with the host's native
+ask tool, else a numbered list ("tak", "yes" or "1" picks option 1).
+Shapes and the planner dispatch are in [reference.md](reference.md):
+
+1. **Plan in a subagent** (recommended) — the planning flow of `reference.md`.
+2. **Plan here** — run `nerdway:issue-workflow` with the captured ID to plan.
+3. **Stop for now** — substitute the captured ID and URL:
 
 > *Issue utworzone: [DEMO-123](<url>) — w Backlogu. Wpisz DEMO-123 w nowej
 > sesji lub wiadomości, aby rozpocząć planowanie.*
 
-Planning, implementation, and review are driven by the issue's phase on the tracker in
-`nerdway:issue-workflow` — keep creation and planning as separate,
-deliberate steps.
+On Hermes, Grok Bot, or a host with no `issue-planner` agent or no subagent
+tool, option 1 is left out and **Plan here** is the recommendation. Inside
+`nerdway:retro`'s loop, ask nothing: print option 3 and return.
 
 ## Related skills
 
@@ -313,6 +319,7 @@ deliberate steps.
   returns a confirmed outcome.
 - `nerdway:issue-workflow` — downstream: status-driven planning and
   implementation of an issue ID produced here.
+- `issue-planner` (agent) — writes the plan for step 7's first option.
 - `nerdway:determine-platform` — upstream: records the platform this skill
   files issues on; invoked from step 1 when none is configured.
 - `nerdway:auto-issue-mode` — runs this skill's creation flow without

@@ -41,3 +41,81 @@ test("no tracked plugin file uses the generic type-it phrase", () => {
   const offenders = files.filter((path) => read(path).includes(FORBIDDEN));
   assert.deepEqual(offenders, [], `${FORBIDDEN} must not appear outside ${THIS_TEST}`);
 });
+
+const REFERENCE = "skills/issue-writer/reference.md";
+const exists = (path: string) => {
+  try {
+    read(path);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+test("issue-writer step 7 offers plan in a subagent, plan here and stop, in that order, the first recommended", () => {
+  const step7 = read(SKILL).split("### 7.")[1]?.split("## Related skills")[0] ?? "";
+  const subagent = step7.indexOf("**Plan in a subagent**");
+  const here = step7.indexOf("**Plan here**");
+  const stop = step7.indexOf("**Stop for now**");
+  assert.ok(subagent > -1 && here > subagent && stop > here, "the three options appear in order");
+  assert.match(step7, /\*\*Plan in a subagent\*\* \(recommended\)/);
+  assert.match(step7, /conversation language/);
+  assert.match(step7, /\(reference\.md\)/);
+  assert.equal(read(SKILL).includes("do **not** offer to plan it yourself in this session"), false);
+});
+
+test("issue-writer drops the subagent option where the host has no issue-planner agent", () => {
+  const step7 = (read(SKILL).split("### 7.")[1] ?? "").replace(/\s+/g, " ");
+  assert.match(step7, /no `issue-planner` agent[^.]*option 1 is left out[^.]*\*\*Plan here\*\* is the recommendation/s);
+});
+
+test("the issue-writer reference runs the grill and the island in the main session before dispatching issue-planner", () => {
+  assert.ok(exists(REFERENCE), `${REFERENCE} exists`);
+  const reference = read(REFERENCE);
+  const grill = reference.indexOf("nerdway:grill");
+  const island = reference.indexOf("plan-context-fanout");
+  const dispatch = reference.indexOf("Dispatch `issue-planner`");
+  assert.ok(grill > -1 && island > grill && dispatch > island, "grill, then the island, then the dispatch");
+  assert.match(reference, /post-plan\.after-plan/);
+});
+
+test("issue-planner ships for Claude Code and Cursor without file-editing tools", () => {
+  const claude = read("agents/issue-planner.md");
+  assert.match(claude, /^name: issue-planner$/m);
+  assert.match(claude, /^disallowedTools: Edit, Write, NotebookEdit, Agent$/m);
+  const cursor = read(".cursor/agents/issue-planner.md");
+  assert.match(cursor, /^name: issue-planner$/m);
+  assert.match(cursor, /^tools: Read, Grep, Glob, Bash$/m);
+  for (const text of [claude, cursor]) {
+    assert.match(text, /never `in-progress`/);
+    assert.doesNotMatch(text, /\bgh issue\b|\blinearis\b|\bglab\b|\baz boards\b/);
+  }
+});
+
+test("issue-writer has eval cases for the post-create menu", () => {
+  const file = JSON.parse(read("skills/issue-writer/evals/evals.json")) as { evals: Array<{ id: string }> };
+  const ids = file.evals.map((evalCase) => evalCase.id);
+  for (const id of [
+    "post-create-menu-order",
+    "post-create-menu-polish-numbered",
+    "post-create-plan-in-subagent",
+    "post-create-plan-here",
+    "post-create-no-planner-agent",
+  ]) {
+    assert.ok(ids.includes(id), `evals.json has ${id}`);
+  }
+});
+
+test("the post-create menu keeps Hermes and Grok Bot on their own ask tools and off the planner subagent", () => {
+  const reference = read(REFERENCE).replace(/\s+/g, " ");
+  assert.match(reference, /Grok Bot `SendToUser`/);
+  assert.match(reference, /Hermes `clarify`/);
+  assert.match(reference, /Never on Hermes or Grok Bot/);
+  const step7 = (read(SKILL).split("### 7.")[1] ?? "").replace(/\s+/g, " ");
+  assert.match(step7, /On Hermes, Grok Bot, or a host with no `issue-planner` agent/);
+});
+
+test("issue-writer called from the retro loop prints the hand-off without the question", () => {
+  const step7 = (read(SKILL).split("### 7.")[1] ?? "").replace(/\s+/g, " ");
+  assert.match(step7, /Inside `nerdway:retro`'s loop, ask nothing: print option 3 and return\./);
+});

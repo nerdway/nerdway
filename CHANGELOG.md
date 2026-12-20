@@ -2,6 +2,12 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.105.0
+
+Filing an issue no longer ends with "type the ID in a new session". Once `issue-writer` has created it, the agent asks one question in your language: **plan in a subagent** (recommended), **plan here**, or **stop for now**, which prints the old message. With the subagent, the interview, the spec questions and the context gathering still happen in your conversation; a new `issue-planner` agent, which has no file-editing tools, then drafts and posts the plan, and your conversation keeps only a three-line report. On Hermes and Grok Bot the question offers plan here and stop, and the issues `retro` files keep the old message (see [`issue-writer`](docs/USER-GUIDE.md#issue-writer---file-a-new-issue)).
+
+[#110](https://github.com/nerdway/nerdway/issues/110)
+
 ## 0.104.0
 
 The nerdway plugin installs on the Hermes agent runtime. The repository now ships an Agent Plugins v1 manifest at its root, the only format Hermes installs, so `hermes plugins install nerdway/nerdway --enable` puts every skill into a Hermes profile and `hermes plugins update nerdway` keeps it current; Hermes loads no hooks, so the issue gate stays prose-enforced there. Nothing changes for Claude Code and Cursor users, and the version now moves in five manifest fields instead of four (see [Hermes](README.md#hermes)).

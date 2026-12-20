@@ -92,7 +92,7 @@ A topic that splits is split one of two ways, and `issue-writer` and `grill` nam
 
 ## Plugin agents
 
-Five read-only agents ship in `agents/` and register as `nerdway:<name>` in the same registry the Agent tool uses. They exist for the islands' mechanical roles, reading a diff or a source and returning data under a schema, so those roles run without the file-editing tools (no Edit, Write or NotebookEdit) instead of the default workflow subagent with full tools, and, where the role allows it, on a cheaper model than the session's. The islands select them per `agent()` call via `agentType`. The contract in `workflow-graph.json` is unchanged by this choice, because which agent runs a role is an execution parameter, not topology.
+Six agents ship in `agents/` and register as `nerdway:<name>` in the same registry the Agent tool uses. Five are read-only and exist for the islands' mechanical roles, reading a diff or a source and returning data under a schema, so those roles run without the file-editing tools (no Edit, Write or NotebookEdit) instead of the default workflow subagent with full tools, and, where the role allows it, on a cheaper model than the session's. The islands select them per `agent()` call via `agentType`. The contract in `workflow-graph.json` is unchanged by this choice, because which agent runs a role is an execution parameter, not topology.
 
 | Agent | Model | Tools | Called by |
 |---|---|---|---|
@@ -101,8 +101,11 @@ Five read-only agents ship in `agents/` and register as `nerdway:<name>` in the 
 | `nerdway:review-judge` | `inherit` (the session model) | Read | one judge per axis conflict of `review-verify`, only when one occurs |
 | `nerdway:review-synthesizer` | Haiku | Read | the summary writer of `review-verify` |
 | `nerdway:plan-gatherer` | Sonnet | the session's tools without Edit, Write, NotebookEdit and Agent, because an allowlist would have to name the user's vault connector; its prompt allows only read operations; preloads `nerdway:nerdbrain-search` | the five gatherers of `plan-context-fanout` |
+| `nerdway:issue-planner` | `inherit` (the session model) | the session's tools without Edit, Write, NotebookEdit and Agent; its prompt allows the adapter reads, one plan comment and one `todo` write | the planner subagent of `issue-writer` step 7 ([ADR-0034](adr/0034-planner-subagent-after-issue-creation.md)) |
 
 The sceptics of the review island keep the **session model** on purpose (`model: inherit`): they are the only quality gate, and their "when uncertain, refute" rule on a weaker model would refute everything. What they gain from a dedicated agent is the tool whitelist alone. The default workflow subagent was observed running `git checkout` in the repo during a review, which the whitelist plus the agent's read-only rule now rule out. The agents are not meant for direct delegation, and their descriptions say so. The `plugin.json` manifest does not list them, since the `agents` manifest field would replace the auto-discovered directory rather than add to it.
+
+The planner subagent is the one agent not bound to an island: `issue-writer` dispatches it after the user picks "plan in a subagent", once the main session has run the grill, the spec refinement and the `plan-context-fanout` island, so the planner neither asks the user nor needs the `Workflow` tool. It writes to the tracker, so its Cursor mirror has no `readonly`; it still has no file-editing tool.
 
 None of the agents quotes a tracker or VCS command. Their read-only Bash lists name adapter **operation IDs** (`issue.read`, `issue.read-relations`, `pr.view`, `pr.diff`, `pr.list-merged`, plus `issue.read-status`, `issue.list-active` and `issue.list-open` for the gatherer), and every other adapter operation is forbidden to them. Since a workflow script cannot read files, `issue-workflow` resolves the adapter paths and passes them to both islands as `args.platform.adapters`. An island hands the path to its agents in the prompt, and a missing adapter (`null`) becomes a `gaps` entry instead of a command from another platform.
 

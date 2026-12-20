@@ -250,6 +250,15 @@ the reducer (Cursor). One topology, two hosts — the payloads and stats are
 identical by construction.
 _Avoid_: runtime backend, executor (both suggest more than one topology)
 
+**Planner subagent**:
+The `issue-planner` agent that writes an issue's implementation plan when the
+user picks "plan in a subagent" after `issue-writer` creates the issue. It gets
+the settled grill outcome and the gathered context from the main session,
+posts the plan comment, writes `todo` and returns a short report; it has no
+file-editing tools and never asks the user (ADR 0034).
+_Avoid_: plan agent, planning island (the island gathers context; it does not
+write the plan)
+
 **Gate**:
 A point where progress waits on something outside the agent. `decision` gates
 carry a human choice and can only sit between islands, never inside one;

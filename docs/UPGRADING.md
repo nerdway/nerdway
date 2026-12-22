@@ -50,6 +50,7 @@ grep '"version"' ~/.cursor/plugins/local/nerdway/.claude-plugin/plugin.json
 | [One slug per repository, without credentials](#01000-one-slug-per-repository-without-credentials) | 0.100.0 | only if your remote carries a login, a token, `ssh://`, a port, `_` or is on Azure DevOps | rename the entity page in your wiki if its slug changed; rotate a token that reached a synced wiki or a backup | the `slug:` line at session start |
 | [Private data kept out of tracker writes](#01010-private-data-is-kept-out-of-tracker-writes) | 0.101.0 | only if your issues or PRs carry private data on purpose | none; list your own terms in `<config dir>/private-terms` | a write with a home path in its body is refused |
 | [Skill extensions, and `extensions` is a reserved name](#01030-skill-extensions-and-extensions-is-a-reserved-name) | 0.103.0 | only if a project's slug is `extensions` | none; such a project switches to the `repo` strategy or a `.nerdbrain-slug` override | `skill-extensions.ts list` |
+| [The drain reports what it cannot read](#01060-the-drain-reports-what-it-cannot-read) | 0.106.0 | no | update every machine that drains; once, `drain since <YYYY-MM-DD>` to find entries skipped before | the drain report lists unreadable comments with a reason |
 
 ## The plugin directory
 
@@ -387,6 +388,18 @@ and a pre-0.90 project directory named `extensions` is no longer moved into
 installed, every skill behaves as before.
 
 Skill extensions add your own steps to any skill; see [Skill extensions](USER-GUIDE.md#skill-extensions).
+
+## 0.106.0: the drain reports what it cannot read
+
+Earlier versions skipped a queued guide or Checkpoints entry without a word when its comment used the collapsed layout or had no `Page:` line. The drain now reads the collapsed layout and lists every queue comment it still cannot read, with the reason. Run it once over the time you have been using a session without your wiki, to find what was skipped:
+
+```text
+/nerdway:nerd-personal-docs drain since <YYYY-MM-DD>
+```
+
+For a comment the report calls unreadable, add the missing line to the comment and drain again, or delete the comment when its text is already in your wiki.
+
+Update the plugin on every machine that runs the drain. The `Entry:` line of a `## Checkpoint` answer now ends with a digest of the entry. This version still accepts older answers, but an older version does not recognize the new ones and would write those entries a second time.
 
 ## Upgrade order
 

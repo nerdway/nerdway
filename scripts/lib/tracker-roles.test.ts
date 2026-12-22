@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { checkHumanVoice } from "./human-voice.ts";
-import { formatCheckpointOutcome } from "./pending-vault.ts";
+import { formatCheckpointOutcome, formatPending } from "./pending-vault.ts";
 import { pluginVocabulary, readPlatformFile, trackerAdapterSources } from "./platform-read.ts";
 import {
   AGENT_WRITES,
@@ -231,6 +231,20 @@ test("guard: the collapsed answer to a queued checkpoint passes", () => {
   const verification = "verified entities/projects/acme.md 9 bytes sha256:111111111111 2026-12-22";
   const printed = formatCheckpointOutcome({ page: "entities/projects/acme.md", verification, entry: "- 2026-12-22 #7: plan accepted" });
   assert.deepEqual(guardRules(fold(printed)), []);
+});
+
+test("guard: every collapsed part of a long guide passes", () => {
+  const text = `# Acme app\n\n${"Run the export again.\n".repeat(300)}`;
+  const parts = formatPending({ kind: "guide", path: "guides/acme-app.md", mode: "create", entityPage: null, text }, 2000);
+  assert.ok(parts.length > 2);
+  for (const part of parts) assert.deepEqual(guardRules(fold(part)), [], part.split("\n")[0]);
+});
+
+test("guard: a heading nerdway does not write is still blocked", () => {
+  for (const heading of ["## No code in this repo", "## Summary", "## Pending guidelines", "## Pending guide (part one)", "## Grill decisions today"]) {
+    assert.ok(guardRules(fold(`${heading}\n\nFull record.\n`)).includes("heading"), heading);
+  }
+  assert.ok(guardRules("The export is fixed.\n\n## Grill decisions\n").includes("heading"), "a marker heading below the first line");
 });
 
 test("every skill with tracker writes points at the tracker-roles recipe", () => {

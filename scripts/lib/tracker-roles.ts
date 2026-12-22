@@ -43,6 +43,8 @@ export const MARKER_HEADINGS = [
   "## Checkpoint",
 ] as const;
 
+export const PENDING_GUIDE_PART = /^## Pending guide \(part (\d+)\/(\d+)\)$/;
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -81,9 +83,13 @@ export function composeCollapsed(humanText: string, agentText: string, marker?: 
   return [...head, humanText.trim(), "", "<details>", "<summary>Details</summary>", "", agentText.trim(), "", "</details>", ""].join("\n");
 }
 
+function isMarkerHeading(line: string): boolean {
+  return (MARKER_HEADINGS as readonly string[]).includes(line) || PENDING_GUIDE_PART.test(line);
+}
+
 export function humanPart(text: string): string {
   const lines = text.replace(/\r\n/g, "\n").split("\n");
-  if (lines.length > 0 && (MARKER_HEADINGS as readonly string[]).includes(lines[0].trim())) lines.shift();
+  if (lines.length > 0 && isMarkerHeading(lines[0].trim())) lines.shift();
   const end = lines.findIndex((line) => line.trim().toLowerCase().startsWith("<details"));
   return (end === -1 ? lines : lines.slice(0, end)).join("\n").trim();
 }

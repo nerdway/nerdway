@@ -34,13 +34,18 @@ ${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md
 ${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md
 ```
 
+Print an operation by its ID with
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
+and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
+`--section "<heading>"` for one section). Without a shell, or when the
+resolver cannot run, read the adapter file.
+
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
 directories up from this skill's base directory; when no `adapters/` directory
 is there, stop with `nerdway plugin root not found: this skill needs the
 nerdway plugin install (README, Install)` and improvise no tracker or VCS
-command. Run an operation by its ID from the adapter's `## Operations` table;
-a command of `—` means the tracker cannot do it — skip that step, never
-improvise a command. The cascade decision matches
+command. A command of `—` means the tracker cannot do it — skip that step,
+never improvise a command. The cascade decision matches
 `scripts/lib/board-rights.ts` (`decideLevel`, `dropLevel`).
 
 ## Cascade

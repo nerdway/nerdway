@@ -22,14 +22,18 @@ improvise** — those are out of scope; report and stop instead.
 
 ## Platform and adapters
 
-Tracker and VCS commands live in two adapter files at the plugin root. Read
-both before the preconditions, then run each operation by its ID from the
-adapter's `## Operations` table:
+Tracker and VCS commands live in two adapter files at the plugin root:
 
 ```
 ${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md
 ${CLAUDE_PLUGIN_ROOT}/adapters/vcs/<vcs>.md
 ```
+
+Print an operation by its ID with
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
+and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
+`--section "<heading>"` for one section). Without a shell, or when the
+resolver cannot run, read the adapter file.
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
 directories up from this skill's base directory; when no `adapters/` directory

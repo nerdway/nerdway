@@ -32,8 +32,7 @@ This applies to git init, README, GitHub repo, Linear project, and the nerdbrain
 This skill bootstraps a **Linear + GitHub** or a **GitHub Issues + GitHub**
 project — the only combinations it supports; `<tracker>` is `linear` or
 `github`, chosen in Step 2. Tracker and VCS commands live in adapter files at
-the plugin root, never in this skill; run each operation by its ID from the
-adapter's `## Operations` table:
+the plugin root, never in this skill:
 
 ```
 ${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md
@@ -43,6 +42,12 @@ ${CLAUDE_PLUGIN_ROOT}/adapters/vcs/github.md
 With `tracker: github` the adapter lists `team.*` and `project.*` as `—`: the
 GitHub repo is the container, so every team and project step below is skipped
 for it.
+
+Print an operation by its ID with
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
+and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
+`--section "<heading>"` for one section). Without a shell, or when the
+resolver cannot run, read the adapter file.
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
 directories up from this skill's base directory; when no `adapters/` directory

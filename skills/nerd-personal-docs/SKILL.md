@@ -147,6 +147,12 @@ outside the guide (chat reports, tracker comments, drain summaries):
 The caller passes the platform; when it did not, resolve it the way
 `nerdway:issue-close` does.
 
+Print an operation by its ID with
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
+and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
+`--section "<heading>"` for one section). Without a shell, or when the
+resolver cannot run, read the adapter file.
+
 ## Structure of a guide
 
 Write in the user's language, as one person to another: the language of the

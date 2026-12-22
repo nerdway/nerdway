@@ -21,14 +21,19 @@ Create well-formed tracker issues whose goals are specified clearly enough that
 ## Platform and adapters
 
 Tracker commands live in an adapter file at the plugin root, never in this
-skill. Run every operation by its ID from the adapter's `## Operations`
-table; its `## CLI` section carries the command gotchas (multi-line bodies,
+skill. The adapter's `## CLI` section carries the command gotchas (multi-line bodies,
 metadata flags), `## URL` the recipe behind `issue.url`, and `## Statuses` the
 state names:
 
 ```
 ${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md
 ```
+
+Print an operation by its ID with
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
+and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
+`--section "<heading>"` for one section). Without a shell, or when the
+resolver cannot run, read the adapter file.
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
 directories up from this skill's base directory; when no `adapters/` directory

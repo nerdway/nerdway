@@ -168,6 +168,12 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-vault.ts" --json --host <host> "$(gi
    `pending: queued on the issue`. `nerdway:nerd-personal-docs drain`
    writes it later.
 
+   Print an operation by its ID with
+   `node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
+   and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
+   `--section "<heading>"` for one section). Without a shell, or when the
+   resolver cannot run, read the adapter file.
+
 A failed write or verify on the live wiki with an entity page is a failed
 step, not a skip (`killsRun`). The only allowed skips, named out loud, are
 a project with no entity page (`skipped: no entity page`) and the wiki off

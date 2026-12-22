@@ -140,7 +140,12 @@ function closeWithNewline(text: string): string {
   return `${text.replace(/\n+$/, "")}\n`;
 }
 
-/** Read one comment body: a queue item, one part of a guide, a queue comment with the reason it cannot be read, or `null` for any other comment. */
+function fieldProblem(text: string, required: string): string {
+  return new RegExp(`^\\s*${required}:\\s*\\S`, "m").test(text)
+    ? `the \`${required}:\` line is not at the top in a paragraph of field lines only`
+    : `no \`${required}:\` line`;
+}
+
 function readQueueComment(body: string): QueueComment | null {
   const { first, rest: afterHeading } = splitFirstLine(normalize(body).replace(/^\n+/, ""));
   const named = QUEUE_COMMENT.exec(first);
@@ -154,12 +159,12 @@ function readQueueComment(body: string): QueueComment | null {
   const collapsed = read === null;
   if (read === null) {
     const block = collapsedRecord(afterHeading);
-    if ("missing" in block) return { queue, reason: block.missing === "closing tag" ? "the collapsed block is not closed" : `no \`${required}:\` line` };
+    if ("missing" in block) return { queue, reason: block.missing === "closing tag" ? "the collapsed block is not closed" : fieldProblem(afterHeading, required) };
     const inner = splitFirstLine(block.record);
     const repeated = queueHeading(inner.first);
     if (repeated?.queue === queue) heading = { queue, part: repeated.part ?? heading.part };
     read = readFields(repeated === null ? block.record : inner.rest, required);
-    if (read === null) return { queue, reason: `no \`${required}:\` line` };
+    if (read === null) return { queue, reason: fieldProblem(block.record, required) };
   }
 
   const { fields, rest } = read;
@@ -172,45 +177,80 @@ function readQueueComment(body: string): QueueComment | null {
   return "reason" in guide ? { queue, reason: guide.reason } : { item: guide };
 }
 
-type QueuedAt<T> = { index: number; item: T };
-type Queued = { items: QueuedAt<Pending>[]; unreadable: UnreadableItem[] };
+type QueuedPart = { index: number; part: GuidePart };
+type QueuedItem = { index: number; item: Pending };
+type Rejected = { last: number; item: UnreadableItem };
+type Queued = { items: QueuedItem[]; unreadable: Rejected[] };
+
+/**
+ * Split the parts of one path and total into the times the guide was queued.
+ * Parts carry no version, so only the order the queue writes them in, 1 to
+ * `total` in a row, proves that they belong together; what is left between two
+ * such runs is one set each.
+ */
+function partSets(parts: readonly QueuedPart[]): QueuedPart[][] {
+  const sets: QueuedPart[][] = [];
+  let loose: QueuedPart[] = [];
+  for (let at = 0; at < parts.length; ) {
+    const run = parts.slice(at, at + parts[at].part.total);
+    if (run.length === parts[at].part.total && run.every(({ part }, offset) => part.index === offset + 1)) {
+      if (loose.length > 0) sets.push(loose);
+      sets.push(run);
+      loose = [];
+      at += run.length;
+    } else {
+      loose.push(parts[at]);
+      at++;
+    }
+  }
+  return loose.length > 0 ? [...sets, loose] : sets;
+}
+
+function joinParts(set: readonly QueuedPart[]): PendingGuide | { reason: string; torn: boolean } {
+  const { path, total } = set[0].part;
+  const byIndex = new Map(set.map(({ part }) => [part.index, part]));
+  const missing = Array.from({ length: total }, (_, at) => at + 1).filter((number) => !byIndex.has(number));
+  const first = byIndex.get(1);
+  if (first === undefined || missing.length > 0) return { reason: `missing parts ${missing.join(", ")} of ${total} of ${path}`, torn: true };
+  if (set.some(({ part }) => byIndex.get(part.index)?.text !== part.text)) return { reason: `parts of more than one version of ${path}`, torn: true };
+  const text = [...byIndex.values()].sort((a, b) => a.index - b.index).map((part) => part.text).join("");
+  const guide = guideFrom(first.fields, byIndex.get(total)?.collapsed ? closeWithNewline(text) : text);
+  return "reason" in guide ? { ...guide, torn: false } : guide;
+}
 
 function readQueue(bodies: readonly string[]): Queued {
-  const items: QueuedAt<Pending>[] = [];
-  const unreadable: UnreadableItem[] = [];
-  const sets = new Map<string, { index: number; path: string; total: number; parts: Map<number, GuidePart> }>();
-  const reject = (index: number, queue: Queue, reason: string) => unreadable.push({ kind: "unreadable", queue, comment: index + 1, reason });
+  const items: QueuedItem[] = [];
+  const unreadable: Rejected[] = [];
+  const partsByGuide = new Map<string, QueuedPart[]>();
+  const reject = (index: number, last: number, queue: Queue, reason: string) =>
+    unreadable.push({ last, item: { kind: "unreadable", queue, comment: index + 1, reason } });
   bodies.forEach((body, index) => {
     const read = readQueueComment(body);
     if (read === null) return;
-    if ("reason" in read) reject(index, read.queue, read.reason);
+    if ("reason" in read) reject(index, index, read.queue, read.reason);
     else if ("item" in read) items.push({ index, item: read.item });
     else {
-      const { path, total } = read.part;
-      const key = `${total} ${path}`;
-      const set = sets.get(key) ?? { index, path, total, parts: new Map<number, GuidePart>() };
-      set.parts.set(read.part.index, read.part);
-      sets.set(key, set);
+      const key = `${read.part.total} ${read.part.path}`;
+      partsByGuide.set(key, [...(partsByGuide.get(key) ?? []), { index, part: read.part }]);
     }
   });
-  const torn: { index: number; path: string; reason: string }[] = [];
-  for (const { index, path, total, parts } of sets.values()) {
-    const numbers = Array.from({ length: total }, (_, at) => at + 1);
-    const missing = numbers.filter((number) => !parts.has(number));
-    const first = parts.get(1);
-    if (first === undefined || missing.length > 0) {
-      torn.push({ index, path, reason: `missing parts ${missing.join(", ")} of ${total} of ${path}` });
-      continue;
-    }
-    const text = numbers.map((number) => parts.get(number)?.text ?? "").join("");
-    const guide = guideFrom(first.fields, parts.get(total)?.collapsed ? closeWithNewline(text) : text);
-    if ("reason" in guide) reject(index, "guide", guide.reason);
-    else items.push({ index, item: guide });
+  const torn: { index: number; last: number; path: string; reason: string }[] = [];
+  for (const set of [...partsByGuide.values()].flatMap(partSets)) {
+    const { index, part } = set[0];
+    const last = set[set.length - 1].index;
+    const guide = joinParts(set);
+    if (!("reason" in guide)) items.push({ index: last, item: guide });
+    else if (guide.torn) torn.push({ index, last, path: part.path, reason: guide.reason });
+    else reject(index, last, "guide", guide.reason);
   }
-  for (const { index, path, reason } of torn) {
-    if (!items.some(({ item }) => item.kind === "guide" && item.path === path)) reject(index, "guide", reason);
+  for (const { index, last, path, reason } of torn) {
+    const queuedAgain = items.some((queued) => queued.index > last && queued.item.kind === "guide" && queued.item.path === path);
+    if (!queuedAgain) reject(index, last, "guide", reason);
   }
-  return { items, unreadable: unreadable.sort((a, b) => a.comment - b.comment) };
+  return {
+    items: items.sort((a, b) => a.index - b.index),
+    unreadable: unreadable.sort((a, b) => a.item.comment - b.item.comment),
+  };
 }
 
 /** Read every complete queue item from the issue's comment bodies (oldest first). */
@@ -314,20 +354,23 @@ function answers(body: string, item: PendingCheckpoint): boolean {
  * `## Personal guide` outcome is `Pending:` for its path; a checkpoint is open
  * until a later verified `## Checkpoint` comment names its page and either
  * names its entry (`Entry:`, on older answers without the digest) or names no
- * entry, as answers written before the `Entry:` line do. An unreadable checkpoint has no answer to close it; an
- * unreadable guide is closed by a later verified or not-needed outcome.
+ * entry, as answers written before the `Entry:` line do. An unreadable
+ * checkpoint has no answer to close it; an unreadable guide is closed by a
+ * later verified or not-needed outcome, so it holds back an older guide, whose
+ * outcome would close it unwritten.
  */
 export function openPending(bodies: readonly string[]): (Pending | UnreadableItem)[] {
   const outcome = latestGuideOutcome(bodies);
   const { items, unreadable } = readQueue(bodies);
-  const guides: PendingGuide[] = [];
+  const guides: { index: number; item: PendingGuide }[] = [];
   const checkpoints: PendingCheckpoint[] = [];
   for (const { index, item } of items) {
-    if (item.kind === "guide") guides.push(item);
+    if (item.kind === "guide") guides.push({ index, item });
     else if (!bodies.slice(index + 1).some((later) => answers(later, item))) checkpoints.push(item);
   }
-  const pendingGuide = outcome.kind === "pending" ? guides.filter((item) => item.path === outcome.path).at(-1) : undefined;
+  const pendingGuide = outcome.kind === "pending" ? guides.filter(({ item }) => item.path === outcome.path).at(-1) : undefined;
   const closesGuide = (body: string) => ["verified", "not-needed"].includes(parseGuideOutcome(body).kind);
-  const reported = unreadable.filter((item) => item.queue === "checkpoint" || !bodies.slice(item.comment).some(closesGuide));
-  return [...(pendingGuide === undefined ? [] : [pendingGuide]), ...checkpoints, ...reported];
+  const reported = unreadable.filter(({ item }) => item.queue === "checkpoint" || !bodies.slice(item.comment).some(closesGuide));
+  const heldBack = pendingGuide === undefined || reported.some(({ last, item }) => item.queue === "guide" && last > pendingGuide.index);
+  return [...(heldBack ? [] : [pendingGuide.item]), ...checkpoints, ...reported.map(({ item }) => item)];
 }

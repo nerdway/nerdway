@@ -289,3 +289,45 @@ test("one answer closes one of two entries that share 60 characters", () => {
   const signed = `## Pending checkpoint\n\nPage: ${review.page}\n\n${review.entry}${FOOTER}`;
   assert.deepEqual(openPending([signed, answer]), [], "a signature below the entry does not change what the answer names");
 });
+
+test("an incomplete newer update of a guide is reported and holds back the older text", () => {
+  const pending = formatGuideOutcome({ kind: "pending", path: guide.path });
+  const old = { ...guide, text: "old\n" };
+  const oldParts = formatPending({ ...guide, text: `${"old ".repeat(600)}end\n` }, 1000);
+  const newParts = formatPending({ ...guide, text: `${"new ".repeat(600)}end\n` }, 1000);
+  assert.equal(oldParts.length, newParts.length);
+  const total = newParts.length;
+  const missing = Array.from({ length: total - 1 }, (_, at) => at + 2).join(", ");
+  const report = (comment: number) => ({ kind: "unreadable", queue: "guide", comment, reason: `missing parts ${missing} of ${total} of ${guide.path}` });
+  assert.deepEqual(openPending([...formatPending(old), pending, newParts[0], pending]), [report(3)]);
+  assert.deepEqual(openPending([...oldParts, pending, newParts[0], pending]), [report(total + 2)], "parts of two versions are never joined");
+  const noMode = `## Pending guide\n\nPath: ${guide.path}\n\nnew`;
+  assert.deepEqual(openPending([...formatPending(old), pending, noMode, pending]).map((item) => item.kind), ["unreadable"]);
+});
+
+test("the newest complete copy of a guide wins, whole or in parts, also after a torn one", () => {
+  const pending = formatGuideOutcome({ kind: "pending", path: guide.path });
+  const fresh = { ...guide, text: `${"new ".repeat(600)}end\n` };
+  const parts = formatPending(fresh, 1000);
+  assert.deepEqual(openPending([parts[0], parts[2], ...parts, pending]), [fresh]);
+  assert.deepEqual(openPending([parts[0], ...parts.slice(2), parts[1], pending]), [fresh], "a missing part posted later completes the set");
+  assert.deepEqual(openPending([...parts, pending, ...formatPending(guide), pending]), [guide]);
+});
+
+test("loose parts of two versions are reported, never joined", () => {
+  const pending = formatGuideOutcome({ kind: "pending", path: guide.path });
+  const [old, fresh] = ["old ", "new "].map((word) => formatPending({ ...guide, text: `${word.repeat(600)}end\n` }, 1000));
+  const rest = fresh.slice(1).reverse();
+  assert.deepEqual(openPending([old[0], fresh[0], ...rest, pending]), [
+    { kind: "unreadable", queue: "guide", comment: 1, reason: `parts of more than one version of ${guide.path}` },
+  ]);
+  assert.deepEqual(openPending([fresh[0], fresh[0], ...rest, pending]).map((item) => item.kind), ["guide"], "the same part twice is no conflict");
+});
+
+test("a queue comment whose field line runs into the text gets that reason", () => {
+  const reason = "the `Page:` line is not at the top in a paragraph of field lines only";
+  for (const body of [
+    `## Pending checkpoint\n\nPage: ${checkpoint.page}\n${checkpoint.entry}\n`,
+    composeCollapsed("Waits.", `Page: ${checkpoint.page}\n${checkpoint.entry}`, "## Pending checkpoint"),
+  ]) assert.deepEqual(openPending([body]), [{ kind: "unreadable", queue: "checkpoint", comment: 1, reason }]);
+});

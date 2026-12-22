@@ -7,6 +7,11 @@ through `clarify` with a numbered-list fallback on a synthetic skip;
 workstation writes through the agent's own shell. The issue gate stays
 prose-enforced — the Hermes runtime has no `PreToolUse` hook.
 
+*Amended by ADR-0035 (2026-12-22): every host now asks how to go on after the
+plan. Claude Code and Cursor no longer end with the prose ask, and the Grok
+Bot and Hermes options changed; the axis, its operations and the plan hard
+gate are unchanged.*
+
 *Amended by ADR-0013 (DEMO-481): `nerd-orchestrate` reuses `host.detect` for AIM dispatch and does not add an `orchestrate.parallel` operation; see ADR-0013.*
 
 Interactive `issue-workflow` used one host-agnostic close of the planning

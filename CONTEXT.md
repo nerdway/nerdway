@@ -250,6 +250,15 @@ the reducer (Cursor). One topology, two hosts — the payloads and stats are
 identical by construction.
 _Avoid_: runtime backend, executor (both suggest more than one topology)
 
+**Implementer subagent**:
+The `general-purpose` agent that runs Start and the implementation of one
+issue when the user picks "implement in a subagent" after the plan is posted.
+It commits, opens the PR/MR, verifies the criteria, writes the readiness
+description and returns a short report; it never asks the user, writes a phase
+or starts the review (ADR 0035).
+_Avoid_: executor (the dispatch decision's word for who implements a plan),
+implementation agent
+
 **Planner subagent**:
 The `issue-planner` agent that writes an issue's implementation plan when the
 user picks "plan in a subagent" after `issue-writer` creates the issue. It gets

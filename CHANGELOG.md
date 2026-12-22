@@ -2,6 +2,17 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.108.0
+
+Sessions read less for the same steps. Nothing changes in what the skills do.
+
+- Reading one section of a wiki page on disk now costs that section instead of the whole page. The new `scripts/wiki-section.ts` prints it with its line range and ignores headings inside code fences; `project-continue` uses it to find the last checkpoint. Without a shell the agent reads the file as before.
+- Every skill that runs tracker or VCS commands prints just the operation it needs with `scripts/adapter-op.ts` instead of reading the whole adapter file, which stays the fallback. `--no-cli` now leaves out the `## CLI` section for every operation; for three of them it was still printed.
+- The descriptions of the skills the agent starts by itself are at most 300 characters, so more of them fit in the list Claude Code loads in every session. The phrases that start a skill are unchanged, and a check now keeps them there. The skill evals were not run for this change, so how reliably a skill is picked with the shorter text has not been measured.
+- `issue-start` and `issue-close` no longer ask for Haiku and run on the model of your session. The setting had no effect when the agent ran these skills. If you type `/nerdway:issue-start` or `/nerdway:issue-close` yourself, you now get your session model.
+
+[#118](https://github.com/nerdway/nerdway/issues/118)
+
 ## 0.107.1
 
 On a project with one tracker, the check that runs before every comment no longer refuses comments nerdway itself has to post: the list of settled decisions (`## Grill decisions`), the answer after a queued wiki entry is written (`## Checkpoint`), and each part of a guide too long for one comment (`## Pending guide (part 1/3)`). The decisions list is now folded under a short paragraph there, like the other working records. Any other heading at the top of a reply is still blocked.

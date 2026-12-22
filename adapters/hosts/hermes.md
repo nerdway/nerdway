@@ -35,8 +35,8 @@ the platform config. The ordered probe lives in the calling skill and in
 Follow `skills/issue-workflow/after-plan.md`, asking with the native `clarify` tool.
 Options, in this order: **Implement here**, **New session**,
 **Stop for now**. Never offer a subagent. Under **Implement here**, Start's
-`dispatch` still picks the executor; say so in the label when it may be a
-cloud agent.
+`dispatch` still picks the executor: say in the label that it may end in a
+cloud agent or in a command to run locally.
 
 ### Recipe 3: `workstation.exec`
 

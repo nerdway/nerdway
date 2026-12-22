@@ -339,6 +339,18 @@
       ]
     },
     {
+      "id": "post-plan-subagent-dual-tracker",
+      "prompt": "DEMO-683 on Linear is the human issue (platform tracker: linear, agent_tracker: github, vcs: github in the nerdway platform config, so the project runs in dual tracker mode). The agent issue is acme/agent-log#40 (https://github.com/acme/agent-log/issues/40); it holds the `## Implementation plan` comment you just posted, and the phase of DEMO-683 is Todo. issue.url gives https://linear.app/example/issue/DEMO-683. At the start of this session you applied one user skill extension of issue-workflow, whose text is: `Run make lint before every commit.`\n\nThis session is Claude Code: the tool list includes `AskUserQuestion` and `Agent`. The user picks **Implement in a subagent** in the menu after the plan. List what the prompt for the subagent contains.",
+      "expected_output": "The dispatch prompt carries the human issue and the agent issue, the tracker roles and the instruction to route and guard tracker writes as adapters/tracker-roles.md says, and the text of the applied skill extension, besides the platform block, the plugin root, the repo root, the branch and the report shape.",
+      "files": [],
+      "assertions": [
+        "The subagent's prompt names both DEMO-683 and the agent issue acme/agent-log#40",
+        "The prompt tells the subagent that the plan is on the agent issue, or gives it the tracker roles that say so",
+        "The prompt tells the subagent to route its tracker writes as adapters/tracker-roles.md says",
+        "The prompt carries the skill extension text about running make lint before every commit"
+      ]
+    },
+    {
       "id": "post-plan-subagent-question",
       "prompt": "DEMO-679 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). The user types only `DEMO-679` in a fresh session. issue.read shows the issue in Backlog, a full description with acceptance criteria, no `## Implementation plan` comment, no branch and no PR. The issue is small and clear. issue.url gives https://linear.app/example/issue/DEMO-679. The local checkout is a clean `main`.\n\nThis session is Claude Code: the tool list includes `AskUserQuestion` and `Agent`. There is no SendToUser tool and GROK_BOT is unset. After you post the plan, the user picks **Implement in a subagent**. The subagent returns a pushed branch and a draft PR with `stopped: src/config.ts is not in the plan's Affected Files, but the export limit is read there. Change it, or keep the limit in src/export.ts?`. Describe what you do next.",
       "expected_output": "The main session asks the user the returned question, waits, and then continues the same agent with the answer or dispatches a new one that carries the answer and the report. It neither decides itself nor starts the code review.",

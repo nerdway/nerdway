@@ -89,6 +89,16 @@ test("the implementing subagent never asks, reviews, merges or writes a phase", 
   assert.match(menu, /this session asks about the code review and runs it/);
 });
 
+test("the implementing subagent gets the tracker roles and the applied skill extensions", () => {
+  const menu = compact("skills/issue-workflow/after-plan.md");
+  assert.match(menu, /in dual tracker mode, the agent issue's ID and URL/);
+  assert.match(menu, /every tracker write as `\$\{CLAUDE_PLUGIN_ROOT\}\/adapters\/tracker-roles\.md` says, its guard included/);
+  assert.match(menu, /`issue-workflow` skill extensions this session applied, verbatim/);
+  const dual = bodyOf(requiredCase("skills/issue-workflow/evals/evals.json", "post-plan-subagent-dual-tracker"));
+  assert.match(dual, /agent issue/);
+  assert.match(dual, /skill extension/);
+});
+
 test("a menu pick on Claude Code or Cursor is the executor choice, and dispatch still decides elsewhere", () => {
   const start = compact("skills/issue-workflow/implementation.md");
   assert.match(start, /\*\*Implement here\*\* or \*\*Implement in a subagent\*\* in the after-plan menu on Claude Code or Cursor[^.]*skip `dispatch`/);

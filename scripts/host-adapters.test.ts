@@ -65,6 +65,12 @@ test("hermes and grok-bot never offer the subagent", () => {
   for (const host of ["hermes", "grok-bot"]) assert.deepEqual(offeredOptions(host), OPTIONS.slice(1));
 });
 
+test("hermes and grok-bot say when implement here may run elsewhere", () => {
+  for (const host of ["hermes", "grok-bot"]) {
+    assert.match(afterPlanRecipe(host), /say in the label that it may end in a cloud agent or in a command to run locally/);
+  }
+});
+
 test("every host asks with its own tool and points at the shared menu", () => {
   const tools = { "grok-bot": "SendToUser", hermes: "clarify", "claude-code": "AskUserQuestion", cursor: "AskQuestion" };
   for (const [host, tool] of Object.entries(tools)) {

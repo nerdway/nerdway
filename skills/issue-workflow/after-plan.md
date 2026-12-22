@@ -42,13 +42,19 @@ the record of that choice, never before the pick.
    step 4 when the checkout is not on the base branch: a subagent cannot ask.
 2. **Dispatch one `general-purpose` agent** (`generalPurpose` on Cursor) and
    leave the checkout alone while it runs. Its prompt carries the issue ID and
-   URL, the resolved platform block (adapter paths, status strategy and map),
-   the plugin root, the repo root, the settled branch, that the user picked
-   where to implement, the report shape below, and these instructions:
+   URL; the resolved platform block (adapter paths, status strategy and map);
+   the tracker roles and, in dual tracker mode, the agent issue's ID and URL
+   and its adapter path; the plugin root, the repo root and the settled
+   branch; that the user picked where to implement; the text of the
+   `issue-workflow` skill extensions this session applied, verbatim; the
+   report shape below; and these instructions:
    - follow `${CLAUDE_PLUGIN_ROOT}/skills/issue-workflow/implementation.md`
      steps 4 to 6b, with the issue's plan comment as the plan; an existing
      branch and PR/MR are continued, not created again;
    - commit and push as work lands;
+   - route every tracker write as
+     `${CLAUDE_PLUGIN_ROOT}/adapters/tracker-roles.md` says, its guard
+     included;
    - never ask the user: where a step needs the user's answer (a file outside
      the plan, a spec change, a missing test approach, `nerdway:debug` out of
      fixes), stop and return the question with its options;

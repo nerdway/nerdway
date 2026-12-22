@@ -280,8 +280,7 @@ test("an answer with a 60-character Entry line still closes its entry", () => {
 test("a Checkpoint answer in the collapsed layout still closes the entry it names", () => {
   const other: PendingCheckpoint = { ...checkpoint, entry: "- 2026-11-24 #7: merged; next: release" };
   const verification = "verified entities/projects/github-com-acme-app.md 9 bytes sha256:111111111111 2026-11-24";
-  const [heading, ...record] = formatCheckpointOutcome({ page: checkpoint.page, verification, entry: checkpoint.entry }).split("\n");
-  const folded = composeCollapsed("The queued entry is written now.", record.join("\n"), heading);
+  const folded = collapse(formatCheckpointOutcome({ page: checkpoint.page, verification, entry: checkpoint.entry }), "The queued entry is written now.");
   assert.deepEqual(openPending([...formatPending(checkpoint), ...formatPending(other), folded]), [other]);
 });
 

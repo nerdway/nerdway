@@ -1,6 +1,5 @@
 ---
 name: issue-close
-model: haiku
 description: >-
   Mechanically close out a tracker issue (Linear, GitHub Issues, GitLab
   Issues, Azure DevOps Boards, Jira Cloud) once the work
@@ -11,8 +10,7 @@ description: >-
   the start draft, commit
   leftover changes to tracked files (an untracked file stops it), push, merge
   the PR/MR with the method of `pr.merge_method`, switch the checkout to the
-  PR/MR base branch, and move the issue to done. Purely procedural, pinned to
-  Haiku to keep it cheap. Invoked by
+  PR/MR base branch, and move the issue to done. Purely procedural. Invoked by
   issue-workflow's close-out, or directly when the user asks to
   close/merge/finish an issue ("domknij", "zamknij", "zmerguj i zamknij", "close
   out", "merge and close"). Tracker and VCS commands come from the platform
@@ -106,7 +104,7 @@ writes still target the human issue. This skill posts no comment on the
 human issue; the caller already posted the resolution.
 
 This skill never writes the guide. The caller writes it beforehand with
-`nerdway:nerd-personal-docs` on the session model (`issue-workflow`'s
+`nerdway:nerd-personal-docs` (`issue-workflow`'s
 close-out, `auto-issue-mode`'s close-out stage) and records the outcome as a
 `## Personal guide` comment; this step only reads that comment. A guide file
 found by a search is not enough: only the verify line on the issue proves it
@@ -328,7 +326,7 @@ and why with `[<ID>](<url>)`.
 - `nerdway:issue-workflow` — the status-driven workflow whose close-out
   phase delegates here.
 - `nerdway:nerd-personal-docs` — writes the guide Step 0 checks; the
-  caller runs it before this skill, on the session model.
+  caller runs it before this skill.
 - `nerdway:issue-start` — the mirror chain at the other end of the issue:
   branch, start commit, push, draft PR/MR.
 - `nerdway:determine-platform` — records the platform this skill reads.

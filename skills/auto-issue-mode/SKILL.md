@@ -242,8 +242,7 @@ dispatching the next.
    step as `issue-workflow`'s Session summary, with the pre-merge branch and
    HEAD. A Session summary comment alone is not enough. Then run
    `nerdway:nerd-personal-docs` with the ID and
-   platform: this subagent runs on the session model, so the guide is not
-   written on `issue-close`'s Haiku. It writes or updates the user's guide in
+   platform. It writes or updates the user's guide in
    the live wiki and verifies it there, or queues it on the issue when no
    live wiki is reachable, and records a `## Personal guide` comment
    (`Guide:` plus `Verified:`, `Pending:`, or `Not needed:`). Then run

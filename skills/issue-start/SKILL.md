@@ -1,6 +1,5 @@
 ---
 name: issue-start
-model: haiku
 description: >-
   Mechanically start work on a tracker issue (Linear, GitHub Issues, GitLab
   Issues, Azure DevOps Boards, Jira Cloud) already in
@@ -8,8 +7,7 @@ description: >-
   checkout of the base branch (config, host default or origin/HEAD), make the empty start-of-work commit, push with upstream, and open a
   draft PR (GitHub, Azure DevOps) or MR (GitLab) carrying the `Fixes`
   magic word followed by the issue ID. Purely
-  procedural with explicit commands and no multi-step reasoning — pinned to
-  Haiku (the `model` frontmatter above) to keep it cheap. Invoked by
+  procedural with explicit commands and no multi-step reasoning. Invoked by
   issue-workflow's Start step, or directly when the user asks to start an
   issue ("zacznij", "rozpocznij", "start DEMO-123", "start #123", "open the PR
   for").

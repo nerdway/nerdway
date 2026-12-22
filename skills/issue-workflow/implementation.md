@@ -32,7 +32,7 @@ invoke `nerdbrain-wiki` to append/update the superseding decision under
 
 The mechanical part of Start — branch from the issue's native `branchName`,
 empty start commit, push with upstream, draft PR/MR carrying the `Fixes <ID>`
-magic word — is the **`nerdway:issue-start`** chain (Haiku), the mirror of
+magic word — is the **`nerdway:issue-start`** chain, the mirror of
 `issue-close` at the other end of the issue. The chain asks no questions and
 requires a clean checkout of the base branch (`## Base branch` in
 `${CLAUDE_PLUGIN_ROOT}/adapters/platform.md`), so settle the branch question

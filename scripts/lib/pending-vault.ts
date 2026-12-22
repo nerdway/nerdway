@@ -5,6 +5,8 @@
  * Paths are relative to the resolved wiki directory `<WIKI>`.
  */
 
+import { collapsedRecord } from "./tracker-roles.ts";
+
 export const GITHUB_COMMENT_LIMIT = 65536;
 
 export interface PendingGuide {
@@ -34,6 +36,7 @@ const GUIDE_HEADING = "## Pending guide";
 const CHECKPOINT_HEADING = "## Pending checkpoint";
 const OUTCOME_HEADING = "## Personal guide";
 const PART = /^## Pending guide \(part (\d+)\/(\d+)\)$/;
+const QUEUE_COMMENT = /^## Pending (checkpoint|guide)(?=\s|$)/;
 
 function normalize(body: string): string {
   return body.replace(/\r\n?/g, "\n");
@@ -66,64 +69,105 @@ export function formatPending(item: Pending, limit: number = GITHUB_COMMENT_LIMI
   }
 }
 
-function splitHead(body: string): { heading: string; fields: Map<string, string>; rest: string } | null {
-  const text = normalize(body);
-  const headingEnd = text.indexOf("\n\n");
-  if (headingEnd === -1) return null;
-  const heading = text.slice(0, headingEnd).trim();
-  const afterHeading = text.slice(headingEnd + 2);
-  const fieldsEnd = afterHeading.indexOf("\n\n");
-  const fieldBlock = fieldsEnd === -1 ? afterHeading : afterHeading.slice(0, fieldsEnd);
-  const rest = fieldsEnd === -1 ? "" : afterHeading.slice(fieldsEnd + 2);
-  const fields = new Map<string, string>();
-  for (const line of fieldBlock.split("\n")) {
-    const match = /^([A-Za-z][A-Za-z ]*):\s*(.*)$/.exec(line.trim());
+type Queue = Pending["kind"];
+type Fields = Map<string, string>;
+type GuidePart = { path: string; index: number; total: number; fields: Fields; text: string; collapsed: boolean };
+type QueueComment = { item: Pending } | { part: GuidePart } | { queue: Queue; reason: string };
+type Heading = { queue: Queue; part: { index: number; total: number } | null };
+
+const REQUIRED_FIELD: Record<Queue, string> = { checkpoint: "Page", guide: "Path" };
+
+function splitFirstLine(text: string): { first: string; rest: string } {
+  const end = text.indexOf("\n");
+  return end === -1 ? { first: text.trim(), rest: "" } : { first: text.slice(0, end).trim(), rest: text.slice(end + 1).replace(/^\n/, "") };
+}
+
+function queueHeading(line: string): Heading | null {
+  if (line === CHECKPOINT_HEADING) return { queue: "checkpoint", part: null };
+  if (line === GUIDE_HEADING) return { queue: "guide", part: null };
+  const part = PART.exec(line);
+  return part === null ? null : { queue: "guide", part: { index: Number(part[1]), total: Number(part[2]) } };
+}
+
+function readFields(text: string, required: string): { fields: Fields; rest: string } | null {
+  const end = text.indexOf("\n\n");
+  const fields: Fields = new Map();
+  for (const row of (end === -1 ? text : text.slice(0, end)).trim().split("\n")) {
+    const match = /^([A-Za-z][A-Za-z ]*):\s*(.*)$/.exec(row.trim());
     if (match === null) return null;
     fields.set(match[1], match[2].trim());
   }
-  return { heading, fields, rest };
+  return fields.get(required) ? { fields, rest: end === -1 ? "" : text.slice(end + 2) } : null;
 }
 
-function guideFrom(fields: Map<string, string>, text: string): PendingGuide | null {
+function guideFrom(fields: Fields, text: string): PendingGuide | { reason: string } {
   const path = fields.get("Path");
   const mode = fields.get("Mode");
   const entity = fields.get("Entity page link");
-  if (!path || (mode !== "create" && mode !== "update") || entity === undefined) return null;
+  if (!path) return { reason: "no `Path:` line" };
+  if (mode !== "create" && mode !== "update") return { reason: "no `Mode:` line with create or update" };
+  if (entity === undefined) return { reason: "no `Entity page link:` line" };
+  if (text.trim() === "") return { reason: "no guide text" };
   return { kind: "guide", path, mode, entityPage: entity === "" || entity === "none" ? null : entity, text };
+}
+
+function closeWithNewline(text: string): string {
+  return `${text.replace(/\n+$/, "")}\n`;
+}
+
+/** Read one comment body: a queue item, one part of a guide, a queue comment with the reason it cannot be read, or `null` for any other comment. */
+function readQueueComment(body: string): QueueComment | null {
+  const { first, rest: afterHeading } = splitFirstLine(normalize(body).replace(/^\n+/, ""));
+  const named = QUEUE_COMMENT.exec(first);
+  if (named === null) return null;
+  const queue = named[1] as Queue;
+  let heading = queueHeading(first);
+  if (heading === null) return { queue, reason: "the heading is not one the queue writes" };
+
+  const required = REQUIRED_FIELD[queue];
+  let read = readFields(afterHeading, required);
+  const collapsed = read === null;
+  if (read === null) {
+    const block = collapsedRecord(afterHeading);
+    if ("missing" in block) return { queue, reason: block.missing === "closing tag" ? "the collapsed block is not closed" : `no \`${required}:\` line` };
+    const inner = splitFirstLine(block.record);
+    const repeated = queueHeading(inner.first);
+    if (repeated?.queue === queue) heading = { queue, part: repeated.part ?? heading.part };
+    read = readFields(repeated === null ? block.record : inner.rest, required);
+    if (read === null) return { queue, reason: `no \`${required}:\` line` };
+  }
+
+  const { fields, rest } = read;
+  if (queue === "checkpoint") {
+    const entry = rest.replace(/\n+$/, "");
+    return entry.trim() === "" ? { queue, reason: "no entry text" } : { item: { kind: "checkpoint", page: fields.get("Page") ?? "", entry } };
+  }
+  if (heading.part !== null) return { part: { path: fields.get("Path") ?? "", ...heading.part, fields, text: rest, collapsed } };
+  const guide = guideFrom(fields, collapsed ? closeWithNewline(rest) : rest);
+  return "reason" in guide ? { queue, reason: guide.reason } : { item: guide };
 }
 
 /** Read every complete queue item from the issue's comment bodies (oldest first). */
 export function parsePending(bodies: readonly string[]): Pending[] {
   const items: Pending[] = [];
-  type Parts = { total: number; chunks: Map<number, string>; fields?: Map<string, string> };
-  const parts = new Map<string, Parts>();
+  const sets = new Map<string, { total: number; parts: Map<number, GuidePart> }>();
   for (const body of bodies) {
-    const split = splitHead(body);
-    if (split === null) continue;
-    const { heading, fields, rest } = split;
-    if (heading === CHECKPOINT_HEADING) {
-      const page = fields.get("Page");
-      const entry = rest.replace(/\n+$/, "");
-      if (page && entry) items.push({ kind: "checkpoint", page, entry });
-    } else if (heading === GUIDE_HEADING) {
-      const guide = guideFrom(fields, rest);
-      if (guide !== null) items.push(guide);
-    } else {
-      const part = PART.exec(heading);
-      const path = fields.get("Path");
-      if (part === null || !path) continue;
-      const total = Number(part[2]);
-      const slot: Parts = parts.get(path) ?? { total, chunks: new Map<number, string>() };
-      slot.chunks.set(Number(part[1]), rest);
-      if (part[1] === "1") slot.fields = fields;
-      parts.set(path, slot);
+    const read = readQueueComment(body);
+    if (read === null || "reason" in read) continue;
+    if ("item" in read) {
+      items.push(read.item);
+      continue;
     }
+    const set = sets.get(read.part.path) ?? { total: read.part.total, parts: new Map<number, GuidePart>() };
+    set.parts.set(read.part.index, read.part);
+    sets.set(read.part.path, set);
   }
-  for (const slot of parts.values()) {
-    if (slot.fields === undefined || slot.chunks.size !== slot.total) continue;
-    const text = Array.from({ length: slot.total }, (_, index) => slot.chunks.get(index + 1) ?? "").join("");
-    const guide = guideFrom(slot.fields, text);
-    if (guide !== null) items.push(guide);
+  for (const { total, parts } of sets.values()) {
+    const first = parts.get(1);
+    if (first === undefined || parts.size !== total) continue;
+    const text = Array.from({ length: total }, (_, index) => parts.get(index + 1)?.text ?? "").join("");
+    const guide = guideFrom(first.fields, parts.get(total)?.collapsed ? closeWithNewline(text) : text);
+    if (!("reason" in guide)) items.push(guide);
   }
   return items;
 }

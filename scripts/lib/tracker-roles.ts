@@ -86,6 +86,19 @@ export function humanPart(text: string): string {
   return (end === -1 ? lines : lines.slice(0, end)).join("\n").trim();
 }
 
+/** The record `composeCollapsed` folded away: up to the last closing tag, because the record may hold collapsed blocks of its own. */
+export function collapsedRecord(text: string): { record: string } | { missing: "block" | "closing tag" } {
+  const lines = text.replace(/\r\n?/g, "\n").split("\n");
+  const starts = (tag: string) => (line: string): boolean => line.trim().toLowerCase().startsWith(tag);
+  const open = lines.findIndex(starts("<details"));
+  if (open === -1) return { missing: "block" };
+  const close = lines.findLastIndex(starts("</details>"));
+  if (close <= open) return { missing: "closing tag" };
+  const inside = lines.slice(open + 1, close);
+  if (inside.length > 0 && starts("<summary")(inside[0])) inside.shift();
+  return { record: inside.join("\n").replace(/^\n+|\n+$/g, "") };
+}
+
 export function statusTargets(roles: TrackerRoles): { source: string; mirror: string | null } {
   return { source: roles.human, mirror: roles.mode === "dual" ? roles.agent : null };
 }

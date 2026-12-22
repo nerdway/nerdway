@@ -7,7 +7,7 @@ const USAGE = `usage: node scripts/wiki-section.ts <page> "<heading>"
 Prints one "## <heading>" section of a wiki page, after a line with the path, the heading
 and the line range of the section in the page. A heading inside a code fence is not a heading.
 Exit 0: printed; a section with no text is still a section.
-Exit 1: the page has no such section.
+Exit 1: the page has no such section, or a code fence inside it never closes, so its end is unknown.
 Exit 2: wrong arguments.
 Exit 3: the page cannot be read.`;
 
@@ -34,6 +34,9 @@ if (args.length !== 2 || path.trim() === "" || heading.trim() === "") fail(2, `e
 
 const section = findWikiSection(readPage(path), heading);
 if (!section.found) {
+  if (section.headingLine !== undefined) {
+    fail(1, `${path}: ## ${heading} starts at line ${section.headingLine}, but its end is unknown; the code fence opened at line ${section.openFenceLine} never closes and hides the rest of the page`);
+  }
   const openFence = section.openFenceLine === undefined ? "" : `; the code fence opened at line ${section.openFenceLine} never closes and hides the rest of the page`;
   fail(1, `${path} has no ## ${heading} section${openFence}`);
 }

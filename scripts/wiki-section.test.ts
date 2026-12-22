@@ -64,6 +64,17 @@ test("a fence that never closes hides the rest of the page and is named", () => 
   assert.deepEqual(findWikiSection(page("# demo", "```bash", "x", "## Checkpoints", "- a"), "Checkpoints"), { found: false, openFenceLine: 2 });
 });
 
+test("a fence that never closes inside the section leaves its end unknown", () => {
+  const text = page("## Gotchas", "```bash", "x", "## Checkpoints", "- c", "## References", "- r");
+  assert.deepEqual(findWikiSection(text, "Gotchas"), { found: false, headingLine: 1, openFenceLine: 2 });
+});
+
+test("a fence that never closes in a later section leaves the section before it readable", () => {
+  const section = findWikiSection(page("## Gotchas", "- g", "## Checkpoints", "```bash", "x", "## References"), "Gotchas");
+  assert.ok(section.found);
+  assert.deepEqual(section.lines, ["## Gotchas", "- g"]);
+});
+
 test("a duplicate heading gives the first section and the lines of the others", () => {
   const section = findWikiSection(page("## Notes", "- first", "## Other", "## Notes", "- second", "## Notes"), "Notes");
   assert.ok(section.found);
@@ -122,6 +133,16 @@ test("the command exits 1 without the section, 2 on wrong arguments and 3 when t
     for (const args of [[], [path], [path, " "], [path, "Notes", "extra"]]) assert.equal(section(...args).status, 2, args.join(" "));
     assert.equal(section(join(path, "..", "absent.md"), "Notes").status, 3);
     assert.equal(section(dirname(path), "Notes").status, 3);
+  });
+});
+
+test("the command exits 1 and prints no section when a fence inside it never closes", () => {
+  withPage(page("# demo", "## Gotchas", "```bash", "x", "## Checkpoints", "- c"), (path, section) => {
+    const result = section(path, "Gotchas");
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.match(String(result.stderr), /## Gotchas starts at line 2.*fence opened at line 3 never closes/);
+    assert.doesNotMatch(String(result.stderr), /has no ## Gotchas/);
   });
 });
 

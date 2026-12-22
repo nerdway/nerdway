@@ -1,6 +1,6 @@
 export type WikiSection =
   | { found: true; firstLine: number; lastLine: number; lines: string[]; duplicates: number[] }
-  | { found: false; openFenceLine?: number };
+  | { found: false; headingLine?: number; openFenceLine?: number };
 
 const FENCE_OPEN = /^ {0,3}(`{3,}(?=[^`]*$)|~{3,})/;
 const FENCE_CLOSE = /^ {0,3}(`{3,}|~{3,})[ \t]*$/;
@@ -24,6 +24,8 @@ export function findWikiSection(text: string, heading: string): WikiSection {
 
   const [start, ...duplicates] = headingIndexes.filter((index) => lines[index].trimEnd() === `## ${heading}`);
   if (start === undefined) return openFence === undefined ? { found: false } : { found: false, openFenceLine: openFence.line };
-  const end = headingIndexes.find((index) => index > start) ?? lines.length;
+  const nextHeading = headingIndexes.find((index) => index > start);
+  if (nextHeading === undefined && openFence !== undefined) return { found: false, headingLine: start + 1, openFenceLine: openFence.line };
+  const end = nextHeading ?? lines.length;
   return { found: true, firstLine: start + 1, lastLine: end, lines: lines.slice(start, end), duplicates: duplicates.map((index) => index + 1) };
 }

@@ -7,7 +7,7 @@
 
 import { createHash } from "node:crypto";
 
-import { collapsedRecord } from "./tracker-roles.ts";
+import { collapsedRecord, PENDING_GUIDE_PART } from "./tracker-roles.ts";
 
 export const GITHUB_COMMENT_LIMIT = 65536;
 /** Room for the heading, paragraph and tags a queue comment gets in the collapsed layout. */
@@ -47,7 +47,6 @@ export type GuideOutcome =
 const GUIDE_HEADING = "## Pending guide";
 const CHECKPOINT_HEADING = "## Pending checkpoint";
 const OUTCOME_HEADING = "## Personal guide";
-const PART = /^## Pending guide \(part (\d+)\/(\d+)\)$/;
 /** Anyone may write a comment, so a heading cannot ask for an unbounded list of parts. */
 const MAX_PARTS = 1000;
 const QUEUE_COMMENT = /^## Pending (checkpoint|guide)(?=\s|$)/;
@@ -108,7 +107,7 @@ function splitFirstLine(text: string): { first: string; rest: string } {
 function queueHeading(line: string): Heading | null {
   if (line === CHECKPOINT_HEADING) return { queue: "checkpoint", part: null };
   if (line === GUIDE_HEADING) return { queue: "guide", part: null };
-  const part = PART.exec(line);
+  const part = PENDING_GUIDE_PART.exec(line);
   if (part === null) return null;
   const [index, total] = [Number(part[1]), Number(part[2])];
   return index >= 1 && index <= total && total <= MAX_PARTS ? { queue: "guide", part: { index, total } } : null;

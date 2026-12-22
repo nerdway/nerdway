@@ -2,6 +2,12 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.107.1
+
+On a project with one tracker, the check that runs before every comment no longer refuses comments nerdway itself has to post: the list of settled decisions (`## Grill decisions`), the answer after a queued wiki entry is written (`## Checkpoint`), and each part of a guide too long for one comment (`## Pending guide (part 1/3)`). The decisions list is now folded under a short paragraph there, like the other working records. Any other heading at the top of a reply is still blocked.
+
+[#116](https://github.com/nerdway/nerdway/issues/116)
+
 ## 0.107.0
 
 After posting a plan, the agent asks how to go on instead of telling you to change the status and start a new session. The question is in your language: **implement in a subagent** (recommended), **implement here**, **new session**, which prints the old message, or **stop for now**. Picking an implement option is your approval; the agent sets In Progress to record it. The subagent opens the branch and the PR, writes the code, checks the criteria and the PR description, and returns a short report; your conversation then asks about the code review, and asks you when the subagent needs a decision. On Claude Code and Cursor the work happens where you picked, and is no longer handed to a cloud agent or a printed command. Hermes and Grok Bot ask the same question without the subagent option (see [A day with the plugin](docs/USER-GUIDE.md#a-day-with-the-plugin)).

@@ -150,10 +150,21 @@ With `issue: <ID>`, upsert one living comment (or a description section) after
 every answer. The user may flip or rewrite a line on the tracker; on resume
 those edits are the source of truth.
 
+On a single tracker the checklist sits in the collapsed layout, under a short
+paragraph for people; on an agent tracker it follows the heading directly.
+
 ```
 ## Grill decisions
+
+The export is for managers and leaves archived rows out. The column headers
+are still open.
+
+<details>
+<summary>Details</summary>
 
 - [x] Who the file is for — managers (recommended)
 - [x] Archived rows — exclude (recommended)
 - [ ] Column headers — deferred
+
+</details>
 ```

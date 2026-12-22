@@ -27,6 +27,14 @@ export interface PendingCheckpoint {
 
 export type Pending = PendingGuide | PendingCheckpoint;
 
+export interface UnreadableItem {
+  kind: "unreadable";
+  queue: Pending["kind"];
+  /** 1-based position of the comment in the input. */
+  comment: number;
+  reason: string;
+}
+
 export type GuideOutcome =
   | { kind: "verified"; path: string; verification: string }
   | { kind: "pending"; path: string }
@@ -38,6 +46,8 @@ const GUIDE_HEADING = "## Pending guide";
 const CHECKPOINT_HEADING = "## Pending checkpoint";
 const OUTCOME_HEADING = "## Personal guide";
 const PART = /^## Pending guide \(part (\d+)\/(\d+)\)$/;
+/** Anyone may write a comment, so a heading cannot ask for an unbounded list of parts. */
+const MAX_PARTS = 1000;
 const QUEUE_COMMENT = /^## Pending (checkpoint|guide)(?=\s|$)/;
 
 function normalize(body: string): string {
@@ -97,7 +107,9 @@ function queueHeading(line: string): Heading | null {
   if (line === CHECKPOINT_HEADING) return { queue: "checkpoint", part: null };
   if (line === GUIDE_HEADING) return { queue: "guide", part: null };
   const part = PART.exec(line);
-  return part === null ? null : { queue: "guide", part: { index: Number(part[1]), total: Number(part[2]) } };
+  if (part === null) return null;
+  const [index, total] = [Number(part[1]), Number(part[2])];
+  return index >= 1 && index <= total && total <= MAX_PARTS ? { queue: "guide", part: { index, total } } : null;
 }
 
 function readFields(text: string, required: string): { fields: Fields; rest: string } | null {
@@ -158,29 +170,50 @@ function readQueueComment(body: string): QueueComment | null {
   return "reason" in guide ? { queue, reason: guide.reason } : { item: guide };
 }
 
-/** Read every complete queue item from the issue's comment bodies (oldest first). */
-export function parsePending(bodies: readonly string[]): Pending[] {
-  const items: Pending[] = [];
-  const sets = new Map<string, { total: number; parts: Map<number, GuidePart> }>();
-  for (const body of bodies) {
+type QueuedAt<T> = { index: number; item: T };
+type Queued = { items: QueuedAt<Pending>[]; unreadable: UnreadableItem[] };
+
+function readQueue(bodies: readonly string[]): Queued {
+  const items: QueuedAt<Pending>[] = [];
+  const unreadable: UnreadableItem[] = [];
+  const sets = new Map<string, { index: number; path: string; total: number; parts: Map<number, GuidePart> }>();
+  const reject = (index: number, queue: Queue, reason: string) => unreadable.push({ kind: "unreadable", queue, comment: index + 1, reason });
+  bodies.forEach((body, index) => {
     const read = readQueueComment(body);
-    if (read === null || "reason" in read) continue;
-    if ("item" in read) {
-      items.push(read.item);
+    if (read === null) return;
+    if ("reason" in read) reject(index, read.queue, read.reason);
+    else if ("item" in read) items.push({ index, item: read.item });
+    else {
+      const { path, total } = read.part;
+      const key = `${total} ${path}`;
+      const set = sets.get(key) ?? { index, path, total, parts: new Map<number, GuidePart>() };
+      set.parts.set(read.part.index, read.part);
+      sets.set(key, set);
+    }
+  });
+  const torn: { index: number; path: string; reason: string }[] = [];
+  for (const { index, path, total, parts } of sets.values()) {
+    const numbers = Array.from({ length: total }, (_, at) => at + 1);
+    const missing = numbers.filter((number) => !parts.has(number));
+    const first = parts.get(1);
+    if (first === undefined || missing.length > 0) {
+      torn.push({ index, path, reason: `missing parts ${missing.join(", ")} of ${total} of ${path}` });
       continue;
     }
-    const set = sets.get(read.part.path) ?? { total: read.part.total, parts: new Map<number, GuidePart>() };
-    set.parts.set(read.part.index, read.part);
-    sets.set(read.part.path, set);
-  }
-  for (const { total, parts } of sets.values()) {
-    const first = parts.get(1);
-    if (first === undefined || parts.size !== total) continue;
-    const text = Array.from({ length: total }, (_, index) => parts.get(index + 1)?.text ?? "").join("");
+    const text = numbers.map((number) => parts.get(number)?.text ?? "").join("");
     const guide = guideFrom(first.fields, parts.get(total)?.collapsed ? closeWithNewline(text) : text);
-    if (!("reason" in guide)) items.push(guide);
+    if ("reason" in guide) reject(index, "guide", guide.reason);
+    else items.push({ index, item: guide });
   }
-  return items;
+  for (const { index, path, reason } of torn) {
+    if (!items.some(({ item }) => item.kind === "guide" && item.path === path)) reject(index, "guide", reason);
+  }
+  return { items, unreadable: unreadable.sort((a, b) => a.comment - b.comment) };
+}
+
+/** Read every complete queue item from the issue's comment bodies (oldest first). */
+export function parsePending(bodies: readonly string[]): Pending[] {
+  return readQueue(bodies).items.map(({ item }) => item);
 }
 
 /** Format a `## Personal guide` outcome comment. */
@@ -269,24 +302,25 @@ function answers(body: string, item: PendingCheckpoint): boolean {
 }
 
 /**
- * The queue items still waiting for the live wiki, oldest first. A guide is
- * open while the newest `## Personal guide` outcome is `Pending:` for its
- * path; a checkpoint is open until a later verified `## Checkpoint` comment
- * names its page and either names its entry (`Entry:`) or names no entry, as
- * answers written before the `Entry:` line do.
+ * The queue items still waiting for the live wiki, oldest first, then the
+ * queue comments nobody can read. A guide is open while the newest
+ * `## Personal guide` outcome is `Pending:` for its path; a checkpoint is open
+ * until a later verified `## Checkpoint` comment names its page and either
+ * names its entry (`Entry:`) or names no entry, as answers written before the
+ * `Entry:` line do. An unreadable checkpoint has no answer to close it; an
+ * unreadable guide is closed by a later verified or not-needed outcome.
  */
-export function openPending(bodies: readonly string[]): Pending[] {
+export function openPending(bodies: readonly string[]): (Pending | UnreadableItem)[] {
   const outcome = latestGuideOutcome(bodies);
-  const open: Pending[] = [];
-  bodies.forEach((body, index) => {
-    for (const item of parsePending([body])) {
-      if (item.kind === "checkpoint") {
-        const answered = bodies.slice(index + 1).some((later) => answers(later, item));
-        if (!answered) open.push(item);
-      }
-    }
-  });
-  const guides = parsePending(bodies).filter((item): item is PendingGuide => item.kind === "guide");
+  const { items, unreadable } = readQueue(bodies);
+  const guides: PendingGuide[] = [];
+  const checkpoints: PendingCheckpoint[] = [];
+  for (const { index, item } of items) {
+    if (item.kind === "guide") guides.push(item);
+    else if (!bodies.slice(index + 1).some((later) => answers(later, item))) checkpoints.push(item);
+  }
   const pendingGuide = outcome.kind === "pending" ? guides.filter((item) => item.path === outcome.path).at(-1) : undefined;
-  return pendingGuide === undefined ? open : [pendingGuide, ...open];
+  const closesGuide = (body: string) => ["verified", "not-needed"].includes(parseGuideOutcome(body).kind);
+  const reported = unreadable.filter((item) => item.queue === "checkpoint" || !bodies.slice(item.comment).some(closesGuide));
+  return [...(pendingGuide === undefined ? [] : [pendingGuide]), ...checkpoints, ...reported];
 }

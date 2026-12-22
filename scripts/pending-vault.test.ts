@@ -70,3 +70,9 @@ test("format-checkpoint-outcome --entry names the entry, so open keeps a second 
   const restComments = [...queued, answer.stdout].map((body) => ({ body }));
   assert.deepEqual(JSON.parse(run(["open"], JSON.stringify(restComments)).stdout), [{ kind: "checkpoint", page, entry: second }]);
 });
+
+test("open prints a queue comment it cannot read with its position and reason", () => {
+  const opened = run(["open"], JSON.stringify([{ body: "## Plan" }, { body: "## Pending checkpoint\n\n- 2026-12-20 — #7 · todo · acme @ abc1234 — next: none\n" }]));
+  assert.equal(opened.status, 0, opened.stderr);
+  assert.deepEqual(JSON.parse(opened.stdout), [{ kind: "unreadable", queue: "checkpoint", comment: 2, reason: "no `Page:` line" }]);
+});

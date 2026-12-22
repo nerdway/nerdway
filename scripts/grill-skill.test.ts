@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
+import { checkHumanVoice } from "./lib/human-voice.ts";
+import { collapsedRecord, humanPart } from "./lib/tracker-roles.ts";
 import { sectionBody, tableRows } from "./types/workflow-graph.ts";
 
 const root = join(import.meta.dirname, "..");
@@ -129,6 +131,16 @@ test("a bound issue upserts one living Grill decisions checklist", () => {
   assert.match(reference, /- \[x\] /);
   assert.match(reference, /- \[ \] /);
   assert.match(reference, /source of truth/);
+});
+
+test("the decisions checklist shape is collapsed under its heading and passes the guard as written", () => {
+  const shape = /```\n(## Grill decisions\n[\s\S]*?)\n```/.exec(read(REFERENCE))?.[1];
+  assert.ok(shape, `${REFERENCE} has a fenced block that opens with ## Grill decisions`);
+  assert.deepEqual(checkHumanVoice(humanPart(shape)), []);
+  const folded = collapsedRecord(shape);
+  assert.ok("record" in folded, "the checklist sits in a closed collapsed block");
+  assert.match(folded.record, /^- \[x\] /);
+  assert.match(folded.record, /^- \[ \] /m);
 });
 
 const OUTCOME_HEADING = "5. End on shared understanding";

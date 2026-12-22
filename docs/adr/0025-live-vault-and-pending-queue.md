@@ -6,6 +6,8 @@
 
 *Amended by #55 (2026-12-18): the drain reads the active issues and the Done issues updated in the last 30 days (tracker operation `issue.list-done`), because a checkpoint is often queued after the close-out; a `## Checkpoint` answer names the entry it answers with an `Entry:` line.*
 
+*Amended by #113 (2026-12-22): the queue is read in the collapsed layout of `adapters/tracker-roles.md` as well. A queue comment that cannot be read is reported by `pending-vault.ts open` with its reason instead of being skipped; the drain writes nothing for it and never guesses the page. The `Entry:` line carries a digest of the whole entry, because similar entries share their first 60 characters; answers without the digest still count.*
+
 *Amended by ADR-0028 (2026-12-18): the vault a connector serves is a live wiki too, so guides and Checkpoints entries are written through the `mcp` tier and verified by read-back; the option "Writes through the `mcp` tier" below is no longer rejected. A directory on a remote machine is still never written, and the queue is the last resort.*
 
 #31 closes a gap in the close-out: personal guides and Checkpoints

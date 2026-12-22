@@ -2,6 +2,12 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.106.0
+
+Entries queued for your wiki no longer disappear silently. The drain now reads a queued guide or Checkpoints entry in the collapsed layout nerdway itself prescribes on a single tracker, and lists every queue comment it cannot read, such as a checkpoint without its `Page:` line, with the reason and a link; it writes nothing for those and never guesses the page. When the newest version of a queued guide is incomplete, the drain reports it instead of writing an older one. Two Checkpoints entries that begin alike are confirmed separately, because the `Entry:` line of a `## Checkpoint` answer now ends with a digest of the entry. A long guide is split so that no space or line break is lost between its parts. Update the plugin on every machine that runs the drain, and run it once with `drain since <YYYY-MM-DD>` to find entries skipped before (see [Upgrading](docs/UPGRADING.md#01060-the-drain-reports-what-it-cannot-read)).
+
+[#113](https://github.com/nerdway/nerdway/issues/113)
+
 ## 0.105.0
 
 Filing an issue no longer ends with "type the ID in a new session". Once `issue-writer` has created it, the agent asks one question in your language: **plan in a subagent** (recommended), **plan here**, or **stop for now**, which prints the old message. With the subagent, the interview, the spec questions and the context gathering still happen in your conversation; a new `issue-planner` agent, which has no file-editing tools, then drafts and posts the plan, and your conversation keeps only a three-line report. On Hermes and Grok Bot the question offers plan here and stop, and the issues `retro` files keep the old message (see [`issue-writer`](docs/USER-GUIDE.md#issue-writer---file-a-new-issue)).

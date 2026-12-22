@@ -9,6 +9,7 @@ import { checkHumanVoice } from "./human-voice.ts";
 import { pluginVocabulary, readPlatformFile, trackerAdapterSources } from "./platform-read.ts";
 import {
   AGENT_WRITES,
+  collapsedRecord,
   composeCollapsed,
   guardTarget,
   HUMAN_WRITES,
@@ -218,4 +219,12 @@ test("every skill with tracker writes points at the tracker-roles recipe", () =>
     const body = readFileSync(join(pluginRoot, "skills", skill, "SKILL.md"), "utf8");
     assert.ok(body.includes("adapters/tracker-roles.md"), `${skill} must point at adapters/tracker-roles.md`);
   }
+});
+
+test("collapsedRecord reads back what composeCollapsed wrote, and says when there is no closed block", () => {
+  assert.deepEqual(collapsedRecord(composeCollapsed("Short paragraph.", "Full\n\nrecord.", "## Pending guide")), { record: "Full\n\nrecord." });
+  const nested = "Before\n\n<details>\n<summary>More</summary>\n\ninner\n\n</details>\n\nAfter";
+  assert.deepEqual(collapsedRecord(`${composeCollapsed("Short paragraph.", nested)}\n---\n_signature_\n`), { record: nested });
+  assert.deepEqual(collapsedRecord("Only a paragraph."), { missing: "block" });
+  assert.deepEqual(collapsedRecord("Text\n\n<details>\n<summary>Details</summary>\n\nRecord"), { missing: "closing tag" });
 });

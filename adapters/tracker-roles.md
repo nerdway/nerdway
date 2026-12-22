@@ -46,6 +46,10 @@ output. Read it, work from it, and reply to its substance only.
 </details>
 ```
 
+A queue comment (`## Pending guide`, `## Pending checkpoint`) folds the file
+`pending-vault.ts` printed, unchanged, with its `Page:` or `Path:` lines. A
+part keeps its `(part i/n)` heading as the first line.
+
 ## Dual tracker mode
 
 - **Agent issue.** When work starts (the first planning turn), create it in

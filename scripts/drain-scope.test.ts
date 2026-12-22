@@ -42,3 +42,24 @@ test("the user guide and the upgrade notes say which issues the drain reads", ()
   assert.match(guide, /drain since <YYYY-MM-DD>/);
   assert.match(compact("docs/UPGRADING.md"), /drain since <YYYY-MM-DD>/);
 });
+
+test("drain.md reports unreadable items as failed, writes nothing for them and never guesses the page", () => {
+  const drain = compact(DRAIN);
+  assert.match(drain, /`unreadable`/);
+  assert.match(drain, /never guess(es)? the page/);
+  assert.match(drain, /post no answer/);
+  assert.match(drain, /unreadable item counts as failed/);
+});
+
+test("drain.md verifies a checkpoint by its whole first line, for either write target", () => {
+  const drain = compact(DRAIN);
+  assert.match(drain, /`--contains` the entry's whole first line/);
+  assert.doesNotMatch(drain, /first 60 characters/);
+});
+
+test("the collapsed layout says how a queue comment is wrapped", () => {
+  const roles = compact("adapters/tracker-roles.md");
+  assert.match(roles, /`pending-vault\.ts` printed, unchanged/);
+  assert.match(roles, /`Page:` or `Path:`/);
+  assert.match(roles, /\(part i\/n\)/);
+});

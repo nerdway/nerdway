@@ -26,7 +26,10 @@ and stop.
    is `Pending:`, and every `## Pending checkpoint` that no later verified
    `## Checkpoint` comment answers. Guides are drained on In Review and Done
    issues; checkpoints on every listed issue, because a Checkpoints entry is
-   queued after any working session.
+   queued after any working session. An item of kind `unreadable` is a queue
+   comment the script could not read (`comment`: its position in the input,
+   `reason`): write nothing for it, post no answer and never guess the page
+   or the path, even when the text looks complete.
 3. **A pending guide:** write it to `<WIKI>/<path>` (`create`: a new file,
    or an update of the guide that appeared since; `update`: replace the
    guide with the queued text), link it under the guides section of the
@@ -40,12 +43,17 @@ and stop.
    (`- YYYY-MM-DD`, ties in comment order), so the newest ends on top. Prepend
    each to `## Checkpoints` of `<WIKI>/<page>` through
    `nerdway:nerdbrain-wiki` (`page.prepend-capped`, cap 10, `updated:`
-   bumped), verify with `--contains` the entry's first 60 characters, and
-   post on its issue the answer printed by
+   bumped), verify with `--contains` the entry's whole first line, on a
+   connector too, because similar entries share their beginning, and post on
+   its issue the answer printed by
    `pending-vault.ts format-checkpoint-outcome --page <page> --verification <verify line> --entry <entry>`.
    The `Entry:` line names that one entry, so a second entry queued for the
    same page stays open until it is written too. A second drain finds
    nothing open and writes nothing.
 5. **Report** the date used as `<SINCE>`, how many issues each list returned,
    then one line per drained item and per item that failed, with its
-   reason. A failed item stays queued; the queue comments stay as history.
+   reason. An unreadable item counts as failed: give its reason, a link to
+   the comment (the issue when `issue.read` gives no comment URL) and the way
+   out: add the missing line to the comment, or delete the comment when its
+   text is already in the wiki. A failed item stays queued; the queue
+   comments stay as history.

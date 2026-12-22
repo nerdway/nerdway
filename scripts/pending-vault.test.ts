@@ -64,9 +64,15 @@ test("format-checkpoint-outcome --entry names the entry, so open keeps a second 
   const queued = [first, second].map((entry) => `## Pending checkpoint\n\nPage: ${page}\n\n${entry}\n`);
   const answer = run(["format-checkpoint-outcome", "--page", page, "--verification", verification, "--entry", first]);
   assert.equal(answer.status, 0, answer.stderr);
-  assert.match(answer.stdout, new RegExp(`\\nEntry: ${first.slice(0, 60).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\n$`));
+  assert.match(answer.stdout, new RegExp(`\\nEntry: ${first.slice(0, 60).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} sha256:df25f5efa1b1\\n$`));
   const closedIssue = { state: "CLOSED", comments: [...queued, answer.stdout].map((body) => ({ body })) };
   assert.deepEqual(JSON.parse(run(["open"], JSON.stringify(closedIssue)).stdout), [{ kind: "checkpoint", page, entry: second }]);
   const restComments = [...queued, answer.stdout].map((body) => ({ body }));
   assert.deepEqual(JSON.parse(run(["open"], JSON.stringify(restComments)).stdout), [{ kind: "checkpoint", page, entry: second }]);
+});
+
+test("open prints a queue comment it cannot read with its position and reason", () => {
+  const opened = run(["open"], JSON.stringify([{ body: "## Plan" }, { body: "## Pending checkpoint\n\n- 2026-12-20 — #7 · todo · acme @ abc1234 — next: none\n" }]));
+  assert.equal(opened.status, 0, opened.stderr);
+  assert.deepEqual(JSON.parse(opened.stdout), [{ kind: "unreadable", queue: "checkpoint", comment: 2, reason: "no `Page:` line" }]);
 });

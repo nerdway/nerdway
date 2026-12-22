@@ -169,3 +169,40 @@ test("a checkpoint in the collapsed layout is open", () => {
   const pastedWhole = composeCollapsed("A wiki entry waits here.", formatPending(checkpoint)[0], "## Pending checkpoint");
   assert.deepEqual(openPending([pastedWhole]), [checkpoint]);
 });
+
+function collapse(body: string, paragraph = "A guide waits here for the wiki."): string {
+  const [heading, , ...record] = body.split("\n");
+  return composeCollapsed(paragraph, record.join("\n"), heading);
+}
+
+test("a guide in the collapsed layout keeps its text", () => {
+  const nested = { ...guide, text: "# Acme\n\n<details>\n<summary>Logs</summary>\n\nlog\n\n</details>\n\nSource: https://github.com/acme/app/issues/7\n" };
+  const pending = formatGuideOutcome({ kind: "pending", path: guide.path });
+  for (const queued of [guide, nested]) {
+    const [body] = formatPending(queued);
+    assert.deepEqual(openPending([collapse(body), pending]), [queued]);
+    assert.deepEqual(openPending([collapse(body) + FOOTER, pending]), [queued]);
+    assert.deepEqual(openPending([composeCollapsed("A guide waits.", body, "## Pending guide"), pending]), [queued], "pasted whole");
+  }
+});
+
+test("collapsed guide parts join back unchanged, in any order", () => {
+  const long: PendingGuide = { ...guide, text: `${"some words on a line\n\n".repeat(300)}The end.\n` };
+  for (let limit = 500; limit < 540; limit++) {
+    const parts = formatPending(long, limit);
+    assert.ok(parts.length > 1 && parts.every((part) => part.length <= limit));
+    assert.deepEqual(parsePending(parts.map((part) => collapse(part)).reverse()), [long], `limit ${limit}`);
+    assert.deepEqual(parsePending(parts.map((part) => composeCollapsed("A part.", part, "## Pending guide"))), [long], `pasted whole, limit ${limit}`);
+  }
+});
+
+test("a guide without any place for a safe cut is still split", () => {
+  const blank: PendingGuide = { ...guide, text: `a${" ".repeat(3000)}b\n` };
+  assert.deepEqual(parsePending(formatPending(blank, 1000)), [blank]);
+});
+
+test("a formatted part leaves room for the collapsed wrapper below the comment limit", () => {
+  const parts = formatPending({ ...guide, text: "x".repeat(200_000) });
+  for (const part of parts) assert.ok(collapse(part, "y".repeat(500)).length <= 65_536);
+  assert.equal(formatPending({ ...guide, text: "x".repeat(65_300) }).length, 2);
+});

@@ -8,6 +8,8 @@
 import { collapsedRecord } from "./tracker-roles.ts";
 
 export const GITHUB_COMMENT_LIMIT = 65536;
+/** Room for the heading, paragraph and tags a queue comment gets in the collapsed layout. */
+const COLLAPSED_LAYOUT_ROOM = 2048;
 
 export interface PendingGuide {
   kind: "guide";
@@ -46,8 +48,16 @@ function guideFields(guide: PendingGuide): string {
   return `Path: ${guide.path}\nMode: ${guide.mode}\nEntity page link: ${guide.entityPage ?? "none"}`;
 }
 
+/** The end of the next part: the collapsed layout trims a part, so the cut falls between two non-blank characters when the room holds such a place. */
+function cutPoint(text: string, offset: number, room: number): number {
+  const furthest = offset + room;
+  if (furthest >= text.length) return text.length;
+  for (let cut = furthest; cut > offset; cut--) if (/^\S\S$/.test(text.slice(cut - 1, cut + 1))) return cut;
+  return furthest;
+}
+
 /** Format one queue item as one or more comment bodies, each at most `limit` characters. */
-export function formatPending(item: Pending, limit: number = GITHUB_COMMENT_LIMIT): string[] {
+export function formatPending(item: Pending, limit: number = GITHUB_COMMENT_LIMIT - COLLAPSED_LAYOUT_ROOM): string[] {
   if (item.kind === "checkpoint") return [`${CHECKPOINT_HEADING}\n\nPage: ${item.page}\n\n${item.entry}\n`];
   const single = `${GUIDE_HEADING}\n\n${guideFields(item)}\n\n${item.text}`;
   if (single.length <= limit) return [single];
@@ -61,8 +71,9 @@ export function formatPending(item: Pending, limit: number = GITHUB_COMMENT_LIMI
     for (let index = 1; offset < item.text.length; index++) {
       const room = limit - head(index, total).length;
       if (room <= 0) throw new Error(`comment limit ${limit} is too small for the pending guide header`);
-      parts.push(head(index, total) + item.text.slice(offset, offset + room));
-      offset += room;
+      const end = cutPoint(item.text, offset, room);
+      parts.push(head(index, total) + item.text.slice(offset, end));
+      offset = end;
     }
     if (parts.length === total) return parts;
     total = parts.length;

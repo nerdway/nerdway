@@ -110,6 +110,27 @@ test(`${FILE_ADAPTER} prepend-capped locates ## Checkpoints at line start, not a
   assert.match(recipe, /Gotchas/);
 });
 
+const WHOLE_FILE_FALLBACK = /(?:no shell|without a shell)[^.]*(?:cannot|does not) run[^.]*read/i;
+
+test(`${FILE_ADAPTER} reads one section through the script and the file only as the fallback`, () => {
+  const row = operationRows(FILE_ADAPTER).find((entry) => entry[0] === "page.read-section");
+  assert.ok(row);
+  assert.match(row[1], /scripts\/wiki-section\.ts" "?\$PAGE"? "<name>"/);
+  assert.match(row[2], WHOLE_FILE_FALLBACK);
+  assert.match(row[2], /exactly `## <name>`[^|]*next[^|]*`## `/);
+  assert.match(row[2], /code fence/);
+  assert.doesNotMatch(read(FILE_ADAPTER), /costs the whole file|reads the whole file/);
+});
+
+test("project-continue takes the checkpoint through the section script, with the file as the fallback", () => {
+  const step = (sectionBody(read("skills/project-continue/SKILL.md"), "Step 1 — Locate the checkpoint") ?? "").replace(/\s+/g, " ");
+  assert.match(step, /scripts\/wiki-section\.ts" "<WIKI>\/entities\/projects\/<slug>\.md" "Checkpoints"/);
+  assert.match(step, WHOLE_FILE_FALLBACK);
+  assert.match(step, /exit 1/i);
+  assert.match(step, /exit 3/i);
+  assert.match(step, /page\.read-section/);
+});
+
 test(`${FILE_ADAPTER} is the only vault adapter that runs rg`, () => {
   assert.match(read(FILE_ADAPTER), /\brg /);
   assert.doesNotMatch(read(MCP_ADAPTER), /\brg /);

@@ -71,8 +71,8 @@ page is the same path with its own slug.
 
 | Operation | Recipe | Notes |
 |-----------|--------|-------|
-| `page.read` | `Read $PAGE` | the hook pre-loads only the always-in-inject sections; read the full page before editing a lazy section |
-| `page.read-section` | `Read $PAGE`, take the lines after the line that is exactly `## <name>` up to the next line-start `## ` | the file is the page: a section read costs the whole file; a mention of the heading in body text is not the heading |
+| `page.read` | `Read $PAGE` | the hook pre-loads only the always-in-inject sections |
+| `page.read-section` | `node "<plugin root>/scripts/wiki-section.ts" "$PAGE" "<name>"` | prints its line range, then the section; `Read` those lines before an `Edit`. Exit 1: no section, 3: no page. Without a shell, or when it cannot run or names an open fence, `Read $PAGE` from the line that is exactly `## <name>` to the next `## `, skipping code fences |
 | `page.replace-section` | `Edit $PAGE` | old_string = the section's current content, new_string = the updated content |
 | `page.append-section` | `Edit $PAGE` | old_string = the section's last existing line, new_string = that line + the new entry |
 | `page.prepend-capped` | recipe 5 below | heading is the line that is exactly `## Checkpoints`; a mention in Gotchas is not |
@@ -155,6 +155,5 @@ and treat the section as empty.
 - A `## ` heading is the line that is exactly that text at the start of the
   line. A mention of the heading in body text is not the heading and must
   not be used as an Edit span.
-- `page.read-section` reads the whole file. The caps on how much to read
-  (related pages per session, search results before a full read) are the
-  calling skill's, not this adapter's.
+- The caps on how much to read (related pages per session, search results
+  before a full read) are the calling skill's, not this adapter's.

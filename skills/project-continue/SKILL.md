@@ -83,9 +83,9 @@ Each proven in this repo with the exit codes relied on below:
 ## Step 1 — Locate the checkpoint
 
 The SessionStart inject names the project (`slug:`) and the vault tier. Build
-the page path from the slug and **read the file itself** — the hook injects a
-whitelist of sections and `## Checkpoints` is lazy, so it is never in the
-inject and may even be cut by the byte budget:
+the page path from the slug and **read the section from disk** — the hook
+injects a whitelist of sections and `## Checkpoints` is lazy, so it is never
+in the inject and may even be cut by the byte budget:
 
 Resolve `<WIKI>` once:
 
@@ -93,9 +93,14 @@ Resolve `<WIKI>` once:
 node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-vault.ts" "$(git rev-parse --show-toplevel)"
 ```
 
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/wiki-section.ts" "<WIKI>/entities/projects/<slug>.md" "Checkpoints"
 ```
-Read <WIKI>/entities/projects/<slug>.md
-```
+
+Exit 1 means the page has no such section, exit 3 that there is no page to
+read. Without a shell, when the script cannot run, or when exit 1 names an
+open code fence, read the file and take the lines after the line that is
+exactly `## Checkpoints` up to the next `## ` line.
 
 When that directory is absent and a vault connector is connected (tier
 `mcp`, probed as `nerdway:nerdbrain-wiki` says), read the section instead

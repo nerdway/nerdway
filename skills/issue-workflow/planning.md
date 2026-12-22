@@ -219,19 +219,11 @@ On **`nerdway:auto-issue-mode`**, skip the hosts axis: write
 `in-progress` with `issue.set-status` (AIM autonomy) and continue Start —
 do not ask. Otherwise run `host.detect`, read
 `${CLAUDE_PLUGIN_ROOT}/adapters/hosts/<host>.md`, and run
-`post-plan.after-plan`:
-
-- **Grok Bot** — native ask/widget (`SendToUser` or equivalent):
-  **Implementuj teraz** / **Później**. Implementuj teraz → write
-  `in-progress` with `issue.set-status` and continue Start. Później →
-  stop, leave `todo`.
-- **Claude Code** and **Cursor** — stop. Ask for the move to
-  `in-progress` in the shape *Asking the human to move a phase* in
-  `${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md`, and do **not** write
-  `in-progress` yourself.
+`post-plan.after-plan`: the menu of `after-plan.md`, next to this file. It
+writes `in-progress` only when the user picks an implement option.
 
 An implement command that arrived **without** a plan does not unlock
-Start on this turn. The hard gate still holds: no Start, no repo edit,
+Start: the menu still asks. The hard gate still holds: no Start, no repo edit,
 no CloudAgent without the `## Implementation plan` comment.
 
 If the plan comment **already existed** at the start of the turn and the

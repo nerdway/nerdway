@@ -157,7 +157,8 @@ for `in-progress` never lets the agent write it (the gate below).
 `in-progress` unlocks repo changes. It is written by the human — a state
 change, a label, or a marker comment — and read by the agent at the start of
 every turn. The agent writes `in-progress` itself only when the user says so
-in chat, and then only to record that instruction.
+in chat, an implement pick in the after-plan menu included, and then only to
+record that instruction.
 
 ## A done issue without a trace of work
 

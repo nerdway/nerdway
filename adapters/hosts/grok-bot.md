@@ -35,21 +35,12 @@ the platform config. The ordered probe lives in the calling skill and in
 
 ### Recipe 2: `post-plan.after-plan`
 
-The `## Implementation plan` comment is already on the tracker and the
-phase is `todo`. Ask whether to implement, with the host's native
-ask/widget (`SendToUser` or the equivalent widget tool in this session).
-The question is one decision. The two options, in this order, with these
-labels:
-
-1. **Implementuj teraz** — write `in-progress` with `issue.set-status` and
-   continue Start (the same unlock an explicit `zaimplementuj` gives).
-2. **Później** — stop. Leave the phase `todo`. Do not write `in-progress`.
-   Do not Start, do not edit the repo.
-
-If the native widget is missing after detect still chose this host, ask the
-same two options as a numbered list. "1" or "tak" picks Implementuj teraz.
-A synthetic host skip (`Questions skipped by the user`, no other user text)
-is not an answer: re-ask as the numbered list; do not invent a choice.
+Follow `skills/issue-workflow/after-plan.md`, asking with `SendToUser` or the
+equivalent widget tool in this session.
+Options, in this order: **Implement here**, **New session**,
+**Stop for now**. Never offer a subagent. Under **Implement here**, Start's
+`dispatch` still picks the executor: say in the label that it may end in a
+cloud agent or in a command to run locally.
 
 ### Recipe 3: `workstation.exec`
 

@@ -17,8 +17,10 @@ not already that, then Start. Do not wait for a manual status click.
 
 ### 4. Start (once per issue — skip if branch and PR already exist)
 
-Run `dispatch` (`decideDispatch` in `scripts/lib/dispatch.ts`) before
-launching anything. The **dispatch decision** names the executor. A
+A pick of **Implement here** or **Implement in a subagent** in the after-plan
+menu on Claude Code or Cursor already names the executor: skip `dispatch`.
+Otherwise run `dispatch` (`decideDispatch` in `scripts/lib/dispatch.ts`)
+before launching anything. The **dispatch decision** names the executor. A
 `cursor-cloud` result launches a cloud executor; `claude-code-local`
 posts the local command and launches nothing; `chat-host` continues
 here. Choosing writes nothing; the launch belongs to this step.

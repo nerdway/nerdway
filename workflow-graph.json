@@ -1946,7 +1946,7 @@
           "kind": "decision",
           "mechanism": "tracker-status",
           "rule": "no-repo-change-before-in-progress",
-          "description": "The human sets the issue to In Progress in Linear; no repo change happens before that."
+          "description": "The human sets the issue to In Progress on the tracker, or says so in chat (an implement command, or an implement pick in the after-plan menu) and the agent records it; no repo change happens before that."
         },
         {
           "kind": "decision",

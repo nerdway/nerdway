@@ -2,7 +2,7 @@
 
 Selected by host `claude-code`: this session is Claude Code (or the
 fallback when no host signal matched). After posting a plan, interactive
-`issue-workflow` stops and asks the human to move the phase, as in 0.73.0.
+`issue-workflow` asks how to go on.
 `auto-issue-mode` does not read this file.
 
 ## Detection
@@ -35,12 +35,10 @@ probe, and the fallback when nothing matched.
 
 ### Recipe 2: `post-plan.after-plan`
 
-The `## Implementation plan` comment is already on the tracker and the
-phase is `todo`. Stop here: report that the plan is on the tracker. Ask
-for the move to `in-progress` in the shape *Asking the human to move a
-phase* in `adapters/statuses.md`, and do **not** write `in-progress`
-yourself. Do not Start, do not edit the repo. An implement command that
-arrived **without** a plan does not unlock Start on this turn.
+Follow `skills/issue-workflow/after-plan.md`, asking with `AskUserQuestion`.
+Options, in this order: **Implement in a subagent**, **Implement here**,
+**New session**, **Stop for now**. The first needs the `Agent` tool:
+without that tool, leave out **Implement in a subagent**.
 
 ### Recipe 3: `workstation.exec`
 

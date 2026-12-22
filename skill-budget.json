@@ -2,10 +2,10 @@
   "slackPercent": 5,
   "frontmatter": 3883,
   "ceilings": {
-    "adapters/hosts/claude-code.md": 636,
-    "adapters/hosts/cursor.md": 625,
-    "adapters/hosts/grok-bot.md": 839,
-    "adapters/hosts/hermes.md": 796,
+    "adapters/hosts/claude-code.md": 616,
+    "adapters/hosts/cursor.md": 597,
+    "adapters/hosts/grok-bot.md": 711,
+    "adapters/hosts/hermes.md": 706,
     "adapters/platform.md": 1515,
     "adapters/skill-extensions.md": 507,
     "adapters/statuses.md": 2969,
@@ -31,9 +31,10 @@
     "skills/issue-next-step/SKILL.md": 1869,
     "skills/issue-start/SKILL.md": 1773,
     "skills/issue-workflow/SKILL.md": 4920,
+    "skills/issue-workflow/after-plan.md": 1015,
     "skills/issue-workflow/close-out.md": 779,
     "skills/issue-workflow/implementation.md": 2250,
-    "skills/issue-workflow/planning.md": 3310,
+    "skills/issue-workflow/planning.md": 3241,
     "skills/issue-workflow/review-threads.md": 357,
     "skills/issue-workflow/review.md": 1794,
     "skills/issue-workflow/session-summary.md": 923,
@@ -135,9 +136,10 @@
         "adapters/trackers/github.md",
         "adapters/vcs/github.md",
         "skills/issue-workflow/planning.md",
+        "skills/issue-workflow/after-plan.md",
         "skills/issue-workflow/session-summary.md"
       ],
-      "ceiling": 23863
+      "ceiling": 24800
     },
     {
       "id": "issue-workflow/github+github/implementation",

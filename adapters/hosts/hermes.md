@@ -32,19 +32,11 @@ the platform config. The ordered probe lives in the calling skill and in
 
 ### Recipe 2: `post-plan.after-plan`
 
-The `## Implementation plan` comment is already on the tracker and the
-phase is `todo`. Ask whether to implement, with the native `clarify` tool.
-The question is one decision. The two options, in this order:
-
-1. **Implement now** — write `in-progress` (label `status::in-progress` on
-   GitHub) and continue Start; the same unlock an explicit `zaimplementuj`
-   gives.
-2. **Later** — stop. Leave the phase `todo`. Do not write `in-progress`.
-   Do not Start, do not edit the repo.
-
-A synthetic skip (`Questions skipped by the user`, no other user text) is
-not an answer: re-ask the same decision as a numbered list. "1" picks
-Implement now; do not invent a choice.
+Follow `skills/issue-workflow/after-plan.md`, asking with the native `clarify` tool.
+Options, in this order: **Implement here**, **New session**,
+**Stop for now**. Never offer a subagent. Under **Implement here**, Start's
+`dispatch` still picks the executor: say in the label that it may end in a
+cloud agent or in a command to run locally.
 
 ### Recipe 3: `workstation.exec`
 

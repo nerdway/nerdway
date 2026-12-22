@@ -1,8 +1,8 @@
 # Host adapter: Cursor
 
 Selected by host `cursor`: this session is Cursor. After posting a plan,
-interactive `issue-workflow` stops and asks the human to move the phase,
-as in 0.73.0. `auto-issue-mode` does not read this file.
+interactive `issue-workflow` asks how to go on. `auto-issue-mode` does not
+read this file.
 
 ## Detection
 
@@ -15,8 +15,7 @@ when:
 3. no earlier host matched, and `CURSOR_TRACE_ID` or `CURSOR_AGENT` is set.
 
 `grok-bot` and `claude-code` win over this file when their signals matched
-first. A session with no host signal uses `claude-code` (same after-plan
-prose), not this file.
+first. A session with no host signal uses `claude-code`, not this file.
 
 ## Operations
 
@@ -34,12 +33,10 @@ the platform config. The ordered probe lives in the calling skill and in
 
 ### Recipe 2: `post-plan.after-plan`
 
-The `## Implementation plan` comment is already on the tracker and the
-phase is `todo`. Stop here: report that the plan is on the tracker. Ask
-for the move to `in-progress` in the shape *Asking the human to move a
-phase* in `adapters/statuses.md`, and do **not** write `in-progress`
-yourself. Do not Start, do not edit the repo. An implement command that
-arrived **without** a plan does not unlock Start on this turn.
+Follow `skills/issue-workflow/after-plan.md`, asking with `AskQuestion`.
+Options, in this order: **Implement in a subagent**, **Implement here**,
+**New session**, **Stop for now**. The first needs the `Task` tool:
+without that tool, leave out **Implement in a subagent**.
 
 ### Recipe 3: `workstation.exec`
 

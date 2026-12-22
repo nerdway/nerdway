@@ -33,33 +33,48 @@ for (const host of HOSTS) {
   });
 }
 
-test("grok-bot after-plan is the native widget with Implementuj teraz / Później", () => {
-  const source = read("adapters/hosts/grok-bot.md");
-  assert.match(source, /SendToUser/);
-  assert.match(source, /Implementuj teraz/);
-  assert.match(source, /Później/);
-  assert.match(source, /issue\.set-status/);
-  assert.match(source, /in-progress/);
-  assert.match(source, /Leave the phase `todo`|leave the phase `todo`|Leave the phase \*\*`todo`\*\*|stop/);
+const MENU = "skills/issue-workflow/after-plan.md";
+const OPTIONS = ["Implement in a subagent", "Implement here", "New session", "Stop for now"];
+
+function afterPlanRecipe(host: string): string {
+  const recipe = read(`adapters/hosts/${host}.md`).split("### Recipe 2: `post-plan.after-plan`")[1]?.split("### Recipe 3")[0];
+  assert.ok(recipe, `adapters/hosts/${host}.md has recipe 2`);
+  return recipe.replace(/\s+/g, " ");
+}
+
+function offeredOptions(host: string): string[] {
+  const line = /Options, in this order: ([^.]+)\./.exec(afterPlanRecipe(host));
+  assert.ok(line, `adapters/hosts/${host}.md recipe 2 lists its options`);
+  return [...line[1].matchAll(/\*\*([^*]+)\*\*/g)].map((match) => match[1]);
+}
+
+test("the after-plan menu defines the four options in order", () => {
+  const options = sectionBody(read(MENU), "The options");
+  assert.ok(options !== undefined, `${MENU} needs a ## The options section`);
+  assert.deepEqual([...options.matchAll(/^\d\. \*\*([^*]+)\*\*/gm)].map((match) => match[1]), OPTIONS);
 });
 
-test("claude-code and cursor after-plan keep the 0.73.0 prose path", () => {
-  for (const host of ["claude-code", "cursor"] as const) {
-    const source = read(`adapters/hosts/${host}.md`).replace(/\s+/g, " ");
-    assert.match(source, /Asking the human to move a phase/);
-    assert.match(source, /adapters\/statuses\.md/);
-    assert.match(source, /do \*\*not\*\* write `in-progress`/);
-    assert.doesNotMatch(source, /Implementuj teraz/);
-    assert.doesNotMatch(source, /SendToUser/);
+test("claude-code and cursor offer all four options and drop the first without a subagent tool", () => {
+  for (const host of ["claude-code", "cursor"]) {
+    assert.deepEqual(offeredOptions(host), OPTIONS);
+    assert.match(afterPlanRecipe(host), /[Ww]ithout (that|the) tool, leave out \*\*Implement in a subagent\*\*/);
   }
 });
 
-test("hermes after-plan asks through clarify with Implement now / Later", () => {
-  const source = read("adapters/hosts/hermes.md");
-  assert.match(source, /clarify/);
-  assert.match(source, /Implement now/);
-  assert.match(source, /Later/);
-  assert.match(source, /numbered list/);
+test("hermes and grok-bot never offer the subagent", () => {
+  for (const host of ["hermes", "grok-bot"]) assert.deepEqual(offeredOptions(host), OPTIONS.slice(1));
+});
+
+test("every host asks with its own tool and points at the shared menu", () => {
+  const tools = { "grok-bot": "SendToUser", hermes: "clarify", "claude-code": "AskUserQuestion", cursor: "AskQuestion" };
+  for (const [host, tool] of Object.entries(tools)) {
+    assert.ok(afterPlanRecipe(host).includes(`\`${tool}\``), `${host} asks with ${tool}`);
+    assert.ok(afterPlanRecipe(host).includes(MENU), `${host} points at ${MENU}`);
+  }
+});
+
+test("no host adapter hard-codes a menu label in one language", () => {
+  for (const host of HOSTS) assert.doesNotMatch(read(`adapters/hosts/${host}.md`), /Implementuj teraz|Później/);
 });
 
 test("hermes queues wiki writes when the live wiki is unreachable", () => {

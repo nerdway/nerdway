@@ -216,8 +216,8 @@ implement approval). A bare issue ID is not that command.
    A bare issue ID or a planning-only prompt is not an implement command:
    post or refine the plan, write `todo`, then run `post-plan.after-plan`
    from the detected host adapter. Do **not** write `in-progress` yourself
-   unless that operation says so (Grok Bot **Implementuj teraz** is an
-   explicit implement approval).
+   unless the user picks an implement option of its menu, which is an
+   explicit implement command.
 2. **No plan comment** (any phase, including `in-progress`, including
    `zaimplementuj` / `implement`): dispatch to **Planning** first. Post the
    plan. On a bare-ID / planning-only turn write phase `todo` and run
@@ -246,7 +246,7 @@ marker is in those comments), then:
 
 | Phase | What to do |
 |-------|------------|
-| `backlog` / `todo`, no implement command | **Planning** — draft and post a plan (or refine the existing one); write phase **`todo`**; end the turn with the host's `post-plan.after-plan` (step 3). Do not write `in-progress` yourself unless that operation says so |
+| `backlog` / `todo`, no implement command | **Planning** — draft and post a plan (or refine the existing one); write phase **`todo`**; end the turn with the host's `post-plan.after-plan` (step 3) |
 | `backlog` / `todo`, implement command, plan comment present | write **`in-progress`** with `issue.set-status`, then **Implementation** (Start if branch/PR missing) |
 | `backlog` / `todo`, implement command, no plan comment | **Planning** first — post the plan, write **`todo`**, do not Start. Never Start, never edit, never CloudAgent |
 | `in-progress`, no comment starting with `## Implementation plan` | **Planning** first — same as `backlog` / `todo` without a plan: draft and post the plan, write phase **`todo`**. Never Start, never edit, never CloudAgent — even on `zaimplementuj` |
@@ -271,6 +271,7 @@ follow it; do not read the files of the other phases ahead of time.
 | Phase | File | Read it when |
 |---|---|---|
 | Planning (`backlog` / `todo`, or `in-progress` with no plan) | `planning.md` | the dispatch says **Planning** |
+| After the plan (`todo`, plan just posted) | `after-plan.md` | `post-plan.after-plan` runs |
 | Implementation (`in-progress`, plan comment present) | `implementation.md` | the dispatch says **Implementation** |
 | Code review (`in-review`, or right after implementation) | `review.md` | the dispatch says **Code review**, or step 7 of `implementation.md` |
 | Review threads on the PR/MR | `review-threads.md` | the review island (or its sequential fallback) has finished |
@@ -289,6 +290,8 @@ the clickable issue link; never run a phase from its summary alone.
   `plan-template.md`, post the `## Implementation plan` comment, write
   `todo` and end the turn with the host's `post-plan.after-plan`. No repo
   change in this phase.
+- **After the plan** (`after-plan.md`) — one menu: implement in a subagent,
+  here, in a new session, or stop. No `in-progress` before the pick.
 - **Implementation** (`implementation.md`) — Start through `issue-start`,
   follow the plan's test approach, stay inside its Affected Files, verify
   every criterion, write the readiness description, then offer code review.

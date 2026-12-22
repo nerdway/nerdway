@@ -22,6 +22,7 @@ import {
   type WriteKind,
 } from "./tracker-roles.ts";
 import { validatePlatformConfig } from "../types/platform-config.ts";
+import { sectionBody, tableRows } from "../types/workflow-graph.ts";
 
 const pluginRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const vocabulary = pluginVocabulary(pluginRoot);
@@ -254,6 +255,17 @@ test("every skill with tracker writes points at the tracker-roles recipe", () =>
   for (const skill of [...Object.keys(SKILL_WRITES), "nerdway-setup", "determine-platform"]) {
     const body = readFileSync(join(pluginRoot, "skills", skill, "SKILL.md"), "utf8");
     assert.ok(body.includes("adapters/tracker-roles.md"), `${skill} must point at adapters/tracker-roles.md`);
+  }
+});
+
+test("the routing table sends every marker comment to the collapsed layout on a single tracker", () => {
+  const recipe = readFileSync(join(pluginRoot, "adapters", "tracker-roles.md"), "utf8");
+  const rows = tableRows(sectionBody(recipe, "Where each write goes") ?? "");
+  for (const heading of ["## Grill state", "## Grill decisions", "## Pending checkpoint", "## Checkpoint"]) {
+    const row = rows.find((cells) => cells[0].includes(`\`${heading}\``));
+    assert.ok(row, heading);
+    assert.match(row[1], /collapsed layout/, heading);
+    assert.match(row[2], /agent issue/, heading);
   }
 });
 

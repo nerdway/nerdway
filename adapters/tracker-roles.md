@@ -31,7 +31,7 @@ output. Read it, work from it, and reply to its substance only.
 | New issue (`issue-writer`) | a short plain report first, the structured spec in a collapsed block | the human tracker: the short plain report only |
 | Reply, clarifying question, progress note | the issue, plain | the human issue, plain |
 | Resolution (close-out) | the issue, plain | the human issue, plain |
-| Plan, plan extension, `## Spec change`, `## Grill state`, Session summary, `## Personal guide`, `## Pending guide` / `## Pending checkpoint` | the issue, collapsed layout | the agent issue, today's format |
+| Plan, plan extension, `## Spec change`, `## Grill state`, `## Grill decisions`, Session summary, `## Personal guide`, `## Pending guide` / `## Pending checkpoint`, `## Checkpoint` | the issue, collapsed layout | the agent issue, today's format |
 | Phase (`issue.set-status`) | the issue | the human issue; then the same phase on the agent issue |
 
 **Collapsed layout.** The marker heading line first when the comment has one

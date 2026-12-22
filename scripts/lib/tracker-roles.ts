@@ -35,10 +35,12 @@ export const MARKER_HEADINGS = [
   "## Implementation plan",
   "## Spec change",
   "## Grill state",
+  "## Grill decisions",
   "## Session summary",
   "## Personal guide",
   "## Pending guide",
   "## Pending checkpoint",
+  "## Checkpoint",
 ] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {

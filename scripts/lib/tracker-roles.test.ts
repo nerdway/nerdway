@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { checkHumanVoice } from "./human-voice.ts";
+import { formatCheckpointOutcome } from "./pending-vault.ts";
 import { pluginVocabulary, readPlatformFile, trackerAdapterSources } from "./platform-read.ts";
 import {
   AGENT_WRITES,
@@ -209,6 +210,27 @@ test("single-mode layout keeps the marker heading first so the plan gate still f
   assert.match(body, /\n<details>\n<summary>Details<\/summary>\n\nFull record\.\n\n<\/details>\n$/);
   assert.equal(humanPart(body), "Short human paragraph.");
   assert.equal(humanPart(composeCollapsed("Report.", "Spec.")), "Report.");
+});
+
+const SHORT_PARAGRAPH = "The report exports only the rows it shows now.";
+
+function fold(printed: string): string {
+  const [heading, ...record] = printed.split("\n");
+  return composeCollapsed(SHORT_PARAGRAPH, record.join("\n"), heading);
+}
+
+function guardRules(body: string): string[] {
+  return checkHumanVoice(humanPart(body)).map((item) => item.rule);
+}
+
+test("guard: a collapsed Grill decisions comment passes", () => {
+  assert.deepEqual(guardRules(fold("## Grill decisions\n\n- [x] Archived rows — exclude (recommended)\n")), []);
+});
+
+test("guard: the collapsed answer to a queued checkpoint passes", () => {
+  const verification = "verified entities/projects/acme.md 9 bytes sha256:111111111111 2026-12-22";
+  const printed = formatCheckpointOutcome({ page: "entities/projects/acme.md", verification, entry: "- 2026-12-22 #7: plan accepted" });
+  assert.deepEqual(guardRules(fold(printed)), []);
 });
 
 test("every skill with tracker writes points at the tracker-roles recipe", () => {

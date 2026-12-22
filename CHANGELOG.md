@@ -2,6 +2,12 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.107.0
+
+After posting a plan, the agent asks how to go on instead of telling you to change the status and start a new session. The question is in your language: **implement in a subagent** (recommended), **implement here**, **new session**, which prints the old message, or **stop for now**. Picking an implement option is your approval; the agent sets In Progress to record it. The subagent opens the branch and the PR, writes the code, checks the criteria and the PR description, and returns a short report; your conversation then asks about the code review, and asks you when the subagent needs a decision. On Claude Code and Cursor the work happens where you picked, and is no longer handed to a cloud agent or a printed command. Hermes and Grok Bot ask the same question without the subagent option (see [A day with the plugin](docs/USER-GUIDE.md#a-day-with-the-plugin)).
+
+[#111](https://github.com/nerdway/nerdway/issues/111)
+
 ## 0.106.0
 
 Entries queued for your wiki no longer disappear silently. The drain now reads a queued guide or Checkpoints entry in the collapsed layout nerdway itself prescribes on a single tracker, and lists every queue comment it cannot read, such as a checkpoint without its `Page:` line, with the reason and a link; it writes nothing for those and never guesses the page. When the newest version of a queued guide is incomplete, the drain reports it instead of writing an older one. Two Checkpoints entries that begin alike are confirmed separately, because the `Entry:` line of a `## Checkpoint` answer now ends with a digest of the entry. A long guide is split so that no space or line break is lost between its parts. Update the plugin on every machine that runs the drain, and run it once with `drain since <YYYY-MM-DD>` to find entries skipped before (see [Upgrading](docs/UPGRADING.md#01060-the-drain-reports-what-it-cannot-read)).

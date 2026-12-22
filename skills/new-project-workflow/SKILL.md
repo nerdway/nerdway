@@ -1,6 +1,10 @@
 ---
 name: new-project-workflow
-description: Bootstrap a new development project end-to-end — resolve the target directory, initialize git, scaffold README.md, create a GitHub repo via gh, create a matching Linear project, optionally record the project in a nerdbrain wiki, then route the user to a spec-creating skill of their choice. Use whenever the user wants to "start a new project", "bootstrap a project", "kick off a new repo", "set up a new project the nerdway way", or invokes /new-project-workflow / /nerdway:new-project-workflow. Also use proactively when the user is sitting in an empty or near-empty directory and signals they're about to begin fresh work (e.g. "let's build X", "new idea I want to start on"), even if they don't say "workflow" explicitly.
+description: >-
+  Bootstrap a new project: git, README, GitHub repo, tracker, wiki page. Use
+  for "start a new project", "bootstrap a project", "kick off a new repo",
+  "set up a new project the nerdway way", "let's build X", "new idea I want
+  to start on", also unasked when fresh work begins in an empty directory.
 ---
 
 # new-project-workflow

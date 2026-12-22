@@ -1,17 +1,10 @@
 ---
 name: issue-writer
 description: >-
-  Create a NEW tracker issue (Linear, GitHub Issues, GitLab Issues, Azure DevOps Boards or Jira Cloud) for the current
-  repo/project with clearly specified goals, so the planning agent can build an implementation plan from it. Use when
-  the user wants to file/create/open a new issue or task ("utwórz/stwórz/dodaj/zgłoś
-  issue/zadanie", "create issue", "new task") and does NOT yet have an issue ID.
-  Adaptively interviews for missing goals, drafts the issue, gates the tracker
-  write on approval, creates the issue in the backlog phase, and offers an optional
-  grilling session, run through nerdway:grill, that can split the topic into
-  sub-issues. Distinct
-  from issue-workflow (which plans/implements an EXISTING issue ID).
-  Delegates to determine-platform when no platform is configured; tracker
-  commands come from the platform adapter.
+  Create a NEW tracker issue with clear goals, after a short interview and
+  the user's approval. Use when the user wants to file an issue or task and
+  has no ID yet: "utwórz", "stwórz", "dodaj" or "zgłoś" issue / zadanie,
+  "create issue", "new task". An existing ID belongs to issue-workflow.
 ---
 
 # Issue writer

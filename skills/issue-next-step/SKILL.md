@@ -2,13 +2,10 @@
 name: issue-next-step
 argument-hint: <issue ID>
 description: >-
-  Diagnose where one tracker issue stands (phase on the tracker, branch,
-  PR/MR, plan comment, commits), name its one natural next step, offer to move
-  it to In Progress when that step is implementation, and on the user's choice
-  hand off to issue-workflow or auto-issue-mode without retyping the ID. Use
-  when the user asks what comes next for an issue: "następny krok", "co dalej z
-  DEMO-123", "next step", "what's next for #123". A bare issue ID with intent to
-  plan or implement belongs to issue-workflow.
+  Tell where one tracker issue stands and what its next step is, then hand
+  off to the skill that does it if the user agrees. Use for "następny krok",
+  "co dalej z DEMO-123", "next step", "what's next for #123". An issue ID
+  given to plan or implement belongs to issue-workflow.
 ---
 
 # Issue next step

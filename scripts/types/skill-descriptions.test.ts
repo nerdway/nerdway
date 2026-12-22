@@ -1,5 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { lengthErrors, readSkillDescriptions, triggerErrors, type SkillSource } from "./skill-descriptions.ts";
@@ -66,4 +70,29 @@ test("every trigger phrase stands in the description of its skill", () => {
   const { skills, triggers } = readSkillDescriptions(repoRoot);
   assert.ok(skills.length >= 20);
   assert.deepEqual(triggerErrors(skills, triggers), []);
+});
+
+test("every model-invocable description fits the limit", () => {
+  assert.deepEqual(lengthErrors(readSkillDescriptions(repoRoot).skills), []);
+});
+
+function validate(description: string, triggers: Record<string, string[]>): ReturnType<typeof spawnSync> {
+  const root = mkdtempSync(join(tmpdir(), "skill-descriptions-"));
+  try {
+    mkdirSync(join(root, "skills", "demo"), { recursive: true });
+    writeFileSync(join(root, "skills", "demo", "SKILL.md"), demo(description).source);
+    writeFileSync(join(root, "skill-triggers.json"), JSON.stringify(triggers));
+    return spawnSync(process.execPath, [join(repoRoot, "scripts", "validate-skill-descriptions.ts"), root], { encoding: "utf8" });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+test("the validator exits 0 on a good tree and 1 with every error on a bad one", () => {
+  const good = validate("Use for close out", { demo: ["close out"] });
+  assert.equal(good.status, 0, String(good.stderr));
+  assert.match(String(good.stdout), /^OK: 1 /);
+  const bad = validate("x".repeat(301), { demo: ["close out"] });
+  assert.equal(bad.status, 1);
+  assert.match(String(bad.stderr), /the limit is 300[\s\S]*lacks the trigger phrase "close out"/);
 });

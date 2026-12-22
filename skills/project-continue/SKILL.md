@@ -1,14 +1,11 @@
 ---
 name: project-continue
 description: >-
-  Answer "where are we" for the current project in one step: read the newest
-  entry of `## Checkpoints` on the project's nerdbrain entity page, verify it
-  against the repo (git) and the tracker (Linear, GitHub Issues, GitLab Issues, Azure DevOps Boards, Jira Cloud), report any drift, and — only with the
-  user's consent, or when no checkpoint exists yet — record a fresh checkpoint.
-  Use when the user switches to a project (also on another machine) and asks
-  "gdzie jesteśmy", "na czym stanęliśmy", "kontynuuj projekt", "continue",
-  "where were we", "what's the state of this project". Reports and hints at the
-  issue ID to type; never enters issue-workflow by itself.
+  Report where a project stands from its last checkpoint, git and the
+  tracker; may save a new checkpoint. Use for "where are we", "where were
+  we", "gdzie jesteśmy", "na czym stanęliśmy", "kontynuuj projekt",
+  "continue", "what's the state of this project". Never starts
+  issue-workflow.
 ---
 
 # Project continue: project checkpoints

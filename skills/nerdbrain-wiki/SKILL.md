@@ -1,14 +1,10 @@
 ---
 name: nerdbrain-wiki
 description: >-
-  HOW to create or update a nerdbrain second-brain entity page at
-  entities/projects/{slug}.md in the user's wiki directory. Invoke when
-  about to write such a wiki page — a write trigger fired, you need section
-  update modes (Edit/Append/Prepend-capped), the checkpoint entry format for
-  `## Checkpoints`, the vault adapter operations behind each write, the
-  frontmatter `updated:` bump, the entity-page template for a new page, or steps to append to
-  the wiki index.md / log.md. Also covers advisory boundary cases. The
-  WHEN-to-write triggers and the safety rules ship with it in triggers.md.
+  How to create or update a project's entity page in the nerdbrain wiki:
+  section edits, checkpoint format, page template, index.md and log.md
+  lines. Use before any such write, for example when a write trigger fired
+  or a checkpoint is due. Only to look something up, use nerdbrain-search.
 ---
 
 # nerdbrain-wiki: writing entity pages

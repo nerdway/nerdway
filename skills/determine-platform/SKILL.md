@@ -1,15 +1,10 @@
 ---
 name: determine-platform
 description: >-
-  Establish the project's platform — which tracker holds its issues (Linear,
-  GitHub Issues, GitLab Issues, Azure DevOps Boards, Jira Cloud, or none) and which VCS host
-  holds its code (GitHub, GitLab, Azure DevOps) — and record it in the user-owned
-  nerdway config store, mirrored as `platform:` on the nerdbrain entity page.
-  Reads the existing config first, infers from the git remote and the tracker CLI,
-  and asks one question only when the answer is ambiguous. Use for
-  `/determine-platform`, when a core skill reports that no platform is
-  configured, or when the user asks which tracker or host a project uses
-  ("jaka platforma", "ustal platformę", "set the platform", "which tracker").
+  Find out and record which tracker holds this project's issues and which
+  VCS host holds its code. Use when a skill reports that no platform is
+  configured, or when the user asks: "jaka platforma", "ustal platformę",
+  "set the platform", "which tracker".
 ---
 
 # Determine platform

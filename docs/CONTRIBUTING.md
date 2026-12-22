@@ -69,6 +69,14 @@ node scripts/validate-skill-budget.ts
 
 `skill-budget.json` holds a ceiling for each of those values and `slackPercent`, the headroom allowed above every ceiling (5 when the key is missing). The check fails when a value is above `ceil(ceiling * (1 + slackPercent / 100))`, when a skill or adapter has no ceiling, or when a listed file does not exist. Any other file with a ceiling in `skill-budget.json`, such as a phase file of `issue-workflow`, is held to it the same way. The budget is a ratchet: when a change makes a file smaller, run `node scripts/validate-skill-budget.ts --lower` and commit the lowered ceilings, which locks the saving in. `--lower` never raises a ceiling. Raising a ceiling or `slackPercent` is a hand edit of `skill-budget.json`, so it shows in the pull request and has to be argued for there. A new skill or adapter gets its ceiling by hand too: the check prints its measured value.
 
+Check the descriptions of the skills the agent can start by itself. `description` and `when_to_use` together may hold at most 300 characters, because Claude Code lists them in every session and cuts them when the list grows too long. Every phrase that `skill-triggers.json` records for a skill must stand in that text as whole words; letter case and line breaks do not matter:
+
+```bash
+node scripts/validate-skill-descriptions.ts
+```
+
+A new skill gets its entry in `skill-triggers.json` in the same pull request; a skill with `disable-model-invocation: true` gets none. To change a trigger phrase, edit the description and `skill-triggers.json` together, and say in the pull request why the old phrase may go. The check proves that the words are there, not that a model reacts to them: only the evals below show that.
+
 After editing a schema body in `workflow-graph.json`, regenerate the skill templates built from it. A test fails if one of them was edited by hand instead:
 
 ```bash

@@ -1,13 +1,10 @@
 ---
 name: grill
 description: >-
-  Interview one question at a time until shared understanding. Say the size,
-  check facts yourself, ask only decisions as a menu of two or three grounded
-  options (host native ask when available, else a numbered list; "tak", "yes"
-  or "1" picks the recommendation). Keep chat notes short; record decisions
-  after every answer. Invoked by issue-writer, issue-workflow and
-  new-project-workflow; also "grill", "przepytaj mnie", "sesja grillowania",
-  "interview me about this". Not for a small, clear task.
+  Interview the user one question at a time, with grounded options, until
+  the goal and every open decision are settled. Use for "grill", "przepytaj
+  mnie", "sesja grillowania", "interview me about this", or when another
+  nerdway skill calls it. Not for a small, clear task.
 ---
 
 # Grill

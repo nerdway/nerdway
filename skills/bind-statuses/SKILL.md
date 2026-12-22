@@ -1,17 +1,11 @@
 ---
 name: bind-statuses
 description: >-
-  Bind the five canonical workflow phases (backlog, todo, in-progress,
-  in-review, done) to how the project's tracker shows them — a status strategy
-  (native states, labels plus open/closed, or `Status:` marker comments) and a
-  phase → value map — and record it as the `statuses` key of the user-owned
-  nerdway platform config, mirrored on the nerdbrain entity page. Lists
-  the tracker's real states or labels where its CLI can, recommends a map.
-  Mapping only: creating missing statuses, columns or labels is
-  `board-setup`. Use for `/bind-statuses`, at the end of
-  `determine-platform` or `board-setup`, or when the user asks how
-  workflow statuses map to the tracker ("zmapuj statusy", "powiąż
-  statusy", "bind statuses", "status labels").
+  Map the five workflow phases (backlog to done) to how this project's
+  tracker shows them: native states, labels or comments. Use for "zmapuj
+  statusy", "powiąż statusy", "bind statuses", "status labels", or after
+  determine-platform. Mapping only: board-setup creates missing statuses or
+  labels.
 ---
 
 # Bind statuses

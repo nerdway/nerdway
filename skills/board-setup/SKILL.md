@@ -1,14 +1,10 @@
 ---
 name: board-setup
 description: >-
-  Decide how nerdway signals status on this project's tracker, create the
-  missing statuses, columns or labels with the user's consent, and record the
-  map through bind-statuses. Reads board.rights, picks native / label /
-  comment from the rights cascade, and never creates anything on a trial
-  basis. Use for `/board-setup`, when the board lacks a phase (no In Review
-  option, no status::* labels, no board column), or when the user asks to
-  set up the board ("przygotuj tablicę", "dodaj statusy", "board setup",
-  "create status labels").
+  Create the statuses, columns or labels this project's tracker lacks, with
+  the user's consent, then map them through bind-statuses. Use when the
+  board has no In Review or another phase is missing, or for "przygotuj
+  tablicę", "dodaj statusy", "board setup", "create status labels".
 ---
 
 # Board setup

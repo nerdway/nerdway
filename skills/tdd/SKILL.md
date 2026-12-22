@@ -1,13 +1,10 @@
 ---
 name: tdd
 description: >-
-  Test-first implementation loop: red, verify red, green, refactor, check — one
-  test and one minimal change per cycle, against the seams the plan names. Use
-  when implementing an issue whose plan sets the test approach to TDD (invoked
-  from issue-workflow and auto-issue-mode), or when the user asks to fix a bug
-  or build a behaviour test-first ("napisz najpierw test", "TDD", "test
-  first"). For a plan whose test approach is "no tests", load it to check the
-  reason before any code. Not for documentation-only changes.
+  Test-first loop: one failing test, the least code to pass it, refactor,
+  check. Use when a plan's test approach is TDD, or "no tests" (to check its
+  reason), or when the user wants a bug fixed or behaviour built test first:
+  "napisz najpierw test", "TDD". Not for documentation-only changes.
 ---
 
 # TDD

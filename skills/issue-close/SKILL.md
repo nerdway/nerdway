@@ -1,20 +1,10 @@
 ---
 name: issue-close
 description: >-
-  Mechanically close out a tracker issue (Linear, GitHub Issues, GitLab
-  Issues, Azure DevOps Boards, Jira Cloud) once the work
-  is done: check the guide outcome the caller recorded with
-  nerd-personal-docs (verified or not needed continues; pending merges with
-  Refs and leaves the issue In Review; else it stops), check that every child of the issue is done (an unfinished child
-  stops it before the merge), check that the PR/MR description is no longer
-  the start draft, commit
-  leftover changes to tracked files (an untracked file stops it), push, merge
-  the PR/MR with the method of `pr.merge_method`, switch the checkout to the
-  PR/MR base branch, and move the issue to done. Purely procedural. Invoked by
-  issue-workflow's close-out, or directly when the user asks to
-  close/merge/finish an issue ("domknij", "zamknij", "zmerguj i zamknij", "close
-  out", "merge and close"). Tracker and VCS commands come from the platform
-  adapters.
+  Close a tracker issue whose work is done: check guide, children and PR
+  description, then push, merge the PR/MR and set the issue to done. Run by
+  issue-workflow's close-out, or when the user asks: "domknij", "zamknij",
+  "zmerguj i zamknij", "close out", "merge and close".
 ---
 
 # Issue close-out

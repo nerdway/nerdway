@@ -5,6 +5,8 @@
  * Paths are relative to the resolved wiki directory `<WIKI>`.
  */
 
+import { createHash } from "node:crypto";
+
 import { collapsedRecord } from "./tracker-roles.ts";
 
 export const GITHUB_COMMENT_LIMIT = 65536;
@@ -273,9 +275,14 @@ export function commentBodies(input: unknown): string[] {
 
 const CHECKPOINT_OUTCOME_HEADING = "## Checkpoint";
 
-/** The first 60 characters of a Checkpoints entry: what the drain verifies with `--contains` and the answer's `Entry:` line names. */
-export function checkpointEntryKey(entry: string): string {
+function entryStart(entry: string): string {
   return normalize(entry).split("\n")[0].slice(0, 60).trim();
+}
+
+/** What the answer's `Entry:` line holds: the entry's first 60 characters for a person, and the digest of its whole first line to tell similar entries apart. */
+export function checkpointEntryKey(entry: string): string {
+  const digest = createHash("sha256").update(normalize(entry).split("\n")[0].trim()).digest("hex").slice(0, 12);
+  return `${entryStart(entry)} sha256:${digest}`;
 }
 
 /**
@@ -298,7 +305,7 @@ function verifiedCheckpointAnswer(body: string): { page: string; entry: string |
 function answers(body: string, item: PendingCheckpoint): boolean {
   const answer = verifiedCheckpointAnswer(body);
   if (answer === undefined || answer.page !== item.page) return false;
-  return answer.entry === undefined || answer.entry === checkpointEntryKey(item.entry);
+  return answer.entry === undefined || answer.entry === checkpointEntryKey(item.entry) || answer.entry === entryStart(item.entry);
 }
 
 /**
@@ -306,8 +313,8 @@ function answers(body: string, item: PendingCheckpoint): boolean {
  * queue comments nobody can read. A guide is open while the newest
  * `## Personal guide` outcome is `Pending:` for its path; a checkpoint is open
  * until a later verified `## Checkpoint` comment names its page and either
- * names its entry (`Entry:`) or names no entry, as answers written before the
- * `Entry:` line do. An unreadable checkpoint has no answer to close it; an
+ * names its entry (`Entry:`, on older answers without the digest) or names no
+ * entry, as answers written before the `Entry:` line do. An unreadable checkpoint has no answer to close it; an
  * unreadable guide is closed by a later verified or not-needed outcome.
  */
 export function openPending(bodies: readonly string[]): (Pending | UnreadableItem)[] {

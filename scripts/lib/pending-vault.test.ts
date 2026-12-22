@@ -120,7 +120,7 @@ test("a Checkpoint answer with an Entry line answers only the checkpoint it name
   const queued = [...formatPending(first), ...formatPending(second)];
 
   const answerFirst = formatCheckpointOutcome({ page: checkpoint.page, verification, entry: first.entry });
-  assert.equal(answerFirst, `## Checkpoint\n\nPage: ${checkpoint.page}\nVerified: ${verification}\nEntry: ${first.entry.slice(0, 60)}\n`);
+  assert.equal(answerFirst, `## Checkpoint\n\nPage: ${checkpoint.page}\nVerified: ${verification}\nEntry: ${first.entry.slice(0, 60)} sha256:df25f5efa1b1\n`);
   assert.deepEqual(openPending([...queued, answerFirst]), [second]);
 
   const answerSecond = formatCheckpointOutcome({ page: checkpoint.page, verification, entry: second.entry });
@@ -136,11 +136,11 @@ test("a Checkpoint answer without an Entry line still answers every earlier chec
   assert.deepEqual(openPending([...formatPending(checkpoint), ...formatPending(other), ...formatPending(elsewhere), legacy]), [elsewhere]);
 });
 
-test("an Entry line matches on the entry's first 60 characters, so a second drain finds nothing to write", () => {
+test("an Entry line names the whole entry by its digest, so a second drain finds nothing to write", () => {
   const verification = "verified entities/projects/github-com-acme-app.md 9 bytes sha256:111111111111 2026-12-18";
   const long: PendingCheckpoint = { ...checkpoint, entry: `- 2026-12-02 — #7 · done · main @ def5678 — next: ${"a long follow-up ".repeat(8)}` };
   const answer = formatCheckpointOutcome({ page: long.page, verification, entry: long.entry });
-  assert.equal(answer.split("\n")[4], `Entry: ${long.entry.slice(0, 60)}`);
+  assert.equal(answer.split("\n")[4], `Entry: ${long.entry.slice(0, 60)} sha256:291bd7de2d6c`);
   const afterFirstDrain = [...formatPending(long), answer];
   assert.deepEqual(openPending(afterFirstDrain), []);
   assert.deepEqual(openPending(afterFirstDrain), []);
@@ -265,4 +265,27 @@ test("an incomplete set of guide parts is reported once, with the missing parts"
   assert.deepEqual(openPending([parts[0], ...longer, pending]), [{ ...guide, text: `${"word ".repeat(900)}end\n` }], "a set with another total is another set");
   const noMode = ["## Pending guide (part 1/2)\n\nPath: guides/a.md\n\nx", "## Pending guide (part 2/2)\n\nPath: guides/a.md\n\ny"];
   assert.deepEqual(openPending(noMode), [{ kind: "unreadable", queue: "guide", comment: 1, reason: "no `Mode:` line with create or update" }]);
+});
+
+const SHARED = "- 2026-12-20 — #7 · in-progress · 7-acme-a-long-branch-name @ abc1234 — next: ";
+
+test("an answer with a 60-character Entry line still closes its entry", () => {
+  const review: PendingCheckpoint = { ...checkpoint, entry: `${SHARED}review` };
+  const posted = (entry: string) => `## Checkpoint\n\nPage: ${checkpoint.page}\nVerified: verified x 1 bytes sha256:000000000000 2026-12-20\nEntry: ${entry}\n`;
+  assert.deepEqual(openPending([...formatPending(review), posted("- 2026-12-20 — #7 · in-progress · 7-acme-a-long-branch-name")]), []);
+  assert.deepEqual(openPending([...formatPending(checkpoint), posted("- 2026-11-23 #7: plan accepted; next: implement")]), []);
+  assert.deepEqual(openPending([...formatPending(checkpoint), posted("- 2026-11-23 #7: plan accepted")]), [checkpoint]);
+});
+
+test("one answer closes one of two entries that share 60 characters", () => {
+  const verification = "verified x 1 bytes sha256:000000000000 2026-12-22";
+  const review: PendingCheckpoint = { ...checkpoint, entry: `${SHARED}review` };
+  const merge: PendingCheckpoint = { ...checkpoint, entry: `${SHARED}merge` };
+  const queued = [...formatPending(review), ...formatPending(merge)];
+  const answer = formatCheckpointOutcome({ page: checkpoint.page, verification, entry: review.entry });
+  assert.equal(answer.split("\n")[4], "Entry: - 2026-12-20 — #7 · in-progress · 7-acme-a-long-branch-name sha256:826c934a8a34");
+  assert.deepEqual(openPending([...queued, answer]), [merge]);
+  assert.deepEqual(openPending([...queued, answer, formatCheckpointOutcome({ page: checkpoint.page, verification, entry: merge.entry })]), []);
+  const signed = `## Pending checkpoint\n\nPage: ${review.page}\n\n${review.entry}${FOOTER}`;
+  assert.deepEqual(openPending([signed, answer]), [], "a signature below the entry does not change what the answer names");
 });

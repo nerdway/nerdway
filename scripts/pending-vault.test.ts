@@ -64,7 +64,7 @@ test("format-checkpoint-outcome --entry names the entry, so open keeps a second 
   const queued = [first, second].map((entry) => `## Pending checkpoint\n\nPage: ${page}\n\n${entry}\n`);
   const answer = run(["format-checkpoint-outcome", "--page", page, "--verification", verification, "--entry", first]);
   assert.equal(answer.status, 0, answer.stderr);
-  assert.match(answer.stdout, new RegExp(`\\nEntry: ${first.slice(0, 60).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\n$`));
+  assert.match(answer.stdout, new RegExp(`\\nEntry: ${first.slice(0, 60).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} sha256:df25f5efa1b1\\n$`));
   const closedIssue = { state: "CLOSED", comments: [...queued, answer.stdout].map((body) => ({ body })) };
   assert.deepEqual(JSON.parse(run(["open"], JSON.stringify(closedIssue)).stdout), [{ kind: "checkpoint", page, entry: second }]);
   const restComments = [...queued, answer.stdout].map((body) => ({ body }));

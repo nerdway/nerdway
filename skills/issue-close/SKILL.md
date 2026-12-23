@@ -176,9 +176,10 @@ draft `issue-start` wrote.
 3. `draft` → stop — commit, push and merge nothing, and write no phase — and
    report exactly:
 
-   > The PR/MR description of [<ID>](<url>) is still the start draft (`Fixes <ID>`
-   > and one paragraph). Write the readiness description with
-   > `nerdway:issue-workflow` step 6b, then run the close-out again.
+   > The PR/MR description of [<ID>](<url>) is still the start draft (the
+   > `Fixes <ID>` line, at most one paragraph, then at most the issue URL).
+   > Write the readiness description with `nerdway:issue-workflow` step 6b,
+   > then run the close-out again.
 
 ## Step 1 — Commit leftover changes to tracked files (skip if clean)
 

@@ -81,6 +81,24 @@ test("--no-cli leaves ## CLI out", () => {
   assert.doesNotMatch(result.text, /## CLI/);
 });
 
+test("--no-cli leaves ## CLI out even when the row names it", () => {
+  const named = parseAdapter(SYNTHETIC.replace("| plain row |", "| see `## CLI` and `## URL` |")) as NonNullable<ReturnType<typeof parseAdapter>>;
+  const without = resolveOperation(named, "issue.read", { withCli: false });
+  assert.ok(without.ok);
+  assert.deepEqual(without.sections, ["URL"]);
+  const withCli = resolveOperation(named, "issue.read", { withCli: true });
+  assert.ok(withCli.ok);
+  assert.deepEqual(withCli.sections, ["CLI", "URL"]);
+});
+
+test("--no-cli prints no ## CLI for the operations whose adapter text names it", () => {
+  for (const [adapter, op] of [["github", "auth.check"], ["gitlab", "auth.check"], ["ado", "issue.read"]]) {
+    const result = run("--no-cli", "trackers", adapter, op);
+    assert.equal(result.status, 0, result.stderr);
+    assert.doesNotMatch(result.stdout, /^## CLI$/m, `${adapter} ${op}`);
+  }
+});
+
 test("a named recipe below, the loop below and a recipe that points to another are carried along", () => {
   const branch = resolveOperation(synthetic(), "issue.read-branch", { withCli: false });
   assert.ok(branch.ok);
@@ -121,6 +139,7 @@ test("every operation of every adapter resolves, and its output holds each recip
         continue;
       }
       assert.ok(result.ok, `${where} ${op}: ${!result.ok ? result.error : ""}`);
+      assert.ok(!result.sections.includes("CLI") && !/^## CLI$/m.test(result.text), `${where} ${op}: --no-cli printed ## CLI`);
       const pointed = `${row.command} ${row.notes}`;
       for (const match of pointed.matchAll(/\b([A-Za-z-]+(?: [a-z-]+)?) (recipe|probe) below/g)) {
         const name = match[1].replace(/^(the|that) /i, "");

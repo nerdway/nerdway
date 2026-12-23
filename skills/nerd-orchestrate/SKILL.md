@@ -2,14 +2,10 @@
 name: nerd-orchestrate
 argument-hint: "[project path or tracker project id]"
 description: >-
-  Orchestrate a project's unplanned issues: report progress with
-  project-continue, plan every open issue that has no comment whose first
-  line is exactly `## Implementation plan`, then ask before auto-issue-mode,
-  at most two git worktrees in parallel on Claude Code and Cursor. Use when
-  the user wants to orkiestruj / orchestrate a project, zaplanuj projekt,
-  run worktrees across the backlog, or continue from where-were-we into
-  planning and AIM. Distinct from project-continue (report only) and from
-  issue-next-step (one issue).
+  Plan all unplanned open issues of a project, then ask before running
+  auto-issue-mode on them. Use to orkiestruj / orchestrate a project,
+  "zaplanuj projekt", or run worktrees across the backlog. Not for a status
+  report (project-continue) or a single issue (issue-next-step).
 ---
 
 # Nerd orchestrate
@@ -55,6 +51,12 @@ the skills below:
 ```
 ${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md
 ```
+
+Print an operation by its ID with
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
+and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
+`--section "<heading>"` for one section). Without a shell, or when the
+resolver cannot run, read the adapter file.
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
 directories up from this skill's base directory; when no `adapters/` directory

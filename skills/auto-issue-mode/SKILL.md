@@ -77,13 +77,18 @@ passes the guard. Before `issue-close`, post the resolution comment there.
 ## Platform and adapters
 
 Tracker and VCS commands live in adapter files at the plugin root, never in
-this skill. Every operation runs by its ID from the adapter's `## Operations`
-table:
+this skill:
 
 ```
 ${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md
 ${CLAUDE_PLUGIN_ROOT}/adapters/vcs/<vcs>.md
 ```
+
+Print an operation by its ID with
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
+and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
+`--section "<heading>"` for one section). Without a shell, or when the
+resolver cannot run, read the adapter file.
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
 directories up from this skill's base directory; when no `adapters/` directory
@@ -242,8 +247,7 @@ dispatching the next.
    step as `issue-workflow`'s Session summary, with the pre-merge branch and
    HEAD. A Session summary comment alone is not enough. Then run
    `nerdway:nerd-personal-docs` with the ID and
-   platform: this subagent runs on the session model, so the guide is not
-   written on `issue-close`'s Haiku. It writes or updates the user's guide in
+   platform. It writes or updates the user's guide in
    the live wiki and verifies it there, or queues it on the issue when no
    live wiki is reachable, and records a `## Personal guide` comment
    (`Guide:` plus `Verified:`, `Pending:`, or `Not needed:`). Then run

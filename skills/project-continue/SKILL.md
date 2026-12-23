@@ -1,14 +1,11 @@
 ---
 name: project-continue
 description: >-
-  Answer "where are we" for the current project in one step: read the newest
-  entry of `## Checkpoints` on the project's nerdbrain entity page, verify it
-  against the repo (git) and the tracker (Linear, GitHub Issues, GitLab Issues, Azure DevOps Boards, Jira Cloud), report any drift, and — only with the
-  user's consent, or when no checkpoint exists yet — record a fresh checkpoint.
-  Use when the user switches to a project (also on another machine) and asks
-  "gdzie jesteśmy", "na czym stanęliśmy", "kontynuuj projekt", "continue",
-  "where were we", "what's the state of this project". Reports and hints at the
-  issue ID to type; never enters issue-workflow by itself.
+  Report where a project stands from its last checkpoint, git and the
+  tracker; may save a new checkpoint. Use for "where are we", "where were
+  we", "gdzie jesteśmy", "na czym stanęliśmy", "kontynuuj projekt",
+  "continue", "what's the state of this project". Never starts
+  issue-workflow.
 ---
 
 # Project continue: project checkpoints
@@ -42,6 +39,12 @@ skill. This skill only reads, through seven operations of the tracker adapter:
 ```
 ${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md
 ```
+
+Print an operation by its ID with
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
+and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
+`--section "<heading>"` for one section). Without a shell, or when the
+resolver cannot run, read the adapter file.
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
 directories up from this skill's base directory; when no `adapters/` directory
@@ -83,9 +86,9 @@ Each proven in this repo with the exit codes relied on below:
 ## Step 1 — Locate the checkpoint
 
 The SessionStart inject names the project (`slug:`) and the vault tier. Build
-the page path from the slug and **read the file itself** — the hook injects a
-whitelist of sections and `## Checkpoints` is lazy, so it is never in the
-inject and may even be cut by the byte budget:
+the page path from the slug and **read the section from disk** — the hook
+injects a whitelist of sections and `## Checkpoints` is lazy, so it is never
+in the inject and may even be cut by the byte budget:
 
 Resolve `<WIKI>` once:
 
@@ -93,9 +96,14 @@ Resolve `<WIKI>` once:
 node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-vault.ts" "$(git rev-parse --show-toplevel)"
 ```
 
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/wiki-section.ts" "<WIKI>/entities/projects/<slug>.md" "Checkpoints"
 ```
-Read <WIKI>/entities/projects/<slug>.md
-```
+
+Exit 1 means the page has no such section, exit 3 that there is no page to
+read. Without a shell, when the script cannot run, or when exit 1 names an
+open code fence, read the file and take the lines after the line that is
+exactly `## Checkpoints` up to the next `## ` line.
 
 When that directory is absent and a vault connector is connected (tier
 `mcp`, probed as `nerdway:nerdbrain-wiki` says), read the section instead

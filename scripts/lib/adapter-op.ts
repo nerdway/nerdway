@@ -121,6 +121,7 @@ export function resolveOperation(adapter: ParsedAdapter, op: string, options: { 
     for (const match of text.matchAll(SECTION_POINTER)) if (headings.has(match[1].trim())) sections.add(match[1].trim());
   }
   if (options.withCli) sections.add("CLI");
+  else sections.delete("CLI");
   sections.delete("Operations");
   const parts = [`${adapter.header}\n${row.raw}`, ...included.map((block) => block.text)];
   const sectionList: string[] = [];

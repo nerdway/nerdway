@@ -1,6 +1,6 @@
 {
   "slackPercent": 5,
-  "frontmatter": 3883,
+  "frontmatter": 1834,
   "ceilings": {
     "adapters/hosts/claude-code.md": 616,
     "adapters/hosts/cursor.md": 597,
@@ -24,12 +24,12 @@
     "skills/bind-statuses/SKILL.md": 2551,
     "skills/board-setup/SKILL.md": 2860,
     "skills/bootstrap-clis/SKILL.md": 1544,
-    "skills/debug/SKILL.md": 2200,
-    "skills/determine-platform/SKILL.md": 3073,
+    "skills/debug/SKILL.md": 2066,
+    "skills/determine-platform/SKILL.md": 3023,
     "skills/grill/SKILL.md": 2718,
-    "skills/issue-close/SKILL.md": 3607,
+    "skills/issue-close/SKILL.md": 3489,
     "skills/issue-next-step/SKILL.md": 1869,
-    "skills/issue-start/SKILL.md": 1773,
+    "skills/issue-start/SKILL.md": 1754,
     "skills/issue-workflow/SKILL.md": 4920,
     "skills/issue-workflow/after-plan.md": 1015,
     "skills/issue-workflow/close-out.md": 779,
@@ -44,14 +44,14 @@
     "skills/nerd-orchestrate/SKILL.md": 2520,
     "skills/nerd-personal-docs/SKILL.md": 3378,
     "skills/nerd-personal-docs/drain.md": 953,
-    "skills/nerdbrain-search/SKILL.md": 986,
+    "skills/nerdbrain-search/SKILL.md": 924,
     "skills/nerdbrain-wiki/SKILL.md": 3417,
     "skills/nerdbrain-wiki/triggers.md": 451,
-    "skills/nerdway-setup/SKILL.md": 2772,
+    "skills/nerdway-setup/SKILL.md": 2626,
     "skills/new-project-workflow/SKILL.md": 4701,
     "skills/project-continue/SKILL.md": 4302,
     "skills/retro/SKILL.md": 1956,
-    "skills/tdd/SKILL.md": 1689
+    "skills/tdd/SKILL.md": 1630
   },
   "flows": [
     {

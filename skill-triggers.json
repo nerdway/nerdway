@@ -1,0 +1,145 @@
+{
+  "bind-statuses": [
+    "zmapuj statusy",
+    "powiąż statusy",
+    "bind statuses",
+    "status labels"
+  ],
+  "board-setup": [
+    "przygotuj tablicę",
+    "dodaj statusy",
+    "board setup",
+    "create status labels"
+  ],
+  "bootstrap-clis": [
+    "gh",
+    "linearis",
+    "missing",
+    "--all"
+  ],
+  "debug": [
+    "debug this",
+    "find the root cause",
+    "why does this fail",
+    "zdebuguj",
+    "znajdź przyczynę",
+    "dlaczego to pada",
+    "Bug"
+  ],
+  "determine-platform": [
+    "jaka platforma",
+    "ustal platformę",
+    "set the platform",
+    "which tracker"
+  ],
+  "grill": [
+    "grill",
+    "przepytaj mnie",
+    "sesja grillowania",
+    "interview me about this"
+  ],
+  "issue-close": [
+    "domknij",
+    "zamknij",
+    "zmerguj i zamknij",
+    "close out",
+    "merge and close"
+  ],
+  "issue-next-step": [
+    "następny krok",
+    "co dalej z DEMO-123",
+    "next step",
+    "what's next for #123"
+  ],
+  "issue-start": [
+    "zacznij",
+    "rozpocznij",
+    "start DEMO-123",
+    "start #123",
+    "open the PR for"
+  ],
+  "issue-workflow": [
+    "issue ID",
+    "TEAM-123",
+    "#123",
+    "owner/repo#123",
+    "group/project#123",
+    "AB#123",
+    "plan",
+    "implement"
+  ],
+  "issue-writer": [
+    "utwórz",
+    "stwórz",
+    "dodaj",
+    "zgłoś",
+    "zadanie",
+    "create issue",
+    "new task"
+  ],
+  "nerd-documentation-write": [
+    "by name",
+    "nerdway documentation style",
+    "standards name it"
+  ],
+  "nerd-orchestrate": [
+    "orkiestruj",
+    "orchestrate",
+    "zaplanuj projekt",
+    "worktrees",
+    "backlog"
+  ],
+  "nerd-personal-docs": [
+    "udokumentuj dla mnie",
+    "napisz przewodnik",
+    "personal docs",
+    "write a guide in nerdbrain",
+    "drain pending guides"
+  ],
+  "nerdbrain-search": [
+    "recall",
+    "phrase search",
+    "backlinks",
+    "1-hop"
+  ],
+  "nerdbrain-wiki": [
+    "entity page",
+    "write trigger",
+    "checkpoint",
+    "index.md",
+    "log.md"
+  ],
+  "nerdway-setup": [
+    "set up nerdway",
+    "configure this project",
+    "reconfigure",
+    "change the tracker of this project",
+    "change my wiki path",
+    "keep this project's config in the repo",
+    "preflight"
+  ],
+  "new-project-workflow": [
+    "start a new project",
+    "bootstrap a project",
+    "kick off a new repo",
+    "set up a new project the nerdway way",
+    "let's build X",
+    "new idea I want to start on",
+    "empty"
+  ],
+  "project-continue": [
+    "where are we",
+    "where were we",
+    "gdzie jesteśmy",
+    "na czym stanęliśmy",
+    "kontynuuj projekt",
+    "continue",
+    "what's the state of this project"
+  ],
+  "tdd": [
+    "napisz najpierw test",
+    "TDD",
+    "test first",
+    "no tests"
+  ]
+}

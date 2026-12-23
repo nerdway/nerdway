@@ -43,6 +43,8 @@ jobs:
         run: node scripts/validate-workflow-graph.ts
       - name: Token budget of skills, adapters and flows
         run: node scripts/validate-skill-budget.ts
+      - name: Length and trigger phrases of skill descriptions
+        run: node scripts/validate-skill-descriptions.ts
       - name: Skill evals shape
         run: node scripts/validate-evals.ts
       - name: Glossary terms in use

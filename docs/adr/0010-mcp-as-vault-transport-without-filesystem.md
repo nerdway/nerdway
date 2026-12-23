@@ -1,5 +1,7 @@
 # MCP as the vault transport where the vault filesystem is absent
 
+*Amended by ADR-0036 (2026-12-22): `issue-start` and `issue-close` are no longer pinned to Haiku. The reason to keep Linear on `linearis` stands without the pin: mechanical skills need a CLI with stable output.*
+
 *Amended by ADR-0028 (2026-12-18): the probe finds the connector by the tools it offers, under any server name (`wiki.connector` pins one); the prefix named in the DEMO-454 amendment below is history.*
 
 *Amended by DEMO-455: the plugin's SessionStart hook now runs in Claude Code as well, cloud sessions included. It still sees no connector tools, so without the vault directory it injects tier `none` with a hint naming the `mcp` probe and `page.read-section`; the tier itself is still set by the skill's probe.*

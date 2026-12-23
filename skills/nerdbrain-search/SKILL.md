@@ -1,13 +1,10 @@
 ---
 name: nerdbrain-search
 description: >-
-  The four recall operations of the nerdbrain wiki directory: phrase
-  search, outgoing [[links]] extraction, backlinks to a page, and 1-hop graph
-  assembly for an entity page, each named by its operation ID of the vault
-  adapter axis. Invoke whenever another skill's recall step needs to search
-  vault content, follow wiki links, or build a page's local graph. The
-  transport (filesystem and rg, or a connector) is the recipe of
-  adapters/vault/{tier}.md, never of this skill.
+  Search the nerdbrain wiki: phrase search, outgoing links, backlinks and
+  the 1-hop graph of an entity page. Use when another skill's recall step
+  needs to find wiki content or follow its links. To write a page, use
+  nerdbrain-wiki.
 ---
 
 # nerdbrain-search: the four recall operations

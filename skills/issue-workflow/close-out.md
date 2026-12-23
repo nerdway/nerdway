@@ -22,8 +22,7 @@ for this close-out.
    continue. Do not treat the tracker comment as enough.
 2. **Guide for the user.** With the wiki off (`enabled: false` from
    `resolve-vault.ts --json`) skip this step: no guide, no comment. Else invoke **`nerdway:nerd-personal-docs`** with the
-   issue ID and the resolved platform, here in the main session, so the guide
-   is written on the session model and not on `issue-close`'s Haiku. It writes
+   issue ID and the resolved platform, here in the main session. It writes
    or updates the guide in the live wiki and verifies it there, or queues the
    text on the issue when no live wiki is reachable, and records the
    outcome as a `## Personal guide` comment (`Guide:` plus `Verified:`,
@@ -41,7 +40,7 @@ for this close-out.
    mechanically commits any leftover changes, pushes, merges the
    PR/MR (GitHub or GitLab), switches the local checkout to the PR/MR base
    branch, and sets the issue's phase to `done`. It is deliberately
-   lightweight (Haiku-friendly).
+   lightweight.
 
 Before step 3, post the resolution comment on the human issue: what was
 fixed or changed and how the problem was solved, in the support-engineer

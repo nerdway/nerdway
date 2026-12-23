@@ -1,12 +1,11 @@
 ---
 name: nerd-documentation-write
 description: >-
-  Optional style rules for a tutorial, README or step-by-step guide read by
-  people outside your own tooling stack (a client's engineers, open-source
-  users). Use only when the user asks for this skill by name or asks for the
-  nerdway documentation style, or when a nerdway skill or the repository's own
-  standards name it. Not for every README or documentation edit; the style a
-  repository already has wins over these rules.
+  Optional style rules for tutorials, READMEs and guides read by outsiders.
+  Use only when the user asks for this skill by name or for the nerdway
+  documentation style, or when a nerdway skill or the repository's own
+  standards name it. Not for every README edit; the repository's own style
+  wins.
 ---
 
 # nerd-documentation-write

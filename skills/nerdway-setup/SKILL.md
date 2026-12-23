@@ -1,18 +1,11 @@
 ---
 name: nerdway-setup
 description: >-
-  Find out how far this machine and the current directory are set up for
-  nerdway and walk the user through what is missing or wrong, one question at
-  a time: the global configuration first when there is none, then the project.
-  Also reconfigures one area on request ("change the tracker of this project",
-  "change my wiki path", "keep this project's config in the repo") with a
-  before/after, opens a key menu in a fully configured project, and runs a
-  quick preflight for other skills (`preflight --caller` plus the caller
-  name). Works from a check registry, hands every tracker, VCS, board and CLI step to the skill
-  that owns it, and edits only the `wiki` keys and the project-config
-  location itself. Use for `/nerdway-setup` / `/nerdway:nerdway-setup`, "set up
-  nerdway", "configure this project", "reconfigure", or when another skill
-  asks for a preflight.
+  Set up nerdway on this machine and project step by step, or change one
+  setting. Use for "set up nerdway", "configure this project",
+  "reconfigure", "change the tracker of this project", "change my wiki
+  path", "keep this project's config in the repo", or a preflight for
+  another skill.
 ---
 
 # nerdway setup

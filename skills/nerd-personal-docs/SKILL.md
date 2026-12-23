@@ -1,20 +1,10 @@
 ---
 name: nerd-personal-docs
 description: >-
-  Write or update a human-readable guide for the user in the wiki directory
-  (guides/{topic}.md) whenever finished work created or changed something the
-  user will use, operate, fix or do by hand - a tool, service, machine, config
-  or workflow. Mandatory before an issue is closed: issue-workflow and
-  auto-issue-mode run it before issue-close, which refuses to merge without
-  it. Based on nerd-documentation-write, reversed: the reader is the user, so
-  links to the issues, PRs and commits are REQUIRED. Covers usage, the manual
-  steps only the user can do, troubleshooting, where secrets and config
-  live, and the history. Writes only to the live wiki (the wiki directory on
-  a user workstation, or the user's vault connector) and verifies the write;
-  with neither reachable it queues the text on the issue, and its drain mode
-  writes the queue later. Use also when the user
-  asks ("udokumentuj dla mnie", "napisz przewodnik", "personal docs", "write
-  a guide in nerdbrain", "drain pending guides").
+  Write or update the user's own wiki guide to something finished work gave
+  them to use, operate or fix. Mandatory before issue-close. Use also for
+  "udokumentuj dla mnie", "napisz przewodnik", "personal docs", "write a
+  guide in nerdbrain", "drain pending guides".
 ---
 
 # nerd-personal-docs: guides for the user in nerdbrain
@@ -156,6 +146,12 @@ outside the guide (chat reports, tracker comments, drain summaries):
 
 The caller passes the platform; when it did not, resolve it the way
 `nerdway:issue-close` does.
+
+Print an operation by its ID with
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
+and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
+`--section "<heading>"` for one section). Without a shell, or when the
+resolver cannot run, read the adapter file.
 
 ## Structure of a guide
 

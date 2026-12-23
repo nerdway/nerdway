@@ -1,19 +1,10 @@
 ---
 name: issue-start
-model: haiku
 description: >-
-  Mechanically start work on a tracker issue (Linear, GitHub Issues, GitLab
-  Issues, Azure DevOps Boards, Jira Cloud) already in
-  the in-progress phase: read the issue's branch name, create the branch from a clean
-  checkout of the base branch (config, host default or origin/HEAD), make the empty start-of-work commit, push with upstream, and open a
-  draft PR (GitHub, Azure DevOps) or MR (GitLab) carrying the `Fixes`
-  magic word followed by the issue ID. Purely
-  procedural with explicit commands and no multi-step reasoning — pinned to
-  Haiku (the `model` frontmatter above) to keep it cheap. Invoked by
-  issue-workflow's Start step, or directly when the user asks to start an
-  issue ("zacznij", "rozpocznij", "start DEMO-123", "start #123", "open the PR
-  for").
-  Tracker and VCS commands come from the platform adapters.
+  Start work on a tracker issue already In Progress: create its branch, an
+  empty first commit and a draft PR/MR; writes no code. Run by
+  issue-workflow's Start step, or when the user asks: "zacznij",
+  "rozpocznij", "start DEMO-123", "start #123", "open the PR for".
 ---
 
 # Issue start
@@ -31,14 +22,18 @@ improvise** — those are out of scope; report and stop instead.
 
 ## Platform and adapters
 
-Tracker and VCS commands live in two adapter files at the plugin root. Read
-both before the preconditions, then run each operation by its ID from the
-adapter's `## Operations` table:
+Tracker and VCS commands live in two adapter files at the plugin root:
 
 ```
 ${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md
 ${CLAUDE_PLUGIN_ROOT}/adapters/vcs/<vcs>.md
 ```
+
+Print an operation by its ID with
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
+and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
+`--section "<heading>"` for one section). Without a shell, or when the
+resolver cannot run, read the adapter file.
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
 directories up from this skill's base directory; when no `adapters/` directory

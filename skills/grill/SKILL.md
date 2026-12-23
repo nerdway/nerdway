@@ -1,13 +1,10 @@
 ---
 name: grill
 description: >-
-  Interview one question at a time until shared understanding. Say the size,
-  check facts yourself, ask only decisions as a menu of two or three grounded
-  options (host native ask when available, else a numbered list; "tak", "yes"
-  or "1" picks the recommendation). Keep chat notes short; record decisions
-  after every answer. Invoked by issue-writer, issue-workflow and
-  new-project-workflow; also "grill", "przepytaj mnie", "sesja grillowania",
-  "interview me about this". Not for a small, clear task.
+  Interview the user one question at a time, with grounded options, until
+  every open decision is settled. Use for "grill", "przepytaj mnie",
+  "sesja grillowania", "interview me about this", or when another skill
+  calls it. Not for a small, clear task.
 ---
 
 # Grill
@@ -44,15 +41,21 @@ topic: the description of DEMO-123 on the tracker
 Direct invoke with no lines: one menu (section 3). Recommend "no issue,
 keep the notes in chat" unless an issue ID was mentioned.
 
-With `issue: <ID>`, run tracker operations by ID from the adapter the
-platform config selects
-(`${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md`, chosen as
-`${CLAUDE_PLUGIN_ROOT}/adapters/platform.md` describes): `issue.read`,
-`issue.comment`, `issue.update-description`. If `${CLAUDE_PLUGIN_ROOT}` was
-not substituted, the plugin root is two directories up from this skill's base
-directory; when no `adapters/` directory is there, stop with `nerdway plugin
-root not found: this skill needs the nerdway plugin install (README, Install)`
-and improvise no tracker or VCS command.
+With `issue: <ID>`, run `issue.read`, `issue.comment` and
+`issue.update-description` of
+`${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md`, chosen as
+`${CLAUDE_PLUGIN_ROOT}/adapters/platform.md` describes.
+Print an operation by its ID with
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
+and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
+`--section "<heading>"` for one section). Without a shell, or when the
+resolver cannot run, read the adapter file.
+
+If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
+directories up from this skill's base directory; when no `adapters/` directory
+is there, stop with `nerdway plugin root not found: this skill needs the
+nerdway plugin install (README, Install)` and improvise no tracker or VCS
+command.
 
 ## Entry: resume or start
 

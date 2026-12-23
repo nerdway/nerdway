@@ -1,20 +1,10 @@
 ---
 name: issue-workflow
 description: >-
-  Mandatory status-driven workflow for tracker issues (Linear, GitHub Issues,
-  GitLab Issues, Azure DevOps Boards, Jira Cloud) when the user provides an issue ID (e.g.
-  TEAM-123, PROJ-123; #123, owner/repo#123 or group/project#123 in a GitHub or
-  GitLab Issues project; #123 or AB#123 in an Azure DevOps Boards project) to
-  plan or implement. Dispatches on the
-  issue's workflow phase, read through the tracker's status strategy:
-  backlog/todo → plan; in-progress without a `## Implementation plan`
-  comment → plan first; in-progress with that comment (set manually by the
-  user) → implement (branch, empty commit, draft PR with magic words);
-  in-review → code-review menu; done → close-out. The user steers by
-  changing the issue's status on the tracker; the agent asks for that move
-  and prints the issue link.
-  Invoke this skill FIRST; the tracker and VCS commands it needs come from
-  the platform adapters.
+  Mandatory workflow for an existing tracker issue. Invoke FIRST when the
+  user gives an issue ID (TEAM-123, #123, owner/repo#123, group/project#123,
+  AB#123) to plan or implement. The issue's phase on the tracker decides the
+  step: plan, implement, code review or close-out.
 ---
 
 # Issue workflow

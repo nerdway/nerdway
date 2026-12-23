@@ -1,17 +1,10 @@
 ---
 name: issue-writer
 description: >-
-  Create a NEW tracker issue (Linear, GitHub Issues, GitLab Issues, Azure DevOps Boards or Jira Cloud) for the current
-  repo/project with clearly specified goals, so the planning agent can build an implementation plan from it. Use when
-  the user wants to file/create/open a new issue or task ("utwórz/stwórz/dodaj/zgłoś
-  issue/zadanie", "create issue", "new task") and does NOT yet have an issue ID.
-  Adaptively interviews for missing goals, drafts the issue, gates the tracker
-  write on approval, creates the issue in the backlog phase, and offers an optional
-  grilling session, run through nerdway:grill, that can split the topic into
-  sub-issues. Distinct
-  from issue-workflow (which plans/implements an EXISTING issue ID).
-  Delegates to determine-platform when no platform is configured; tracker
-  commands come from the platform adapter.
+  Create a NEW tracker issue with clear goals, after a short interview and
+  the user's approval. Use when the user wants to file an issue or task and
+  has no ID yet: "utwórz", "stwórz", "dodaj" or "zgłoś" issue / zadanie,
+  "create issue", "new task". An existing ID belongs to issue-workflow.
 ---
 
 # Issue writer
@@ -28,14 +21,19 @@ Create well-formed tracker issues whose goals are specified clearly enough that
 ## Platform and adapters
 
 Tracker commands live in an adapter file at the plugin root, never in this
-skill. Run every operation by its ID from the adapter's `## Operations`
-table; its `## CLI` section carries the command gotchas (multi-line bodies,
+skill. The adapter's `## CLI` section carries the command gotchas (multi-line bodies,
 metadata flags), `## URL` the recipe behind `issue.url`, and `## Statuses` the
 state names:
 
 ```
 ${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md
 ```
+
+Print an operation by its ID with
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
+and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
+`--section "<heading>"` for one section). Without a shell, or when the
+resolver cannot run, read the adapter file.
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
 directories up from this skill's base directory; when no `adapters/` directory

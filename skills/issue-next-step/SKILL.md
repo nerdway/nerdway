@@ -2,13 +2,10 @@
 name: issue-next-step
 argument-hint: <issue ID>
 description: >-
-  Diagnose where one tracker issue stands (phase on the tracker, branch,
-  PR/MR, plan comment, commits), name its one natural next step, offer to move
-  it to In Progress when that step is implementation, and on the user's choice
-  hand off to issue-workflow or auto-issue-mode without retyping the ID. Use
-  when the user asks what comes next for an issue: "następny krok", "co dalej z
-  DEMO-123", "next step", "what's next for #123". A bare issue ID with intent to
-  plan or implement belongs to issue-workflow.
+  Tell where one tracker issue stands and what its next step is, then hand
+  off to the skill that does it if the user agrees. Use for "następny krok",
+  "co dalej z DEMO-123", "next step", "what's next for #123". An issue ID
+  given to plan or implement belongs to issue-workflow.
 ---
 
 # Issue next step
@@ -28,13 +25,18 @@ report to `nerdway:issue-writer`.
 ## Platform and adapters
 
 Tracker and VCS commands live in adapter files at the plugin root, never in
-this skill. Every operation runs by its ID from the adapter's `## Operations`
-table:
+this skill:
 
 ```
 ${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md
 ${CLAUDE_PLUGIN_ROOT}/adapters/vcs/<vcs>.md
 ```
+
+Print an operation by its ID with
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
+and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
+`--section "<heading>"` for one section). Without a shell, or when the
+resolver cannot run, read the adapter file.
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
 directories up from this skill's base directory; when no `adapters/` directory

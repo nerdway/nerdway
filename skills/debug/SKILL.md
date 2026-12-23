@@ -1,17 +1,10 @@
 ---
 name: debug
 description: >-
-  Find the cause of a failure before touching the fix: start from one command
-  that is already red on this bug, rank up to three falsifiable hypotheses,
-  settle them with the smallest evidence, write the regression test through
-  tdd at the right seam, fix only what the evidence justifies, and stop after
-  three failed fixes. Invoked by tdd when a red step is red for a reason other
-  than the named one or a check turns red, by auto-issue-mode before its
-  red-tests stop, and by issue-workflow when planning an issue labelled Bug;
-  use directly when the user asks for the cause ("debug this", "find the root
-  cause", "why does this fail", "zdebuguj", "znajdź przyczynę", "dlaczego to
-  pada"). Not for a TDD red step that fails for the reason it was written for,
-  not for a question about how code works, not for a feature.
+  Find the cause of a failure before fixing it. Use for "debug this", "find
+  the root cause", "why does this fail", "zdebuguj", "znajdź przyczynę",
+  "dlaczego to pada", an unexplained red test in tdd, or planning a Bug
+  issue. Not for an expected TDD red, a how-it-works question or a feature.
 ---
 
 # Debug

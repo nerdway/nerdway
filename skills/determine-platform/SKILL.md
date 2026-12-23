@@ -1,15 +1,10 @@
 ---
 name: determine-platform
 description: >-
-  Establish the project's platform — which tracker holds its issues (Linear,
-  GitHub Issues, GitLab Issues, Azure DevOps Boards, Jira Cloud, or none) and which VCS host
-  holds its code (GitHub, GitLab, Azure DevOps) — and record it in the user-owned
-  nerdway config store, mirrored as `platform:` on the nerdbrain entity page.
-  Reads the existing config first, infers from the git remote and the tracker CLI,
-  and asks one question only when the answer is ambiguous. Use for
-  `/determine-platform`, when a core skill reports that no platform is
-  configured, or when the user asks which tracker or host a project uses
-  ("jaka platforma", "ustal platformę", "set the platform", "which tracker").
+  Find out and record which tracker holds this project's issues and which
+  VCS host holds its code. Use when a skill reports that no platform is
+  configured, or when the user asks: "jaka platforma", "ustal platformę",
+  "set the platform", "which tracker".
 ---
 
 # Determine platform
@@ -39,11 +34,17 @@ ${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md
 ${CLAUDE_PLUGIN_ROOT}/adapters/vcs/<vcs>.md
 ```
 
+Print an operation by its ID with
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
+and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
+`--section "<heading>"` for one section). Without a shell, or when the
+resolver cannot run, read the adapter file.
+
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
 directories up from this skill's base directory; when no `adapters/` directory
 is there, stop with `nerdway plugin root not found: this skill needs the
 nerdway plugin install (README, Install)` and improvise no tracker or VCS
-command. Run an operation by its ID from the adapter's `## Operations` table.
+command.
 
 ## The config shape
 

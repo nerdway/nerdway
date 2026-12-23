@@ -162,6 +162,19 @@ test("issue-close stops on the start draft through the classifier and writes no 
   assert.doesNotMatch(outsideRefsSwitch, /pr\.edit-body/);
 });
 
+test("the issue-close stop message names the optional issue URL of the start draft", () => {
+  const text = read("skills/issue-close/SKILL.md");
+  const step = /## Step 0c — Readiness description check \(gate\)\n([\s\S]*?)\n## Step 1/.exec(text)?.[1] ?? "";
+  const message = step
+    .split("\n")
+    .filter((line) => line.startsWith("   > "))
+    .map((line) => line.slice(5))
+    .join(" ")
+    .replace(/\s+/g, " ");
+  assert.match(message, /still the start draft/);
+  assert.match(message, /at most the issue URL/);
+});
+
 test("issue-close edits the description only to switch Fixes to Refs while the guide is pending", () => {
   const text = read("skills/issue-close/SKILL.md");
   const step = /## Step 2b [^\n]*\n([\s\S]*?)\n## Step 3/.exec(text)?.[1] ?? "";

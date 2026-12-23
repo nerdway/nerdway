@@ -136,8 +136,8 @@ no model or tool attribution**.
 Run `pr.create-draft` from the VCS adapter with `<base>`, the title `<ID>: <title>` and
 the body exactly as its `## Magic words` section prescribes — it starts with
 the line `Fixes <ID>` (one line per issue if the PR closes several) and ends
-with `<summary>`; a host without a tracker integration adds the issue
-`<url>` from `issue.url`. Pass the body in the argument
+with `<summary>`. Add the issue `<url>` only when that section shows a URL
+line, in the position it shows. Pass the body in the argument
 form the operation's notes give. Format the PR/MR as a clickable Markdown link (`[PR #<n>](<url>)` or
 `[MR !<n>](<url>)`) using the VCS adapter's `## URL` section.
 

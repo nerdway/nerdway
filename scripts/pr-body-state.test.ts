@@ -16,6 +16,12 @@ test("prints draft for the start draft read from gh pr view --json", () => {
   assert.equal(stdout, "draft\n");
 });
 
+test("prints draft for a start draft that ends with the issue URL", () => {
+  const { status, stdout } = run("Fixes #118\n\nOne paragraph.\n\nhttps://github.com/nerdway/nerdway/issues/118");
+  assert.equal(status, 0);
+  assert.equal(stdout, "draft\n");
+});
+
 test("prints readiness for a description with the marker", () => {
   const { status, stdout } = run("Fixes DEMO-1\n\nWhy.\n\nWhat.\n\n<!-- nerdway:pr-body -->\n");
   assert.equal(status, 0);

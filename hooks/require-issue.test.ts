@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
 
+import { GIT_TEST_ENV } from "../scripts/lib/git-test-env.ts";
 import type { IssueGate } from "../scripts/lib/issue-gate.ts";
 import {
   branchHasIssue,
@@ -550,9 +551,8 @@ test("the script reads a real repo: deny on main with a platform config, allow o
 });
 
 function commitAndTag(dir: string, tag: string) {
-  const env = { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" };
-  execFileSync("git", ["-C", dir, "commit", "-q", "--allow-empty", "-m", "x"], { env });
-  execFileSync("git", ["-C", dir, "tag", tag], { env });
+  execFileSync("git", ["-C", dir, "commit", "-q", "--allow-empty", "-m", "x"], { env: GIT_TEST_ENV });
+  execFileSync("git", ["-C", dir, "tag", tag], { env: GIT_TEST_ENV });
 }
 
 test("the script reads tags from a real repo: a tag name pushes from master, a plain name is still denied", () => {
@@ -562,7 +562,7 @@ test("the script reads tags from a real repo: a tag name pushes from master, a p
   assert.equal(tag.stdout, "");
   const cursorTag = run("cursor", "gate", { command: "git push origin v1.2.3", cwd: master });
   assert.equal(JSON.parse(cursorTag.stdout).permission, "deny");
-  execFileSync("git", ["-C", master, "tag", "v1.2.3"]);
+  execFileSync("git", ["-C", master, "tag", "v1.2.3"], { env: GIT_TEST_ENV });
   assert.equal(JSON.parse(run("cursor", "gate", { command: "git push origin v1.2.3", cwd: master }).stdout).permission, "allow");
   assert.equal(JSON.parse(run("cursor", "gate", { command: "git push origin master v1.2.3", cwd: master }).stdout).permission, "deny");
   const feature = repo(PLATFORM_MD, "feature/foo");

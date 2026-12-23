@@ -6,12 +6,12 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { GIT_TEST_ENV } from "./lib/git-test-env.ts";
+
 const script = join(dirname(fileURLToPath(import.meta.url)), "skill-extensions.ts");
 
-const GIT_ENV = { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" };
-
 function git(cwd: string, ...args: string[]): string {
-  return execFileSync("git", args, { cwd, env: GIT_ENV, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  return execFileSync("git", args, { cwd, env: GIT_TEST_ENV, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 }
 
 function writeTree(dir: string, tree: Record<string, string>): void {
@@ -37,7 +37,7 @@ function withFixture(tree: Record<string, string>, check: (fixture: Fixture) => 
     const run = (...args: string[]) => {
       const result = spawnSync(process.execPath, [script, ...args], {
         cwd: repo,
-        env: { ...GIT_ENV, NERDWAY_CONFIG_DIR: configDir },
+        env: { ...GIT_TEST_ENV, NERDWAY_CONFIG_DIR: configDir },
         encoding: "utf8",
       });
       return { status: result.status, stdout: result.stdout, stderr: result.stderr };

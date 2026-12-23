@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { GIT_TEST_ENV } from "./lib/git-test-env.ts";
 import { sectionBody } from "./types/workflow-graph.ts";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -58,13 +59,11 @@ function commands(id: string, branch: string): string[][] {
   });
 }
 
-const ENV = { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" };
-
 type Step = { message: string } | { merge: string; id: string; message: string };
 
 function history(steps: Step[]): string {
   const dir = realpathSync.native(mkdtempSync(join(tmpdir(), "nerdway-trace-")));
-  const git = (...args: string[]) => execFileSync("git", ["-C", dir, ...args], { env: ENV, encoding: "utf8" });
+  const git = (...args: string[]) => execFileSync("git", ["-C", dir, ...args], { env: GIT_TEST_ENV, encoding: "utf8" });
   git("init", "-q", "-b", "main");
   git("commit", "-q", "--allow-empty", "-m", "Initial commit");
   let n = 0;
@@ -84,7 +83,7 @@ function history(steps: Step[]): string {
 }
 
 function traced(dir: string, id: string, branch: string): boolean {
-  return commands(id, branch).some((args) => execFileSync("git", ["-C", dir, ...args], { env: ENV, encoding: "utf8" }).trim().length > 0);
+  return commands(id, branch).some((args) => execFileSync("git", ["-C", dir, ...args], { env: GIT_TEST_ENV, encoding: "utf8" }).trim().length > 0);
 }
 
 function check(steps: Step[], id: string, branch: string): boolean {

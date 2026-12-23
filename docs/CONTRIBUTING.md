@@ -201,6 +201,14 @@ node scripts/release-notes.ts --after "$(gh release view --json tagName --jq .ta
 
 Claude Code must never see a Cursor file: it reads `hooks/hooks.json` and a root `plugin.json` by convention, whatever its manifest says, and the claude.ai marketplace sync rejects what the CLI only warns about ([ADR-0007](adr/0007-dual-runtime-packaging.md)). Cursor's hooks therefore live in `hooks/cursor.hooks.json`, named in `.cursor-plugin/plugin.json`, while `hooks/hooks.json` holds only Claude Code hooks in Claude Code's format; `validate-manifests.ts` rejects a Cursor-shaped file at that path, and a root `plugin.json` unless it is the Agent Plugins v1 manifest for Hermes ([ADR-0033](adr/0033-agent-plugins-manifest-for-hermes.md)). Each Cursor command starts with `node` ([ADR-0007](adr/0007-dual-runtime-packaging.md)): a bare `.sh` path is opened through the Windows file association, which does not connect the hook's stdin and stdout. Every hook command of both runtimes starts with `node` and the launcher `hooks/launch.cjs`, so no hook needs bash, a missing `node` is a non-blocking hook error that lets the action through, and a Node older than the minimum in `cli-dependencies.json` turns the hooks off with one line at session start instead of an error on every prompt. The sync also checks claude.ai's upload rules, which the CLI does not, and reports a breach as a warning: the plugin description is at most 500 characters (one text in all five manifests), and a skill or agent `name` or `description` holds no `<` or `>` (write `{slug}`, not `<slug>`).
 
+CI runs the test suite on Linux and Windows on every pull request and every push to `main`. The macOS tests start only by hand, because GitHub often has no free macOS machine and cancels the job after 15 minutes. Start them on `main` before every release:
+
+```bash
+gh workflow run validate-plugin.yml --ref main
+```
+
+A `test-macos` job cancelled before its first step means that no machine was free, not that a test failed: run it again.
+
 Before every release, run the guards below. CI runs all of them on every pull request and every push to `main`.
 
 Check that the four versions are equal and `CHANGELOG.md` has an entry for that version, that the Cursor manifest fits Cursor's schema, that nothing Cursor-only sits at Claude Code's paths, and that the claude.ai upload rules hold:

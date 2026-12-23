@@ -325,8 +325,8 @@ Status option. Otherwise the value is the issue's Status name on
 state=$(gh issue view <n> -R <REPO> --json state,url --jq .state)
 [ "$state" = "CLOSED" ] && { echo closed; exit 0; }
 url=$(gh issue view <n> -R <REPO> --json url --jq .url)
-gh api graphql -f url="$url" -F number=<github.project> -f query='
-query($url: URI!, $number: Int!) {
+gh api graphql -f url="$url" -f query='
+query($url: URI!) {
   resource(url: $url) {
     ... on Issue {
       projectItems(first: 20) {

@@ -2,6 +2,12 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.108.2
+
+A new PR description that ends with the link to its issue is now recognised as the starting text nerdway wrote. Until now it counted as changed by hand: the full description went out as a comment, and the close-out refused to merge. Other text after the first paragraph, or a link to something else, still counts as yours and is not overwritten. One gap remains: with a bare `#12` nerdway cannot tell the repository, so a lone link to issue 12 of another repository also passes as the starting text. `issue-start` also stops adding that link by itself; it goes in only where the instructions of your code host show it.
+
+[#126](https://github.com/nerdway/nerdway/issues/126)
+
 ## 0.108.1
 
 On a project that uses the Status field of a GitHub Project, the agent can read which phase an issue is in. Until now GitHub rejected the documented query every time, because it declared a variable it never used. A test now checks every GraphQL query in the adapters for the same mistake.

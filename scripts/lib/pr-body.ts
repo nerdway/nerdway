@@ -6,6 +6,14 @@ const MAGIC_LINE = /^(?:Fixes|Refs)\s+\S+$/i;
 const FIXES_LINE = /^Fixes(\s+\S+)$/i;
 const REFS_LINE = /^Refs\s+\S+$/i;
 const URL_LINE = /^https?:\/\/\S+$/;
+const URL_PATH = /^https?:\/\/[^/?#\s]+(\/[^?#\s]+)$/;
+const ISSUE_PATHS = [
+  /^\/(?<project>[^/]+\/[^/]+)\/issues\/(?<number>\d+)\/?$/,
+  /^\/(?<project>.+)\/-\/(?:issues|work_items)\/(?<number>\d+)\/?$/,
+  /^\/(?<project>.+)\/_workitems\/edit\/(?<number>\d+)\/?$/,
+  /^\/[^/]+\/issue\/(?<key>[^/]+-\d+)(?:\/[^/]+)?\/?$/,
+  /^(?:\/[^/]+)?\/browse\/(?<key>[^/]+-\d+)\/?$/,
+];
 
 function blocks(body: string): string[][] {
   return body
@@ -20,12 +28,32 @@ function isStartParagraph(lines: string[]): boolean {
   return first !== undefined && !first.startsWith("#") && !first.startsWith("<");
 }
 
+function issueIdsOfUrl(line: string): string[] {
+  const path = URL_PATH.exec(line)?.[1] ?? "";
+  for (const pattern of ISSUE_PATHS) {
+    const groups = pattern.exec(path)?.groups;
+    if (groups === undefined) continue;
+    const { project, number, key } = groups;
+    return key === undefined ? [`#${number}`, `ab#${number}`, `${project}#${number}`] : [key];
+  }
+  return [];
+}
+
+function isIssueUrlEnding(lines: string[], magicBlock: string[]): boolean {
+  const ids = magicBlock.filter((line) => MAGIC_LINE.test(line)).map((line) => line.split(/\s+/)[1].toLowerCase());
+  return lines.every((line) => issueIdsOfUrl(line.toLowerCase()).some((id) => ids.includes(id)));
+}
+
 export function classifyPrBody(body: string): PrBodyState {
   if (body.includes(READINESS_MARKER)) return "readiness";
   const [first, ...rest] = blocks(body);
   if (first === undefined) return "draft";
   const magicBlock = MAGIC_LINE.test(first[0]) && first.every((line) => MAGIC_LINE.test(line) || URL_LINE.test(line));
-  return magicBlock && (rest.length === 0 || (rest.length === 1 && isStartParagraph(rest[0]))) ? "draft" : "manual";
+  if (!magicBlock) return "manual";
+  const [paragraph, ending, ...others] = rest;
+  if (paragraph === undefined) return "draft";
+  const startEnding = ending === undefined || isIssueUrlEnding(ending, first);
+  return isStartParagraph(paragraph) && startEnding && others.length === 0 ? "draft" : "manual";
 }
 
 export type MagicWord = "fixes" | "refs" | "mixed" | "none";

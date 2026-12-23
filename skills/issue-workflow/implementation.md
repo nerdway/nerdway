@@ -153,8 +153,8 @@ language, the marker — is defined once in the bundled
    <pr.view command> | node ${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-state.ts
    ```
 
-   It prints one word: `draft` (the start draft — the magic-word lines and at
-   most one paragraph — or an empty description), `readiness` (a description
+   It prints one word: `draft` (empty, or the start draft: the magic-word
+   lines, at most one paragraph, then at most the issue URL), `readiness` (one
    carrying the marker `<!-- nerdway:pr-body -->`), or `manual` (anything
    else: someone changed the description by hand).
 4. **Overwrite only what the workflow wrote.** `draft` or `readiness` → run

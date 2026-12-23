@@ -7,6 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { exitCode, formatFindings, inPlan, parseGitDiff, readPlan, runGate, type ChangedFile } from "./lib/diff-gate.ts";
+import { GIT_TEST_ENV } from "./lib/git-test-env.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const cli = join(here, "diff-gate.ts");
@@ -127,7 +128,7 @@ test("the recorded false-positive set gives the documented warning counts", () =
 
 test("the CLI runs on a git range and stays at exit 0 in warn mode", () => {
   const repo = mkdtempSync(join(tmpdir(), "diff-gate-"));
-  const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", ...args], { cwd: repo, encoding: "utf8" });
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: repo, env: GIT_TEST_ENV, encoding: "utf8" });
   git("init", "-q", "-b", "main");
   writeFileSync(join(repo, "README.md"), "x\n");
   git("add", ".");

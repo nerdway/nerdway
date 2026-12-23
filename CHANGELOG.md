@@ -4,7 +4,7 @@ What changed in each version of the nerdway plugin, newest first. A GitHub relea
 
 ## 0.108.1
 
-On a project that uses the Status field of a GitHub Project, the agent can read which phase an issue is in again. GitHub rejected the documented query every time, because it declared a variable it never used. A test now checks every GraphQL query in the adapters for the same mistake.
+On a project that uses the Status field of a GitHub Project, the agent can read which phase an issue is in. Until now GitHub rejected the documented query every time, because it declared a variable it never used. A test now checks every GraphQL query in the adapters for the same mistake.
 
 [#125](https://github.com/nerdway/nerdway/issues/125)
 

@@ -2,6 +2,12 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.108.1
+
+On a project that uses the Status field of a GitHub Project, the agent can read which phase an issue is in again. GitHub rejected the documented query every time, because it declared a variable it never used. A test now checks every GraphQL query in the adapters for the same mistake.
+
+[#125](https://github.com/nerdway/nerdway/issues/125)
+
 ## 0.108.0
 
 Sessions read less for the same steps. Nothing changes in what the skills do.

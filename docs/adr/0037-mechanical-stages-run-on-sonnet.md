@@ -59,8 +59,9 @@ The rule of ADR-0036 stays in force: no skill sets `model` without
   writes to git and the tracker and stage 6 writes to the wiki, so two more
   files would hold nothing but a model name.
 - **`model` in the skill frontmatter**: rejected for the reason in ADR-0036.
-- **Close-out on Sonnet too**: rejected. It would save the most, but it ends
-  in a merge, and it decides whether the user needs a guide and writes it.
+- **Close-out on Sonnet too**: rejected. It would cut the cost further, but
+  it ends in a merge, and it decides whether the user needs a guide and
+  writes it.
 - **A smaller model than Sonnet, such as Haiku**: rejected. Stage 6 still
   chooses what is worth keeping in the wiki and which step comes next, and
   stage 1 writes to the remote and the tracker.

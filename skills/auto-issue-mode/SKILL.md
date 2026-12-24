@@ -154,6 +154,10 @@ stage print a 1–3 line **progress** update — stage, outcome, and the
 clickable Markdown link (`[label](url)`) that proves it — before
 dispatching the next.
 
+Dispatch stages 1 and 6 with `model: sonnet`. Stages 2, 3, 4 and 5
+set no model and inherit the session model. A host whose subagent tool
+takes no model runs stages 1 and 6 on its default model and the run goes on.
+
 1. **Start.** Only after a comment starting with `## Implementation plan` is
    already on the issue. Write phase `in-progress` with `issue.set-status`
    (AIM autonomy — do not ask the user to move the status), then run
@@ -356,10 +360,6 @@ checkpoint line stage 6 wrote (or why none was).
 - `nerdway:issue-start` / `nerdway:issue-close` — the chains of stages 1
   and 5.
 - `nerdway:plan-context-fanout` — optional context island for stage 2.
-- `nerdway:tdd` — the implementation loop of stage 3 under `mode: TDD`.
-- `nerdway:debug` — the cause-finding loop stage 3 runs on red tests before
-  the red-tests stop condition fires.
-- `nerdway:nerdbrain-wiki` — the write path of stage 6, checkpoint included.
 - `nerdway:issue-next-step` — may start a run at entry B for an issue ID
   once the user picks the autonomous mode in chat.
 - `nerdway:nerd-orchestrate` — may start a run at entry B for each

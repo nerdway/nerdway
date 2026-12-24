@@ -1,5 +1,7 @@
 # ADR-0036: issue-start and issue-close run on the session model
 
+*Amended by [ADR-0037](0037-mechanical-stages-run-on-sonnet.md): stage 1 of `auto-issue-mode` runs `issue-start` on Sonnet.*
+
 ## Status
 
 Accepted (2026-12-22)

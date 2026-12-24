@@ -2,6 +2,12 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.108.4
+
+An unattended run with `auto-issue-mode` asks for Sonnet for its two simplest stages: opening the branch and draft PR, and saving the result to the wiki. In two earlier runs these stages made up about a fifth of the cost of all stages. Planning, implementation, review and the merge stay on the model of your session. Where your agent host lets no model be chosen for a subagent, the two stages run on its default model, and the run goes on. If you set one model for all subagents, or your organisation limits the models, that setting still decides.
+
+[#140](https://github.com/nerdway/nerdway/issues/140)
+
 ## 0.108.3
 
 When the close-out stops because the PR description is still the starting text, its message now says that this text may end with the link to the issue. Until now it named only the `Fixes` line and one paragraph. What stops the merge does not change.

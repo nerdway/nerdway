@@ -6,22 +6,6 @@
   "runsPerCase": 3,
   "recordedAt": "2026-12-06",
   "cases": {
-    "bind-statuses--ado-columns-point-to-board-setup": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.1727,
-        "turns": 4,
-        "durationSeconds": 26
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.25,
-        "costUsd": 0.0739,
-        "turns": 4,
-        "durationSeconds": 23
-      }
-    },
     "bind-statuses--mapping-only-points-to-board-setup": {
       "with": {
         "runs": 3,

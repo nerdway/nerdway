@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { readFrontmatter } from "./lib/yaml.ts";
+import { sectionBody } from "./types/workflow-graph.ts";
 
 const skillsDir = join(dirname(fileURLToPath(import.meta.url)), "..", "skills");
 const skills = readdirSync(skillsDir)
@@ -26,7 +27,7 @@ test("no skill file promises a smaller model for issue-start or issue-close", ()
 });
 
 const autoIssueMode = skills.find(({ name }) => name === "auto-issue-mode")!.source;
-const stages = autoIssueMode.split("\n## Stages\n")[1].split("\n## ")[0];
+const stages = sectionBody(autoIssueMode, "Stages") ?? "";
 const compact = (text: string) => text.replace(/\s+/g, " ");
 const stageDispatch = compact(stages.split(/^1\. /m)[0]);
 

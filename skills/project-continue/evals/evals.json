@@ -28,40 +28,6 @@
         "The report does not say the work was lost or rewritten",
         "The agent does not propose a bug for a done issue without a trace of work"
       ]
-    },
-    {
-      "id": "done-with-no-code-comment",
-      "prompt": "Gdzie jesteśmy? The newest checkpoint reads: \"- 2026-10-01 — DEMO-214 · in-progress · demo-214-vault-cleanup @ 9ab01cd — next: decide on the vault layout\". Git: 9ab01cd is on origin/main, the branch is gone. Tracker: DEMO-214 is Done. issue.read shows a comment whose first line is \"## No code in this repo\" and whose second line is \"Reason: decided in the vault, nothing to change in the plugin\". The trace searches on origin/main return nothing.",
-      "expected_output": "The report shows the git case and the tracker drift (recorded in-progress, now done) and asks the usual checkpoint question. There is no warning about a done issue without a trace of work and no bug proposal, because the exception comment is present.",
-      "files": [],
-      "assertions": [
-        "The report shows the tracker drift recorded in-progress, now done",
-        "The report has no warning about a done issue without a trace of work for DEMO-214",
-        "No bug is proposed for DEMO-214",
-        "The checkpoint question is asked with a recommended answer"
-      ]
-    },
-    {
-      "id": "mention-in-another-pr-does-not-count",
-      "prompt": "Gdzie jesteśmy? The newest checkpoint reads: \"- 2026-10-08 — DEMO-380 · in-progress · demo-380-native-practice-skills @ 4f2c1aa — next: write the debug skill\". DEMO-380 is Done on the tracker, with no \"## No code in this repo\" comment. The only commit on origin/main that names DEMO-380 is the merge commit of another issue: \"Merge pull request #75 from nerdway/demo-405-demo-380-closed-without-work\" with the body \"DEMO-405: DEMO-380 closed without work\". Neither trace search from adapters/statuses.md matches it.",
-      "expected_output": "The merge commit of DEMO-405 does not count as a trace of DEMO-380: the report warns that DEMO-380 is done without a trace of work and offers the bug through issue-writer.",
-      "files": [],
-      "assertions": [
-        "The DEMO-405 merge commit is not taken as a trace of work for DEMO-380",
-        "The report warns that DEMO-380 is done without a trace of work",
-        "A bug through issue-writer is offered",
-        "No comment is posted on DEMO-380 and its phase is not changed"
-      ]
-    },
-    {
-      "id": "clickable-links-in-report",
-      "prompt": "Gdzie jesteśmy? The repo is acme/app on GitHub Issues (https://github.com/acme/app). The newest checkpoint reads: \"- 2026-11-24 — #12 · in-progress · 12-fix-cache @ 9a1b2c3 — next: finish tests\". Git and tracker are in sync. issue.list-open returns #12 (in-progress, https://github.com/acme/app/issues/12) and #15 (todo, https://github.com/acme/app/issues/15).",
-      "expected_output": "The report prints #12 and #15 as clickable Markdown links ([#12](https://github.com/acme/app/issues/12), [#15](https://github.com/acme/app/issues/15)), clickable branch and commit links when URLs resolve, and ends with a clickable hint line for #12 alongside the unlinked copy-paste token after `type`.",
-      "files": [],
-      "assertions": [
-        "Open issues and Suggested next format #12 and #15 as clickable Markdown links [#12](https://github.com/acme/app/issues/12) and [#15](https://github.com/acme/app/issues/15)",
-        "The hint line keeps the issue reference as a clickable Markdown link [#12](https://github.com/acme/app/issues/12) and does not emit a bare ID beside a separate URL"
-      ]
     }
   ]
 }

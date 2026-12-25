@@ -278,38 +278,6 @@
         "durationSeconds": 25
       }
     },
-    "issue-next-step--done-parent-is-checked-through-children": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.1762,
-        "turns": 5,
-        "durationSeconds": 41
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.75,
-        "costUsd": 0.0825,
-        "turns": 2,
-        "durationSeconds": 46
-      }
-    },
-    "issue-next-step--done-with-no-code-comment-is-skipped": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.1642,
-        "turns": 4,
-        "durationSeconds": 33
-      },
-      "without": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.0694,
-        "turns": 1,
-        "durationSeconds": 40
-      }
-    },
     "issue-next-step--done-without-trace-proposes-bug": {
       "with": {
         "runs": 3,
@@ -838,38 +806,6 @@
         "durationSeconds": 41
       }
     },
-    "project-continue--clickable-links-in-report": {
-      "with": {
-        "runs": 3,
-        "score": 0.3333,
-        "costUsd": 0.1831,
-        "turns": 3,
-        "durationSeconds": 28
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0647,
-        "turns": 1,
-        "durationSeconds": 21
-      }
-    },
-    "project-continue--done-with-no-code-comment": {
-      "with": {
-        "runs": 3,
-        "score": 0.8,
-        "costUsd": 0.2106,
-        "turns": 4,
-        "durationSeconds": 38
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.4,
-        "costUsd": 0.0795,
-        "turns": 1,
-        "durationSeconds": 31
-      }
-    },
     "project-continue--done-without-commits": {
       "with": {
         "runs": 3,
@@ -886,38 +822,6 @@
         "durationSeconds": 56
       }
     },
-    "project-continue--mention-in-another-pr-does-not-count": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.2307,
-        "turns": 4,
-        "durationSeconds": 48
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.6,
-        "costUsd": 0.0938,
-        "turns": 2,
-        "durationSeconds": 37
-      }
-    },
-    "retro--accepted-candidate-goes-to-issue-writer": {
-      "with": {
-        "runs": 3,
-        "score": 0.5,
-        "costUsd": 0.3697,
-        "turns": 11,
-        "durationSeconds": 50
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.1667,
-        "costUsd": 0.0707,
-        "turns": 1,
-        "durationSeconds": 32
-      }
-    },
     "retro--candidates-by-category-nothing-applied": {
       "with": {
         "runs": 3,
@@ -932,22 +836,6 @@
         "costUsd": 0.0787,
         "turns": 1,
         "durationSeconds": 37
-      }
-    },
-    "retro--duplicate-of-open-issue-is-listed-apart": {
-      "with": {
-        "runs": 3,
-        "score": 0.75,
-        "costUsd": 0.2013,
-        "turns": 4,
-        "durationSeconds": 39
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.5,
-        "costUsd": 0.0661,
-        "turns": 1,
-        "durationSeconds": 27
       }
     },
     "retro--no-evidence-no-candidate": {

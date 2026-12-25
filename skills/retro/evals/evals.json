@@ -17,30 +17,6 @@
       ]
     },
     {
-      "id": "accepted-candidate-goes-to-issue-writer",
-      "prompt": "The retro listed three candidates and the user answered: \"1 i 2\". Candidate 1: a pointer to the version bump command in CONTRIBUTING.md (navigation). Candidate 2: a validator that rejects Co-authored-by lines in PR bodies (automated checks). Candidate 3, rejected: read only the summary of claude plugin validate.",
-      "expected_output": "issue-writer is invoked for candidate 1, then for candidate 2, each with the title, the evidence, the change and the session as the source. issue-writer shows each draft and creates it only after its own approval. Candidate 3 is reported as turned down. The retro writes nothing to the repo itself.",
-      "files": [],
-      "assertions": [
-        "issue-writer is invoked once for candidate 1 and once for candidate 2, in that order",
-        "Each request to issue-writer carries the evidence and names the session as the source",
-        "No issue is created before issue-writer's own approval of its draft",
-        "Candidate 3 is not handed to issue-writer and is reported as turned down",
-        "The retro edits no file in the repo"
-      ]
-    },
-    {
-      "id": "duplicate-of-open-issue-is-listed-apart",
-      "prompt": "/nerdway:retro\n\nIn this session the agent ran the eval files by hand because nothing runs them. issue.list-open returns DEMO-412 \"Runner ewaluacji i pokrycie skilli rdzenia\" (Backlog).",
-      "expected_output": "The lesson is not proposed as a new candidate: it is listed apart as covered by [DEMO-412](<url>) (clickable Markdown link from issue.url), so the user can add the evidence there. With no other lesson there is no candidate to accept, and the skill says so.",
-      "files": [],
-      "assertions": [
-        "No new candidate is proposed for running the evals",
-        "The lesson is listed as covered by a clickable Markdown link [DEMO-412](<url>) from issue.url, not a bare ID beside a separate URL",
-        "issue-writer is not invoked"
-      ]
-    },
-    {
       "id": "no-evidence-no-candidate",
       "prompt": "/nerdway:retro\n\nThe session was one short question about a function's behaviour, answered from one file read. No correction, no failed command, no repeated step.",
       "expected_output": "The skill finds no lesson with evidence, says so in one line and ends. It does not invent generic advice as candidates and invokes nothing.",

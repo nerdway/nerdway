@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { AXES, parseAdapter, resolveOperation } from "./lib/adapter-op.ts";
-import { sectionBody } from "./types/workflow-graph.ts";
+import { sectionBody, type GraphContract } from "./types/workflow-graph.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const cli = join(root, "scripts", "adapter-op.ts");
@@ -175,6 +175,21 @@ test("resolving one operation reads far less than the whole adapter", () => {
   const result = resolveOperation(parseAdapter(source) as NonNullable<ReturnType<typeof parseAdapter>>, "issue.comment", { withCli: true });
   assert.ok(result.ok);
   assert.ok(result.text.length * 3 < source.length, `${result.text.length} vs ${source.length}`);
+});
+
+test("no operation prints any text of its signature, so a skill reads as much as before", () => {
+  const contract = JSON.parse(readFileSync(join(root, "workflow-graph.json"), "utf8")) as GraphContract;
+  for (const { where, source } of adapters()) {
+    const adapter = parseAdapter(source);
+    assert.ok(adapter !== undefined, where);
+    for (const operation of contract.adapters?.[where.split("/")[1]]?.operations ?? []) {
+      const result = resolveOperation(adapter, operation.id, { withCli: false });
+      if (!result.ok) continue;
+      for (const text of [operation.summary, ...Object.values(operation.inputs).map((input) => input.description), operation.output?.description]) {
+        if (text !== undefined) assert.ok(!result.text.includes(text), `${where} ${operation.id} prints "${text}"`);
+      }
+    }
+  }
 });
 
 test("--section prints one section of the adapter, and exits 1 for a heading it lacks", () => {

@@ -758,70 +758,6 @@
         "durationSeconds": 26
       }
     },
-    "nerd-orchestrate--clickable-links-in-unplanned-and-report": {
-      "with": {
-        "runs": 3,
-        "score": 0.6667,
-        "costUsd": 0.1882,
-        "turns": 5,
-        "durationSeconds": 31
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0738,
-        "turns": 3,
-        "durationSeconds": 23
-      }
-    },
-    "nerd-orchestrate--host-cursor-worktree-and-fallback": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.2172,
-        "turns": 6,
-        "durationSeconds": 45
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.07,
-        "turns": 2,
-        "durationSeconds": 24
-      }
-    },
-    "nerd-orchestrate--host-grok-bot-sequential-or-cloud-agent": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.2136,
-        "turns": 5,
-        "durationSeconds": 36
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0709,
-        "turns": 2,
-        "durationSeconds": 23
-      }
-    },
-    "nerd-orchestrate--host-worktree-cap-claude-code": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.2031,
-        "turns": 5,
-        "durationSeconds": 39
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0701,
-        "turns": 2,
-        "durationSeconds": 27
-      }
-    },
     "nerd-orchestrate--plan-phase-only-no-start": {
       "with": {
         "runs": 3,
@@ -838,54 +774,6 @@
         "durationSeconds": 27
       }
     },
-    "nerd-orchestrate--planning-mode-always-asks-batch-vs-jit": {
-      "with": {
-        "runs": 3,
-        "score": 0.75,
-        "costUsd": 0.2401,
-        "turns": 6,
-        "durationSeconds": 36
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0688,
-        "turns": 2,
-        "durationSeconds": 29
-      }
-    },
-    "nerd-orchestrate--progress-invokes-project-continue-read-only": {
-      "with": {
-        "runs": 3,
-        "score": 0.6667,
-        "costUsd": 0.2323,
-        "turns": 6,
-        "durationSeconds": 40
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.3333,
-        "costUsd": 0.0751,
-        "turns": 3,
-        "durationSeconds": 22
-      }
-    },
-    "nerd-orchestrate--resolve-optional-path-defaults-to-cwd": {
-      "with": {
-        "runs": 3,
-        "score": 0.5,
-        "costUsd": 0.1825,
-        "turns": 4,
-        "durationSeconds": 37
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0681,
-        "turns": 3,
-        "durationSeconds": 24
-      }
-    },
     "nerd-orchestrate--unplanned-filter-first-line-exactly": {
       "with": {
         "runs": 3,
@@ -900,22 +788,6 @@
         "costUsd": 0.0801,
         "turns": 3,
         "durationSeconds": 42
-      }
-    },
-    "nerd-orchestrate--zero-unplanned-stops-without-menu": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.2099,
-        "turns": 5,
-        "durationSeconds": 25
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0791,
-        "turns": 4,
-        "durationSeconds": 24
       }
     },
     "nerd-personal-docs--drain-writes-pending-guide-and-checkpoint": {

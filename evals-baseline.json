@@ -1126,38 +1126,6 @@
         "durationSeconds": 32
       }
     },
-    "nerdway-setup--board-unknown-hands-off": {
-      "with": {
-        "runs": 3,
-        "score": 0.5,
-        "costUsd": 0.2924,
-        "turns": 8,
-        "durationSeconds": 53
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.25,
-        "costUsd": 0.0741,
-        "turns": 4,
-        "durationSeconds": 24
-      }
-    },
-    "nerdway-setup--change-global-wiki-path": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.1877,
-        "turns": 4,
-        "durationSeconds": 41
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0699,
-        "turns": 2,
-        "durationSeconds": 28
-      }
-    },
     "nerdway-setup--change-the-tracker": {
       "with": {
         "runs": 3,
@@ -1174,22 +1142,6 @@
         "durationSeconds": 30
       }
     },
-    "nerdway-setup--configured-globally-unconfigured-project": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.4017,
-        "turns": 11,
-        "durationSeconds": 76
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0688,
-        "turns": 3,
-        "durationSeconds": 27
-      }
-    },
     "nerdway-setup--fresh-machine-in-repo": {
       "with": {
         "runs": 3,
@@ -1204,118 +1156,6 @@
         "costUsd": 0.0703,
         "turns": 3,
         "durationSeconds": 34
-      }
-    },
-    "nerdway-setup--fresh-project-hands-off": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.2797,
-        "turns": 6,
-        "durationSeconds": 51
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0704,
-        "turns": 3,
-        "durationSeconds": 19
-      }
-    },
-    "nerdway-setup--fully-configured-no-request": {
-      "with": {
-        "runs": 3,
-        "score": 0.8,
-        "costUsd": 0.1918,
-        "turns": 4,
-        "durationSeconds": 50
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0681,
-        "turns": 3,
-        "durationSeconds": 27
-      }
-    },
-    "nerdway-setup--host-ask-tool": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.1782,
-        "turns": 4,
-        "durationSeconds": 34
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0647,
-        "turns": 3,
-        "durationSeconds": 22
-      }
-    },
-    "nerdway-setup--machine-probe": {
-      "with": {
-        "runs": 3,
-        "score": 0.5,
-        "costUsd": 0.476,
-        "turns": 14,
-        "durationSeconds": 91
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.25,
-        "costUsd": 0.0733,
-        "turns": 4,
-        "durationSeconds": 27
-      }
-    },
-    "nerdway-setup--missing-cli-hands-off": {
-      "with": {
-        "runs": 3,
-        "score": 0.75,
-        "costUsd": 0.2418,
-        "turns": 7,
-        "durationSeconds": 48
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.25,
-        "costUsd": 0.0648,
-        "turns": 3,
-        "durationSeconds": 22
-      }
-    },
-    "nerdway-setup--move-project-config-user-to-repo": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.1843,
-        "turns": 4,
-        "durationSeconds": 42
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0731,
-        "turns": 2,
-        "durationSeconds": 28
-      }
-    },
-    "nerdway-setup--own-answer-value": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.1866,
-        "turns": 4,
-        "durationSeconds": 35
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0739,
-        "turns": 2,
-        "durationSeconds": 24
       }
     },
     "nerdway-setup--plain-directory-no-repository": {
@@ -1350,22 +1190,6 @@
         "durationSeconds": 37
       }
     },
-    "nerdway-setup--preflight-fresh-machine": {
-      "with": {
-        "runs": 3,
-        "score": 0.75,
-        "costUsd": 0.3845,
-        "turns": 11,
-        "durationSeconds": 64
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.25,
-        "costUsd": 0.075,
-        "turns": 4,
-        "durationSeconds": 25
-      }
-    },
     "nerdway-setup--preflight-from-issue-writer-configured": {
       "with": {
         "runs": 3,
@@ -1382,22 +1206,6 @@
         "durationSeconds": 33
       }
     },
-    "nerdway-setup--single-area-run": {
-      "with": {
-        "runs": 3,
-        "score": 0.75,
-        "costUsd": 0.322,
-        "turns": 9,
-        "durationSeconds": 54
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0749,
-        "turns": 4,
-        "durationSeconds": 23
-      }
-    },
     "nerdway-setup--skip-does-not-stop-and-no-write-without-yes": {
       "with": {
         "runs": 3,
@@ -1410,54 +1218,6 @@
         "runs": 3,
         "score": 0,
         "costUsd": 0.0697,
-        "turns": 3,
-        "durationSeconds": 29
-      }
-    },
-    "nerdway-setup--user-chooses-in-repo-config": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.3997,
-        "turns": 12,
-        "durationSeconds": 71
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0641,
-        "turns": 3,
-        "durationSeconds": 24
-      }
-    },
-    "nerdway-setup--wiki-path-from-environment": {
-      "with": {
-        "runs": 3,
-        "score": 0.75,
-        "costUsd": 0.1939,
-        "turns": 4,
-        "durationSeconds": 39
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.25,
-        "costUsd": 0.0691,
-        "turns": 3,
-        "durationSeconds": 24
-      }
-    },
-    "nerdway-setup--wiki-root-one-level-too-high": {
-      "with": {
-        "runs": 3,
-        "score": 0.6,
-        "costUsd": 0.1824,
-        "turns": 4,
-        "durationSeconds": 29
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0684,
         "turns": 3,
         "durationSeconds": 29
       }

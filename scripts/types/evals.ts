@@ -4,7 +4,6 @@ import { BASELINE_FILE, checkBaselineShape } from "../lib/eval-usage.ts";
 
 export interface SkillEval {
   id: string;
-  /** One sentence: the decision this case judges, and why a free test cannot check it. */
   reason: string;
   prompt: string;
   expected_output: string;
@@ -14,7 +13,6 @@ export interface SkillEval {
 
 export interface SkillEvalsFile {
   skill_name: string;
-  /** Ceiling on the number of cases; always equal to it, so adding a case is a visible hand edit. */
   max_cases: number;
   evals: SkillEval[];
 }

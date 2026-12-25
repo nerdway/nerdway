@@ -1,5 +1,7 @@
 export interface RunArgs {
   skills: string[];
+  cases: string[];
+  all: boolean;
   dryRun: boolean;
   keepCases: boolean;
   help: boolean;
@@ -22,6 +24,11 @@ const REFUSED_FLAGS = new Map([
   ["--allow-real-servers", "evals must not reach a real tracker or VCS host; --allow-real-servers is refused"],
 ]);
 
+const DEFAULT_OPTIONS = [
+  ["--runs", "1"],
+  ["--ablation", "none"],
+];
+
 const GATED_TOOL = /^(Bash|mcp__)/;
 
 function splitFlag(arg: string): [string, string | undefined] {
@@ -30,13 +37,23 @@ function splitFlag(arg: string): [string, string | undefined] {
 }
 
 export function parseRunArgs(argv: string[]): RunArgs | RunArgsError {
-  const parsed: RunArgs = { skills: [], dryRun: false, keepCases: false, help: false, recordBaseline: false, compareBaseline: false, results: undefined, passthrough: [] };
+  const parsed: RunArgs = { skills: [], cases: [], all: false, dryRun: false, keepCases: false, help: false, recordBaseline: false, compareBaseline: false, results: undefined, passthrough: [] };
   for (let i = 0; i < argv.length; i += 1) {
     const [flag, inline] = splitFlag(argv[i]);
     if (flag === "--skill") {
       const value = inline ?? argv[++i];
       if (value === undefined || value.startsWith("-")) return { error: "--skill needs a skill name" };
       parsed.skills.push(...value.split(",").filter((name) => name.length > 0));
+      continue;
+    }
+    if (flag === "--case") {
+      const value = inline ?? argv[++i];
+      if (value === undefined || value === "" || value.startsWith("-")) return { error: "--case needs a case name or pattern" };
+      parsed.cases.push(value);
+      continue;
+    }
+    if (flag === "--all") {
+      parsed.all = true;
       continue;
     }
     if (flag === "--dry-run") {
@@ -82,7 +99,26 @@ export function parseRunArgs(argv: string[]): RunArgs | RunArgsError {
   if (parsed.results !== undefined && !parsed.recordBaseline && !parsed.compareBaseline) {
     return { error: "--results only makes sense with --record-baseline or --compare-baseline" };
   }
+  if (parsed.all && parsed.skills.length > 0) return { error: "--all and --skill exclude each other" };
+  for (const [flag, value] of DEFAULT_OPTIONS) if (!hasOption(parsed.passthrough, flag)) parsed.passthrough.push(flag, value);
+  if (!/^[1-9]\d*$/.test(passthroughValue(parsed.passthrough, "--runs") ?? "")) return { error: "--runs needs a positive whole number" };
   return parsed;
+}
+
+function hasOption(passthrough: string[], name: string): boolean {
+  return passthrough.some((arg) => splitFlag(arg)[0] === name);
+}
+
+export interface RunShape {
+  runs: number;
+  arms: string[];
+}
+
+export function runShape(passthrough: string[]): RunShape {
+  return {
+    runs: Number(passthroughValue(passthrough, "--runs")),
+    arms: passthroughValue(passthrough, "--ablation") === "none" ? ["with"] : ["with", "without"],
+  };
 }
 
 /** The value of a passthrough option such as --output-dir or --model, if given. */
@@ -107,6 +143,5 @@ export interface ClaudeInvocation {
 }
 
 export function claudeArgs({ root, evalDir, outputDir, passthrough }: ClaudeInvocation): string[] {
-  const hasOutputDir = passthrough.some((arg) => splitFlag(arg)[0] === "--output-dir");
-  return ["plugin", "eval", root, "--eval-dir", evalDir, ...(hasOutputDir ? [] : ["--output-dir", outputDir]), ...passthrough];
+  return ["plugin", "eval", root, "--eval-dir", evalDir, ...(hasOption(passthrough, "--output-dir") ? [] : ["--output-dir", outputDir]), ...passthrough];
 }

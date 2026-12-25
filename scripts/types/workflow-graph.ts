@@ -399,10 +399,6 @@ export function tableRows(table: string): string[][] {
   });
 }
 
-function operationIds(table: string): string[] {
-  return tableRows(table).map((row) => row[0]);
-}
-
 export const UNSUPPORTED = "—";
 
 export function hasRecipes([, read, write]: string[]): boolean {
@@ -612,14 +608,25 @@ function validateAdapters(raw: unknown, registry: Map<string, unknown>, files: A
     }
     const table = sectionBody(file.source, "Operations");
     if (table === undefined) continue;
-    const declared = declaredOperations(spec.operations).map((operation) => operation.id);
-    const listed = operationIds(table);
+    const operations = declaredOperations(spec.operations);
+    const declared = operations.map((operation) => operation.id);
+    const rows = tableRows(table);
+    const listed = rows.map((row) => row[0]);
     for (const id of declared.filter((id) => !listed.includes(id))) {
       errors.push(`${where}: operation ${id} is missing from the Operations table`);
     }
     for (const id of duplicates(listed)) errors.push(`${where}: operation ${id} is listed twice`);
     for (const id of [...new Set(listed.filter((id) => !declared.includes(id)))]) {
       errors.push(`${where}: operation ${id} is not declared for the ${file.axis} axis`);
+    }
+    for (const operation of operations) {
+      for (const [, command] of rows.filter((row) => row[0] === operation.id)) {
+        if (command === undefined || command === "") {
+          errors.push(`${where}: operation ${operation.id} needs a command${operation.optional === true ? `, or ${UNSUPPORTED}` : ""}`);
+        } else if (command === UNSUPPORTED && operation.optional !== true) {
+          errors.push(`${where}: operation ${operation.id} is ${UNSUPPORTED}, but the contract says it is not optional`);
+        }
+      }
     }
   }
 }

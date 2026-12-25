@@ -1063,6 +1063,48 @@ test("rule 28: holds the output to the same value shape", () => {
   assert.match(errors[0], /issue\.read.*output.*description/);
 });
 
+function commandErrors(cell: string | undefined, optional: boolean) {
+  const operations = [operation("issue.read"), operation("issue.relate", { optional })];
+  const row = cell === undefined ? "| `issue.relate` |" : `| \`issue.relate\` | ${cell} | a note |`;
+  const source = `${adapterSource(["issue.read"])}\n${row}`;
+  return validateAdapters({ trackers: { ...trackersAxis, operations } }, [adapterFile({ source })]);
+}
+
+test("rule 29: accepts an unsupported row for an optional operation, bare or as code", () => {
+  assert.deepEqual(commandErrors("—", true), []);
+  assert.deepEqual(commandErrors("`—`", true), []);
+});
+
+test("rule 29: rejects an unsupported row for an operation every adapter must offer, bare or as code", () => {
+  for (const cell of ["—", "`—`"]) {
+    const errors = commandErrors(cell, false);
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], /adapters\/trackers\/linear\.md: operation issue\.relate is —.*not optional/);
+  }
+});
+
+test("rule 29: rejects an empty or missing command cell, whether the operation is optional or not", () => {
+  for (const cell of ["", undefined]) {
+    for (const [optional, expected] of [[true, /issue\.relate needs a command, or —/], [false, /issue\.relate needs a command$/]] as const) {
+      const errors = commandErrors(cell, optional);
+      assert.equal(errors.length, 1);
+      assert.match(errors[0], expected);
+    }
+  }
+});
+
+test("the real contract lets an adapter leave only these operations unsupported", () => {
+  const optional = Object.fromEntries(
+    Object.entries(realContract.adapters ?? {}).map(([axis, spec]) => [axis, spec.operations.filter((entry) => entry.optional).map((entry) => entry.id)]),
+  );
+  assert.deepEqual(optional, {
+    trackers: ["team.list", "team.check", "project.list", "project.create", "status.list", "label.list", "label.create", "board.rights", "status.create"],
+    vcs: ["repo.view", "repo.create", "pr.diff"],
+    vault: ["graph.links", "graph.backlinks", "graph.hop1"],
+    hosts: ["workstation.exec"],
+  });
+});
+
 function nodeAdaptersErrors(adapters: unknown) {
   const nodes = [entryNode(), planNode({ adapters })];
   return validateContract(contract(nodes, { schemas: adapterContract().schemas, adapters: { trackers: trackersAxis } }), skillDirs);

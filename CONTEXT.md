@@ -380,11 +380,19 @@ disk through `adapters/platform.md`, never from a leftover `## Platform` section
 or a `CLAUDE.md` in context. See ADR-0018, ADR-0020, ADR-0021 and ADR-0023.
 _Avoid_: platform settings, integration (both hide that it is one YAML object in two places)
 
+**Port**:
+One operation of the `adapters` block of `workflow-graph.json` with its
+signature: a summary, `inputs`, `output`, `effect` (`read` or `write`) and
+whether an adapter may leave it out (`optional`). It says what a skill can
+ask for, never how a platform does it; the signature is for validators and
+tooling, and skills do not read it.
+_Avoid_: interface, API
+
 **Adapter**:
-One markdown file per value per axis — `adapters/trackers/<name>.md`,
+The implementation of every port of one axis for one platform, transport or
+host: one markdown file per value per axis — `adapters/trackers/<name>.md`,
 `adapters/vcs/<name>.md`, `adapters/vault/<tier>.md` or
-`adapters/hosts/<id>.md` — holding that platform's, transport's or host's
-recipes under the sections its axis requires. The tracker and VCS axes are
+`adapters/hosts/<id>.md` — holding its recipes under the sections its axis requires. The tracker and VCS axes are
 selected by the platform config, the vault axis by the tier, the hosts axis
 by a runtime detect; read by core skills through `${CLAUDE_PLUGIN_ROOT}`,
 and by island agents through the absolute path the calling skill passes in
@@ -396,11 +404,11 @@ not run `post-plan.after-plan`.
 _Avoid_: driver, plugin (both suggest executable code)
 
 **Operation ID**:
-The stable name of one platform action — `issue.set-status`, `pr.merge` — as
+The stable name of a port — `issue.set-status`, `pr.merge` — as
 declared in the `adapters` block of `workflow-graph.json` and listed in the
 first column of every adapter's `## Operations` table. Skills, workflow
 islands and their agents name the ID, never the command; `—` as the command marks an action the platform does not
-offer.
+offer, legal only when the port is optional.
 _Avoid_: command, verb (a command is what the adapter maps the ID to)
 
 **Canonical phase**:

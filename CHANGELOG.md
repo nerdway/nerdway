@@ -6,7 +6,7 @@ What changed in each version of the nerdway plugin, newest first. A GitHub relea
 
 Every operation an adapter has to offer now says what it needs, what it gives back, whether it changes anything, and whether a tool may leave it out. Nothing changes in how the skills behave.
 
-- If you write or change an adapter, `node scripts/validate-workflow-graph.ts` now also rejects a row with no command, and a `—` for an operation that is not optional. The adapters shipped with the plugin already pass.
+- If you write or change an adapter, `node scripts/validate-workflow-graph.ts` now also rejects a row with no command, and an operation marked unsupported when it is not optional. The adapters shipped with the plugin already pass.
 - The files in `adapters/hosts/` gained three rows: how the host asks the user, how it runs subagents, and who chooses the executor. They write down what the skills already do; the skills do not read them yet.
 - The descriptions live only in `workflow-graph.json` and are never printed to the agent, so sessions do not read more because of them.
 

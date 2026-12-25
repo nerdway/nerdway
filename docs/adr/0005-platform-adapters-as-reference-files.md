@@ -16,6 +16,8 @@
 
 *Amended by #118 (2026-12-22): a skill no longer reads a whole adapter to run two or three operations. Every skill that runs tracker or VCS operations prints each one with `scripts/adapter-op.ts <axis> <name> <operation-id>`, which returns the row, the recipes it points to and the sections it names; `--no-cli` leaves out `## CLI` once it was printed. Reading the adapter file stays the fallback for a host without a shell, or when the resolver cannot run. `tdd` carries no pointer: it is a standalone skill that must not depend on the plugin root. `scripts/skill-operation-resolver.test.ts` holds both.*
 
+*Amended by #119 (2026-12-25): each entry of `operations` is now a signature (summary, inputs, output, effect, optional) instead of a bare ID, and a `—` row is legal only for an operation the contract marks optional. Adapters stay Markdown and no script runs their commands; see [ADR-0038](0038-typed-ports-and-dependency-direction.md).*
+
 Every core skill used to carry its Linear, GitHub and GitLab commands inline,
 so supporting another tracker (GitHub Issues, GitLab Issues, Azure DevOps
 Boards) or another VCS host (Azure DevOps Repos) would mean editing every

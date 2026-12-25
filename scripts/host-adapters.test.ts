@@ -10,7 +10,7 @@ const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
 
 const HOSTS = ["grok-bot", "hermes", "claude-code", "cursor"] as const;
-const OPERATIONS = ["host.detect", "post-plan.after-plan", "workstation.exec"];
+const OPERATIONS = ["host.detect", "post-plan.after-plan", "workstation.exec", "user.ask", "subagents.run", "executor.choose"];
 
 function operationRows(host: string): string[][] {
   const path = `adapters/hosts/${host}.md`;
@@ -32,6 +32,43 @@ for (const host of HOSTS) {
     assert.ok(sectionBody(read(`adapters/hosts/${host}.md`), "Detection"));
   });
 }
+
+function recipeOf(host: string, operation: string): string {
+  const row = operationRows(host).find((cells) => cells[0] === operation);
+  assert.ok(row, `adapters/hosts/${host}.md has a ${operation} row`);
+  return row[1];
+}
+
+test("each host names its ask tool, how it runs subagents and who chooses the executor", () => {
+  const expected: Record<(typeof HOSTS)[number], [RegExp, RegExp, RegExp]> = {
+    "claude-code": [/^AskUserQuestion$/, /^Workflow` for an island, else `Agent$/, /after-plan menu.*`decideDispatch`/],
+    cursor: [/^AskQuestion$/, /^Task$/, /after-plan menu.*`decideDispatch`/],
+    hermes: [/^clarify$/, /subagent API/, /^decideDispatch$/],
+    "grok-bot": [/^SendToUser$/, /^—$/, /^decideDispatch$/],
+  };
+  for (const host of HOSTS) {
+    const [ask, run, choose] = expected[host];
+    assert.match(recipeOf(host, "user.ask"), ask);
+    assert.match(recipeOf(host, "subagents.run"), run);
+    assert.match(recipeOf(host, "executor.choose"), choose);
+  }
+});
+
+function grillAskTools(): Record<string, string> {
+  const list = /\*\*Rendering\.\*\*([\s\S]*?)Otherwise a numbered list/.exec(read("skills/grill/SKILL.md"));
+  assert.ok(list, "skills/grill/SKILL.md lists its ask tools under **Rendering.**");
+  return Object.fromEntries([...list[1].matchAll(/^\d\. ([A-Z][A-Za-z ]*?) `([^`]+)`/gm)].map((match) => [match[1], match[2]]));
+}
+
+test("grill and the user.ask rows name the same tool for every host both of them know", () => {
+  const { Codex, ...grill } = grillAskTools();
+  const { "Grok Bot": grokBot, ...adapters } = Object.fromEntries(
+    HOSTS.map((host) => [/^# Host adapter: (.+)$/m.exec(read(`adapters/hosts/${host}.md`))?.[1], recipeOf(host, "user.ask")]),
+  );
+  assert.deepEqual(grill, adapters);
+  assert.equal(Codex, "request_user_input");
+  assert.equal(grokBot, "SendToUser");
+});
 
 const MENU = "skills/issue-workflow/after-plan.md";
 const OPTIONS = ["Implement in a subagent", "Implement here", "New session", "Stop for now"];

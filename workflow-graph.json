@@ -79,33 +79,455 @@
       ],
       "strategies": "PlatformConfig.statuses.strategy",
       "operations": [
-        "auth.check",
-        "team.list",
-        "team.check",
-        "project.list",
-        "project.create",
-        "issue.read",
-        "issue.read-relations",
-        "issue.read-status",
-        "issue.read-branch",
-        "issue.url",
-        "issue.create-branch",
-        "issue.resolve-from-branch",
-        "issue.list-active",
-        "issue.list-open",
-        "issue.list-done",
-        "issue.create",
-        "issue.create-child",
-        "issue.add-blocked-by",
-        "issue.update-description",
-        "issue.set-status",
-        "issue.comment",
-        "issue.relate",
-        "status.list",
-        "label.list",
-        "label.create",
-        "board.rights",
-        "status.create"
+        {
+          "id": "auth.check",
+          "summary": "Tell whether the tracker's CLI is installed and signed in.",
+          "inputs": {},
+          "output": {
+            "type": "boolean",
+            "description": "Whether the CLI can reach the tracker as the current user."
+          },
+          "effect": "read",
+          "optional": false
+        },
+        {
+          "id": "team.list",
+          "summary": "List the teams the user can pick from.",
+          "inputs": {},
+          "output": {
+            "type": "array",
+            "description": "Team keys or names, in the form `team.check` takes."
+          },
+          "effect": "read",
+          "optional": true
+        },
+        {
+          "id": "team.check",
+          "summary": "Tell whether a team exists.",
+          "inputs": {
+            "team": {
+              "type": "string",
+              "description": "Team key or name."
+            }
+          },
+          "output": {
+            "type": "boolean",
+            "description": "Whether the team exists."
+          },
+          "effect": "read",
+          "optional": true
+        },
+        {
+          "id": "project.list",
+          "summary": "List the tracker's projects, to match one by name.",
+          "inputs": {},
+          "output": {
+            "type": "array",
+            "description": "Projects, each with its name and its key or ID."
+          },
+          "effect": "read",
+          "optional": true
+        },
+        {
+          "id": "project.create",
+          "summary": "Create a project on the tracker.",
+          "inputs": {
+            "name": {
+              "type": "string",
+              "description": "Project name."
+            },
+            "team": {
+              "type": "string",
+              "description": "Key of the team that owns the project."
+            },
+            "description": {
+              "type": "string",
+              "description": "One line on what the project is."
+            }
+          },
+          "output": {
+            "type": "object",
+            "description": "The new project: its ID, name and URL."
+          },
+          "effect": "write",
+          "optional": true
+        },
+        {
+          "id": "issue.read",
+          "summary": "Read an issue with its description and every comment.",
+          "inputs": {
+            "issue": {
+              "type": "string",
+              "description": "Issue identifier in the form the tracker uses."
+            }
+          },
+          "output": {
+            "type": "object",
+            "description": "State, labels or tags, full description and all comments."
+          },
+          "effect": "read",
+          "optional": false
+        },
+        {
+          "id": "issue.read-relations",
+          "summary": "Read what an issue is linked to.",
+          "inputs": {
+            "issue": {
+              "type": "string",
+              "description": "Issue identifier in the form the tracker uses."
+            }
+          },
+          "output": {
+            "type": "object",
+            "description": "Parent, children, blockers and, where the tracker has them, other related issues, told apart by role."
+          },
+          "effect": "read",
+          "optional": false
+        },
+        {
+          "id": "issue.read-status",
+          "summary": "Read the canonical phase of an issue through the configured status strategy.",
+          "inputs": {
+            "issue": {
+              "type": "string",
+              "description": "Issue identifier in the form the tracker uses."
+            }
+          },
+          "output": {
+            "type": "string",
+            "description": "The canonical phase, or the raw value when the status map does not hold it."
+          },
+          "effect": "read",
+          "optional": false
+        },
+        {
+          "id": "issue.read-branch",
+          "summary": "Read what is needed to start work on an issue.",
+          "inputs": {
+            "issue": {
+              "type": "string",
+              "description": "Issue identifier in the form the tracker uses."
+            }
+          },
+          "output": {
+            "type": "object",
+            "description": "ID, title, URL and a branch name that is safe for git."
+          },
+          "effect": "read",
+          "optional": false
+        },
+        {
+          "id": "issue.url",
+          "summary": "Give the link to an issue, to print for a person.",
+          "inputs": {
+            "issue": {
+              "type": "string",
+              "description": "Issue identifier in the form the tracker uses."
+            }
+          },
+          "output": {
+            "type": "string",
+            "description": "URL of the issue."
+          },
+          "effect": "read",
+          "optional": false
+        },
+        {
+          "id": "issue.create-branch",
+          "summary": "Create the branch of an issue and check it out; fails when the branch exists.",
+          "inputs": {
+            "issue": {
+              "type": "string",
+              "description": "Issue identifier in the form the tracker uses."
+            },
+            "branchName": {
+              "type": "string",
+              "description": "Branch name from `issue.read-branch`."
+            },
+            "base": {
+              "type": "string",
+              "description": "Branch to start from; already checked out and pushed."
+            }
+          },
+          "output": null,
+          "effect": "write",
+          "optional": false
+        },
+        {
+          "id": "issue.resolve-from-branch",
+          "summary": "Find the issue the current git branch belongs to.",
+          "inputs": {},
+          "output": {
+            "type": "string",
+            "description": "The issue identifier; empty when the branch carries none."
+          },
+          "effect": "read",
+          "optional": false
+        },
+        {
+          "id": "issue.list-active",
+          "summary": "List the project's issues in the phases todo, in-progress and in-review.",
+          "inputs": {},
+          "output": {
+            "type": "array",
+            "description": "Issues with their identifier, title and, where the tracker gives it, state."
+          },
+          "effect": "read",
+          "optional": false
+        },
+        {
+          "id": "issue.list-open",
+          "summary": "List every open issue of the project, backlog included, in tracker order.",
+          "inputs": {},
+          "output": {
+            "type": "array",
+            "description": "Issues with their identifier, title and phase; one whose phase is unknown is left out."
+          },
+          "effect": "read",
+          "optional": false
+        },
+        {
+          "id": "issue.list-done",
+          "summary": "List the issues in phase done that changed since a date.",
+          "inputs": {
+            "since": {
+              "type": "string",
+              "description": "Earliest update to include, as `YYYY-MM-DD`."
+            }
+          },
+          "output": {
+            "type": "array",
+            "description": "Issues with their identifier, title and URL."
+          },
+          "effect": "read",
+          "optional": false
+        },
+        {
+          "id": "issue.create",
+          "summary": "Create an issue in the backlog phase.",
+          "inputs": {
+            "title": {
+              "type": "string",
+              "description": "Issue title."
+            },
+            "body": {
+              "type": "string",
+              "description": "Markdown description."
+            },
+            "bug": {
+              "type": "boolean",
+              "description": "Mark the issue as a bug, the way the adapter's `## Bugs` section says.",
+              "optional": true
+            },
+            "labels": {
+              "type": "array",
+              "description": "Label names, only when the user specified them.",
+              "optional": true
+            },
+            "priority": {
+              "type": "string",
+              "description": "Priority, only when the user specified one and the tracker has the field.",
+              "optional": true
+            },
+            "estimate": {
+              "type": "number",
+              "description": "Estimate, only when the user specified one and the tracker has the field.",
+              "optional": true
+            }
+          },
+          "output": {
+            "type": "string",
+            "description": "Identifier of the new issue."
+          },
+          "effect": "write",
+          "optional": false
+        },
+        {
+          "id": "issue.create-child",
+          "summary": "Create an issue under a parent, in the backlog phase.",
+          "inputs": {
+            "parent": {
+              "type": "string",
+              "description": "Identifier of the parent issue, which must exist."
+            },
+            "title": {
+              "type": "string",
+              "description": "Issue title."
+            },
+            "body": {
+              "type": "string",
+              "description": "Markdown description."
+            },
+            "labels": {
+              "type": "array",
+              "description": "Label names, only when the user specified them.",
+              "optional": true
+            },
+            "priority": {
+              "type": "string",
+              "description": "Priority, only when the user specified one and the tracker has the field.",
+              "optional": true
+            },
+            "estimate": {
+              "type": "number",
+              "description": "Estimate, only when the user specified one and the tracker has the field.",
+              "optional": true
+            }
+          },
+          "output": {
+            "type": "string",
+            "description": "Identifier of the new issue."
+          },
+          "effect": "write",
+          "optional": false
+        },
+        {
+          "id": "issue.add-blocked-by",
+          "summary": "Record that one issue is blocked by another.",
+          "inputs": {
+            "issue": {
+              "type": "string",
+              "description": "Identifier of the blocked issue."
+            },
+            "blocker": {
+              "type": "string",
+              "description": "Identifier of the issue that blocks it."
+            }
+          },
+          "output": null,
+          "effect": "write",
+          "optional": false
+        },
+        {
+          "id": "issue.update-description",
+          "summary": "Replace the whole description of an issue.",
+          "inputs": {
+            "issue": {
+              "type": "string",
+              "description": "Issue identifier in the form the tracker uses."
+            },
+            "body": {
+              "type": "string",
+              "description": "The new Markdown description."
+            }
+          },
+          "output": null,
+          "effect": "write",
+          "optional": false
+        },
+        {
+          "id": "issue.set-status",
+          "summary": "Move an issue to a canonical phase through the configured status strategy.",
+          "inputs": {
+            "issue": {
+              "type": "string",
+              "description": "Issue identifier in the form the tracker uses."
+            },
+            "phase": {
+              "type": "string",
+              "description": "The canonical phase to write."
+            }
+          },
+          "output": null,
+          "effect": "write",
+          "optional": false
+        },
+        {
+          "id": "issue.comment",
+          "summary": "Post a Markdown comment on an issue.",
+          "inputs": {
+            "issue": {
+              "type": "string",
+              "description": "Issue identifier in the form the tracker uses."
+            },
+            "body": {
+              "type": "string",
+              "description": "Markdown text."
+            }
+          },
+          "output": {
+            "type": "string",
+            "description": "Link to the comment, when the tool prints one."
+          },
+          "effect": "write",
+          "optional": false
+        },
+        {
+          "id": "issue.relate",
+          "summary": "Link two issues as related, or the nearest thing the tracker offers.",
+          "inputs": {
+            "issue": {
+              "type": "string",
+              "description": "Issue identifier in the form the tracker uses."
+            },
+            "other": {
+              "type": "string",
+              "description": "Identifier of the other issue."
+            }
+          },
+          "output": null,
+          "effect": "write",
+          "optional": false
+        },
+        {
+          "id": "status.list",
+          "summary": "List the names a phase can be bound to under the native strategy.",
+          "inputs": {},
+          "output": {
+            "type": "array",
+            "description": "State, board column or Status option names."
+          },
+          "effect": "read",
+          "optional": true
+        },
+        {
+          "id": "label.list",
+          "summary": "List the labels or tags an issue of the project can carry.",
+          "inputs": {},
+          "output": {
+            "type": "array",
+            "description": "Label names, those inherited from a wider scope included."
+          },
+          "effect": "read",
+          "optional": true
+        },
+        {
+          "id": "label.create",
+          "summary": "Create a label, after the user agreed to it.",
+          "inputs": {
+            "name": {
+              "type": "string",
+              "description": "Label name."
+            }
+          },
+          "output": null,
+          "effect": "write",
+          "optional": true
+        },
+        {
+          "id": "board.rights",
+          "summary": "Tell which status strategies the user may set up on this board.",
+          "inputs": {},
+          "output": {
+            "type": "object",
+            "description": "`native` and `label`, each yes, no or unknown, and the `reason`."
+          },
+          "effect": "read",
+          "optional": true
+        },
+        {
+          "id": "status.create",
+          "summary": "Add a status, column or option the board lacks, after the user agreed to it.",
+          "inputs": {
+            "name": {
+              "type": "string",
+              "description": "Name to add."
+            }
+          },
+          "output": null,
+          "effect": "write",
+          "optional": true
+        }
       ]
     },
     "vcs": {
@@ -120,21 +542,203 @@
       ],
       "mergeMethods": "PlatformConfig.pr.merge_method",
       "operations": [
-        "auth.check",
-        "repo.view",
-        "repo.create",
-        "repo.default-branch",
-        "pr.create-draft",
-        "pr.view",
-        "pr.diff",
-        "pr.review-comments",
-        "pr.review-reply",
-        "pr.edit-body",
-        "pr.comment",
-        "pr.list-merged",
-        "pr.view-base",
-        "pr.mark-ready",
-        "pr.merge"
+        {
+          "id": "auth.check",
+          "summary": "Tell whether the code host's CLI is installed and signed in.",
+          "inputs": {},
+          "output": {
+            "type": "boolean",
+            "description": "Whether the CLI can reach the host as the current user."
+          },
+          "effect": "read",
+          "optional": false
+        },
+        {
+          "id": "repo.view",
+          "summary": "Look up a repository by name.",
+          "inputs": {
+            "name": {
+              "type": "string",
+              "description": "Repository name."
+            }
+          },
+          "output": {
+            "type": "string",
+            "description": "URL of the repository; the operation fails when there is none."
+          },
+          "effect": "read",
+          "optional": true
+        },
+        {
+          "id": "repo.create",
+          "summary": "Create a repository from the current checkout, add it as `origin` and push.",
+          "inputs": {
+            "name": {
+              "type": "string",
+              "description": "Repository name."
+            },
+            "visibility": {
+              "type": "string",
+              "description": "`public` or `private`."
+            }
+          },
+          "output": null,
+          "effect": "write",
+          "optional": true
+        },
+        {
+          "id": "repo.default-branch",
+          "summary": "Read the default branch the host has for the repository.",
+          "inputs": {},
+          "output": {
+            "type": "string",
+            "description": "Branch name."
+          },
+          "effect": "read",
+          "optional": false
+        },
+        {
+          "id": "pr.create-draft",
+          "summary": "Open a draft PR/MR from the current branch.",
+          "inputs": {
+            "issue": {
+              "type": "string",
+              "description": "Issue identifier, which starts the title."
+            },
+            "title": {
+              "type": "string",
+              "description": "Issue title."
+            },
+            "base": {
+              "type": "string",
+              "description": "Branch the PR/MR merges into."
+            },
+            "body": {
+              "type": "string",
+              "description": "Description, as the adapter's `## Magic words` section shapes it."
+            }
+          },
+          "output": {
+            "type": "string",
+            "description": "Link to the PR/MR."
+          },
+          "effect": "write",
+          "optional": false
+        },
+        {
+          "id": "pr.view",
+          "summary": "Read what the current branch's PR/MR says it does.",
+          "inputs": {},
+          "output": {
+            "type": "object",
+            "description": "Title and description, and the base branch where the host gives it."
+          },
+          "effect": "read",
+          "optional": false
+        },
+        {
+          "id": "pr.diff",
+          "summary": "Read the diff of the current branch's PR/MR.",
+          "inputs": {},
+          "output": {
+            "type": "string",
+            "description": "The diff."
+          },
+          "effect": "read",
+          "optional": true
+        },
+        {
+          "id": "pr.review-comments",
+          "summary": "Read the review threads of the current PR/MR.",
+          "inputs": {},
+          "output": {
+            "type": "array",
+            "description": "Comments with their thread ID, author, text, file and line."
+          },
+          "effect": "read",
+          "optional": false
+        },
+        {
+          "id": "pr.review-reply",
+          "summary": "Reply in a review thread without resolving it.",
+          "inputs": {
+            "thread": {
+              "type": "string",
+              "description": "Thread ID from `pr.review-comments`."
+            },
+            "body": {
+              "type": "string",
+              "description": "Text of the reply."
+            }
+          },
+          "output": null,
+          "effect": "write",
+          "optional": false
+        },
+        {
+          "id": "pr.edit-body",
+          "summary": "Replace the whole description of the current PR/MR.",
+          "inputs": {
+            "body": {
+              "type": "string",
+              "description": "The new Markdown description."
+            }
+          },
+          "output": null,
+          "effect": "write",
+          "optional": false
+        },
+        {
+          "id": "pr.comment",
+          "summary": "Post a comment on the current PR/MR, outside any review thread.",
+          "inputs": {
+            "body": {
+              "type": "string",
+              "description": "Markdown text."
+            }
+          },
+          "output": null,
+          "effect": "write",
+          "optional": false
+        },
+        {
+          "id": "pr.list-merged",
+          "summary": "List the last merged PRs/MRs.",
+          "inputs": {},
+          "output": {
+            "type": "array",
+            "description": "At most five PRs/MRs with their number and title."
+          },
+          "effect": "read",
+          "optional": false
+        },
+        {
+          "id": "pr.view-base",
+          "summary": "Read the merge target and the draft state of the current PR/MR.",
+          "inputs": {},
+          "output": {
+            "type": "object",
+            "description": "Base branch and draft flag, and the PR ID where merging needs it."
+          },
+          "effect": "read",
+          "optional": false
+        },
+        {
+          "id": "pr.mark-ready",
+          "summary": "Take the current PR/MR out of draft.",
+          "inputs": {},
+          "output": null,
+          "effect": "write",
+          "optional": false
+        },
+        {
+          "id": "pr.merge",
+          "summary": "Merge the current PR/MR with the configured merge method.",
+          "inputs": {},
+          "output": null,
+          "effect": "write",
+          "optional": false
+        }
       ]
     },
     "vault": {
@@ -146,19 +750,225 @@
         "Limits"
       ],
       "operations": [
-        "page.read",
-        "page.read-section",
-        "page.replace-section",
-        "page.append-section",
-        "page.prepend-capped",
-        "page.create",
-        "page.bump-updated",
-        "vault.search",
-        "index.append",
-        "log.append",
-        "graph.links",
-        "graph.backlinks",
-        "graph.hop1"
+        {
+          "id": "page.read",
+          "summary": "Read an entity page, or its outline where the vault is read one section at a time.",
+          "inputs": {
+            "page": {
+              "type": "string",
+              "description": "Slug of the entity page."
+            }
+          },
+          "output": {
+            "type": "string",
+            "description": "The page, or its headings and frontmatter keys."
+          },
+          "effect": "read",
+          "optional": false
+        },
+        {
+          "id": "page.read-section",
+          "summary": "Read one section of an entity page.",
+          "inputs": {
+            "page": {
+              "type": "string",
+              "description": "Slug of the entity page."
+            },
+            "section": {
+              "type": "string",
+              "description": "Heading text of the section, without the `## `."
+            }
+          },
+          "output": {
+            "type": "string",
+            "description": "The section's Markdown."
+          },
+          "effect": "read",
+          "optional": false
+        },
+        {
+          "id": "page.replace-section",
+          "summary": "Replace the content of a section.",
+          "inputs": {
+            "page": {
+              "type": "string",
+              "description": "Slug of the entity page."
+            },
+            "section": {
+              "type": "string",
+              "description": "Heading text of the section, without the `## `."
+            },
+            "content": {
+              "type": "string",
+              "description": "The new content, without the heading line."
+            }
+          },
+          "output": null,
+          "effect": "write",
+          "optional": false
+        },
+        {
+          "id": "page.append-section",
+          "summary": "Add an entry at the end of a section.",
+          "inputs": {
+            "page": {
+              "type": "string",
+              "description": "Slug of the entity page."
+            },
+            "section": {
+              "type": "string",
+              "description": "Heading text of the section, without the `## `."
+            },
+            "content": {
+              "type": "string",
+              "description": "The entry to add."
+            }
+          },
+          "output": null,
+          "effect": "write",
+          "optional": false
+        },
+        {
+          "id": "page.prepend-capped",
+          "summary": "Put an entry at the top of the Checkpoints section and keep the newest ten.",
+          "inputs": {
+            "page": {
+              "type": "string",
+              "description": "Slug of the entity page."
+            },
+            "content": {
+              "type": "string",
+              "description": "The new checkpoint entry."
+            }
+          },
+          "output": null,
+          "effect": "write",
+          "optional": false
+        },
+        {
+          "id": "page.create",
+          "summary": "Create an entity page that does not exist yet.",
+          "inputs": {
+            "page": {
+              "type": "string",
+              "description": "Slug of the entity page."
+            },
+            "content": {
+              "type": "string",
+              "description": "The filled entity page template."
+            }
+          },
+          "output": null,
+          "effect": "write",
+          "optional": false
+        },
+        {
+          "id": "page.bump-updated",
+          "summary": "Set the `updated:` date in the frontmatter of an entity page.",
+          "inputs": {
+            "page": {
+              "type": "string",
+              "description": "Slug of the entity page."
+            },
+            "date": {
+              "type": "string",
+              "description": "The date, as `YYYY-MM-DD`."
+            }
+          },
+          "output": null,
+          "effect": "write",
+          "optional": false
+        },
+        {
+          "id": "vault.search",
+          "summary": "Search the wiki for a phrase.",
+          "inputs": {
+            "term": {
+              "type": "string",
+              "description": "Phrase to look for."
+            }
+          },
+          "output": {
+            "type": "array",
+            "description": "Matching files with a snippet of each match."
+          },
+          "effect": "read",
+          "optional": false
+        },
+        {
+          "id": "index.append",
+          "summary": "Add a page to the project list of the wiki's index.",
+          "inputs": {
+            "line": {
+              "type": "string",
+              "description": "The index line: a link to the page and one line about it."
+            }
+          },
+          "output": null,
+          "effect": "write",
+          "optional": false
+        },
+        {
+          "id": "log.append",
+          "summary": "Add a line at the end of the wiki's log.",
+          "inputs": {
+            "line": {
+              "type": "string",
+              "description": "The log line."
+            }
+          },
+          "output": null,
+          "effect": "write",
+          "optional": false
+        },
+        {
+          "id": "graph.links",
+          "summary": "List the pages an entity page links to.",
+          "inputs": {
+            "page": {
+              "type": "string",
+              "description": "Slug of the entity page."
+            }
+          },
+          "output": {
+            "type": "array",
+            "description": "Link targets, from the frontmatter and the body."
+          },
+          "effect": "read",
+          "optional": true
+        },
+        {
+          "id": "graph.backlinks",
+          "summary": "List the pages that link to an entity page.",
+          "inputs": {
+            "page": {
+              "type": "string",
+              "description": "Slug of the entity page."
+            }
+          },
+          "output": {
+            "type": "array",
+            "description": "Files that hold a link to the page."
+          },
+          "effect": "read",
+          "optional": true
+        },
+        {
+          "id": "graph.hop1",
+          "summary": "List every page one link away from an entity page, in either direction.",
+          "inputs": {
+            "page": {
+              "type": "string",
+              "description": "Slug of the entity page."
+            }
+          },
+          "output": {
+            "type": "array",
+            "description": "Link targets and backlinks, without repeats."
+          },
+          "effect": "read",
+          "optional": true
+        }
       ]
     },
     "hosts": {
@@ -168,9 +978,115 @@
         "Operations"
       ],
       "operations": [
-        "host.detect",
-        "post-plan.after-plan",
-        "workstation.exec"
+        {
+          "id": "host.detect",
+          "summary": "Tell which agent host runs this session.",
+          "inputs": {},
+          "output": {
+            "schema": "Host",
+            "description": "The host found from the environment and the tool list."
+          },
+          "effect": "read",
+          "optional": false
+        },
+        {
+          "id": "post-plan.after-plan",
+          "summary": "Ask how to go on after a plan is posted, and carry out the pick.",
+          "inputs": {
+            "issue": {
+              "type": "string",
+              "description": "Issue identifier in the form the tracker uses."
+            }
+          },
+          "output": {
+            "type": "string",
+            "description": "The picked option of `skills/issue-workflow/after-plan.md`."
+          },
+          "effect": "write",
+          "optional": false
+        },
+        {
+          "id": "workstation.exec",
+          "summary": "Run a command on the user's workstation.",
+          "inputs": {
+            "command": {
+              "type": "string",
+              "description": "Shell command to run there."
+            }
+          },
+          "output": {
+            "type": "string",
+            "description": "What the command printed."
+          },
+          "effect": "write",
+          "optional": true
+        },
+        {
+          "id": "user.ask",
+          "summary": "Ask the user one question and wait for the answer.",
+          "inputs": {
+            "question": {
+              "type": "string",
+              "description": "The question, in one sentence."
+            },
+            "options": {
+              "type": "array",
+              "description": "The choices, the recommended one first."
+            },
+            "header": {
+              "type": "string",
+              "description": "Short label, where the ask tool shows one.",
+              "optional": true
+            }
+          },
+          "output": {
+            "type": "string",
+            "description": "The picked option, or the user's own answer; a skip made up by the host is neither."
+          },
+          "effect": "read",
+          "optional": false
+        },
+        {
+          "id": "subagents.run",
+          "summary": "Run helper agents and collect what they report.",
+          "inputs": {
+            "tasks": {
+              "type": "array",
+              "description": "One prompt per agent, with the agent type it needs."
+            }
+          },
+          "output": {
+            "type": "array",
+            "description": "The final message of each agent, in the order of the tasks."
+          },
+          "effect": "write",
+          "optional": true
+        },
+        {
+          "id": "executor.choose",
+          "summary": "Name who implements an approved plan; launches nothing.",
+          "inputs": {
+            "issue": {
+              "type": "string",
+              "description": "Issue identifier in the form the tracker uses."
+            },
+            "workKind": {
+              "type": "string",
+              "description": "Kind of work: `code`, `local`, `hardware`, `research` or `vault`."
+            },
+            "afterPlanPick": {
+              "type": "string",
+              "description": "The option picked in the after-plan menu, when one named the executor.",
+              "optional": true
+            }
+          },
+          "output": {
+            "schema": "DispatchDecision",
+            "description": "The dispatch decision; a pick that already names the executor stands in for it."
+          },
+          "effect": "read",
+          "optional": false
+        }
       ]
     }
   },

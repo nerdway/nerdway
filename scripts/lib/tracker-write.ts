@@ -4,7 +4,7 @@
 
 import { resolve } from "node:path";
 
-import { shellSegments } from "../../hooks/require-issue.ts";
+import { shellSegments } from "./shell-segments.ts";
 
 export interface WriteText {
   /** `argument --body`, `argument 1`, `field body`, `file body.md`, `heredoc`, `tool_input.body`. */

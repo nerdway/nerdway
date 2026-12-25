@@ -5,6 +5,11 @@ The `hermes` host (ADR-0012 addendum) can parallelize the islands through
 its own subagent API when the runtime exposes one; the sequential fallback
 in the skills remains the contract whenever it does not.
 
+*Amended by ADR-0038 (2026-12-25): the hosts axis gained `subagents.run`,
+which says whether and how a host runs subagents. The decision here stands:
+there is no `orchestrate.parallel`, and the parallel limits stay in
+`scripts/lib/orchestrate-dispatch.ts`.*
+
 `nerd-orchestrate` has to branch on the running host when it dispatches
 `auto-issue-mode`: Claude Code and Cursor may run at most two AIM subagents
 in `git worktree` checkouts; Grok Bot stays sequential in the session or

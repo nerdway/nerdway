@@ -26,12 +26,14 @@ A session that also has `AskUserQuestion` or `AskQuestion` still stays
 | `host.detect` | recipe 1 below | returns `grok-bot` when this adapter's Detection signals match |
 | `post-plan.after-plan` | recipe 2 below | interactive `issue-workflow` only; AIM never runs this |
 | `workstation.exec` | recipe 3 below | the host's machine tools: `ListMachines`, then `Shell` with that `machineId`; `—` when no user computer is registered or online |
+| `user.ask` | `SendToUser` | or its widget tool, else a numbered list |
+| `subagents.run` | — | the work goes in sequence |
+| `executor.choose` | `decideDispatch` | launches nothing |
 
 ### Recipe 1: `host.detect`
 
-Look at this session only: the environment, then the tool list. Do not read
-the platform config. The ordered probe lives in the calling skill and in
-`scripts/lib/host-detect.ts`; this row is the `grok-bot` arm of that probe.
+Match `## Detection` against this session, never the platform config;
+`scripts/lib/host-detect.ts` is the same probe.
 
 ### Recipe 2: `post-plan.after-plan`
 

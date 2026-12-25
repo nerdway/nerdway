@@ -8,7 +8,7 @@ import { readFrontmatter } from "./lib/yaml.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const { adapters } = JSON.parse(readFileSync(join(root, "workflow-graph.json"), "utf8"));
-const OPERATIONS: string[] = [...adapters.trackers.operations, ...adapters.vcs.operations];
+const OPERATIONS: string[] = [...adapters.trackers.operations, ...adapters.vcs.operations].map((operation) => operation.id);
 
 const STANDALONE = ["tdd"];
 

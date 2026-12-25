@@ -25,13 +25,14 @@ when:
 | `host.detect` | recipe 1 below | returns `claude-code` when this adapter's Detection signals match, including the empty-signal fallback |
 | `post-plan.after-plan` | recipe 2 below | interactive `issue-workflow` only; AIM never runs this |
 | `workstation.exec` | recipe 3 below | the session's own shell on a local session; `—` on a cloud session (`CLAUDE_CODE_REMOTE=true`) |
+| `user.ask` | `AskUserQuestion` | else a numbered list |
+| `subagents.run` | `Workflow` for an island, else `Agent` | without both, in sequence |
+| `executor.choose` | after-plan menu pick, else `decideDispatch` | launches nothing |
 
 ### Recipe 1: `host.detect`
 
-Look at this session only: the environment, then the tool list. Do not read
-the platform config. The ordered probe lives in the calling skill and in
-`scripts/lib/host-detect.ts`; this row is the `claude-code` arm of that
-probe, and the fallback when nothing matched.
+Match `## Detection` against this session, never the platform config;
+`scripts/lib/host-detect.ts` is the same probe.
 
 ### Recipe 2: `post-plan.after-plan`
 

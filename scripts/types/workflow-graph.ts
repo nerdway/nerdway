@@ -84,10 +84,29 @@ export interface GraphNode {
   adapters?: string[];
 }
 
+export const EFFECTS = ["read", "write"] as const;
+
+export const VALUE_TYPES = ["string", "number", "integer", "boolean", "object", "array"] as const;
+
+export interface PortValue {
+  type?: (typeof VALUE_TYPES)[number];
+  schema?: string;
+  description: string;
+}
+
+export interface Operation {
+  id: string;
+  summary: string;
+  inputs: Record<string, PortValue & { optional?: boolean }>;
+  output: PortValue | null;
+  effect: (typeof EFFECTS)[number];
+  optional: boolean;
+}
+
 export interface AdapterAxis {
   config: string;
   sections: string[];
-  operations: string[];
+  operations: Operation[];
   strategies?: string;
   mergeMethods?: string;
 }
@@ -380,10 +399,6 @@ export function tableRows(table: string): string[][] {
   });
 }
 
-function operationIds(table: string): string[] {
-  return tableRows(table).map((row) => row[0]);
-}
-
 export const UNSUPPORTED = "—";
 
 export function hasRecipes([, read, write]: string[]): boolean {
@@ -454,6 +469,55 @@ function duplicates(values: string[]): string[] {
   return [...new Set(values.filter((value, index) => values.indexOf(value) !== index))];
 }
 
+function validatePortValue(where: string, raw: unknown, registry: Map<string, unknown>, errors: string[]): void {
+  if (!isRecord(raw)) {
+    errors.push(`${where} must be an object with a type or a schema, and a description`);
+    return;
+  }
+  if ((raw.type === undefined) === (raw.schema === undefined)) {
+    errors.push(`${where} must have either a type or a schema`);
+  } else if (raw.type !== undefined && !(VALUE_TYPES as readonly unknown[]).includes(raw.type)) {
+    errors.push(`${where} has type ${String(raw.type)}, which is none of ${VALUE_TYPES.join(", ")}`);
+  } else if (raw.schema !== undefined && !(typeof raw.schema === "string" && registry.has(raw.schema))) {
+    errors.push(`${where} names schema ${String(raw.schema)}, which is not in the schema registry`);
+  }
+  if (typeof raw.description !== "string" || raw.description.length === 0) {
+    errors.push(`${where} must have a non-empty description`);
+  }
+}
+
+function validateSignature(where: string, raw: Record<string, unknown>, registry: Map<string, unknown>, errors: string[]): void {
+  if (typeof raw.summary !== "string" || raw.summary.length === 0) {
+    errors.push(`${where} must have a non-empty summary`);
+  }
+  if (!isRecord(raw.inputs)) {
+    errors.push(`${where} must declare inputs as an object, {} when it takes none`);
+  } else {
+    for (const [name, value] of Object.entries(raw.inputs)) {
+      validatePortValue(`${where}: input ${name}`, value, registry, errors);
+      if (isRecord(value) && value.optional !== undefined && typeof value.optional !== "boolean") {
+        errors.push(`${where}: input ${name} has an optional flag that is not a boolean`);
+      }
+    }
+  }
+  if (raw.output === undefined) errors.push(`${where} must declare an output, null when it returns nothing`);
+  else if (raw.output !== null) validatePortValue(`${where}: output`, raw.output, registry, errors);
+  if (!(EFFECTS as readonly unknown[]).includes(raw.effect)) {
+    errors.push(`${where} must declare its effect as ${EFFECTS.join(" or ")}`);
+  }
+  if (typeof raw.optional !== "boolean") {
+    errors.push(`${where} must say in optional whether an adapter may leave it unsupported`);
+  }
+}
+
+function hasStringId(raw: unknown): raw is Record<string, unknown> & { id: string } {
+  return isRecord(raw) && typeof raw.id === "string" && raw.id.length > 0;
+}
+
+function declaredOperations(raw: unknown): (Record<string, unknown> & { id: string })[] {
+  return Array.isArray(raw) ? raw.filter(hasStringId) : [];
+}
+
 function validateAdapters(raw: unknown, registry: Map<string, unknown>, files: AdapterFile[], errors: string[]): void {
   if (raw === undefined && files.length === 0) return;
   if (!isRecord(raw)) {
@@ -478,10 +542,19 @@ function validateAdapters(raw: unknown, registry: Map<string, unknown>, files: A
     if (!isStringArray(spec.sections) || !spec.sections.includes("Operations")) {
       errors.push(`adapters.${axis}: sections must be an array of headings including Operations`);
     }
-    if (!isStringArray(spec.operations) || spec.operations.length === 0) {
-      errors.push(`adapters.${axis}: operations must be a non-empty array of operation ids`);
+    if (!Array.isArray(spec.operations) || spec.operations.length === 0) {
+      errors.push(`adapters.${axis}: operations must be a non-empty array of operation signatures`);
     } else {
-      for (const id of duplicates(spec.operations)) errors.push(`adapters.${axis}: operation ${id} is declared twice`);
+      const operations = declaredOperations(spec.operations);
+      if (operations.length < spec.operations.length) {
+        errors.push(`adapters.${axis}: each operation must be an object with a string id`);
+      }
+      for (const operation of operations) {
+        validateSignature(`adapters.${axis}: operation ${operation.id}`, operation, registry, errors);
+      }
+      for (const id of duplicates(operations.map((operation) => operation.id))) {
+        errors.push(`adapters.${axis}: operation ${id} is declared twice`);
+      }
     }
     if (spec.strategies !== undefined) {
       const strategies = enumAt(registry, spec.strategies);
@@ -535,14 +608,25 @@ function validateAdapters(raw: unknown, registry: Map<string, unknown>, files: A
     }
     const table = sectionBody(file.source, "Operations");
     if (table === undefined) continue;
-    const declared = names(spec.operations);
-    const listed = operationIds(table);
+    const operations = declaredOperations(spec.operations);
+    const declared = operations.map((operation) => operation.id);
+    const rows = tableRows(table);
+    const listed = rows.map((row) => row[0]);
     for (const id of declared.filter((id) => !listed.includes(id))) {
       errors.push(`${where}: operation ${id} is missing from the Operations table`);
     }
     for (const id of duplicates(listed)) errors.push(`${where}: operation ${id} is listed twice`);
     for (const id of [...new Set(listed.filter((id) => !declared.includes(id)))]) {
       errors.push(`${where}: operation ${id} is not declared for the ${file.axis} axis`);
+    }
+    for (const operation of operations) {
+      for (const [, command] of rows.filter((row) => row[0] === operation.id)) {
+        if (command === undefined || command === "") {
+          errors.push(`${where}: operation ${operation.id} needs a command${operation.optional === true ? `, or ${UNSUPPORTED}` : ""}`);
+        } else if (command === UNSUPPORTED && operation.optional !== true) {
+          errors.push(`${where}: operation ${operation.id} is ${UNSUPPORTED}, but the contract says it is not optional`);
+        }
+      }
     }
   }
 }

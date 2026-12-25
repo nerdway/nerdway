@@ -2,6 +2,16 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.109.0
+
+Every operation an adapter has to offer now says what it needs, what it gives back, whether it changes anything, and whether a tool may leave it out. Nothing changes in how the skills behave.
+
+- If you write or change an adapter, `node scripts/validate-workflow-graph.ts` now also rejects a row with no command, and an operation marked unsupported when it is not optional. The adapters shipped with the plugin already pass.
+- The files in `adapters/hosts/` gained three rows: how the host asks the user, how it runs subagents, and who chooses the executor. They write down what the skills already do; the skills do not read them yet.
+- The descriptions live only in `workflow-graph.json` and are never printed to the agent, so sessions do not read more because of them.
+
+[#119](https://github.com/nerdway/nerdway/issues/119)
+
 ## 0.108.4
 
 An unattended run with `auto-issue-mode` asks for Sonnet for its two simplest stages: opening the branch and draft PR, and saving the result to the wiki. In two earlier runs these stages made up about a fifth of the cost of all stages. Planning, implementation, review and the merge stay on the model of your session. Where your agent host lets no model be chosen for a subagent, the two stages run on its default model, and the run goes on. If you set one model for all subagents, or your organisation limits the models, that setting still decides.

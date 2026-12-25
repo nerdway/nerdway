@@ -9,6 +9,8 @@ import { extractInlineSchemas, sectionBody, tableRows, validateContract, type Gr
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const realContract = JSON.parse(readFileSync(join(repoRoot, "workflow-graph.json"), "utf8")) as GraphContract;
 
+const operationIds = (axis: string) => (realContract.adapters?.[axis]?.operations ?? []).map((operation) => operation.id);
+
 const skillDirs = ["issue-writer", "issue-workflow", "issue-close"];
 
 const failure = { retries: 0, fallback: "report and stop", killsRun: true, reporting: "tracker-comment" };
@@ -863,10 +865,22 @@ const platformSchema = {
   }),
 };
 
+function operation(id: string, overrides: Record<string, unknown> = {}) {
+  return {
+    id,
+    summary: `what ${id} does`,
+    inputs: { issue: { type: "string", description: "issue identifier" } },
+    output: null,
+    effect: "read",
+    optional: false,
+    ...overrides,
+  };
+}
+
 const trackersAxis = {
   config: "PlatformConfig.tracker",
   sections: ["CLI", "Operations"],
-  operations: ["issue.read", "issue.set-status"],
+  operations: [operation("issue.read"), operation("issue.set-status", { effect: "write" })],
 };
 
 function adapterSource(rows: string[] = ["issue.read", "issue.set-status"], sections: string[] = ["CLI", "Operations"]) {
@@ -921,7 +935,7 @@ test("rule 24: rejects an axis that does not require an Operations section", () 
 });
 
 test("rule 24: rejects an axis declaring a duplicate operation id", () => {
-  const errors = validateAdapters({ trackers: { ...trackersAxis, operations: ["issue.read", "issue.read"] } }, []);
+  const errors = validateAdapters({ trackers: { ...trackersAxis, operations: [operation("issue.read"), operation("issue.read")] } }, []);
   assert.equal(errors.length, 1);
   assert.match(errors[0], /issue\.read/);
 });
@@ -984,6 +998,113 @@ test("rule 24: reads operation ids only from the Operations section", () => {
   assert.match(errors[0], /issue\.set-status/);
 });
 
+function signatureErrors(overrides: Record<string, unknown>) {
+  const read = { ...operation("issue.read"), ...overrides };
+  return validateAdapters({ trackers: { ...trackersAxis, operations: [read, operation("issue.set-status")] } }, []);
+}
+
+function withoutField(field: string) {
+  return signatureErrors({ [field]: undefined });
+}
+
+test("rule 28: accepts an operation with typed inputs, a schema output and an optional input", () => {
+  assert.deepEqual(
+    signatureErrors({
+      inputs: { issue: { type: "string", description: "issue identifier" }, spec: { schema: "IssueSpec", description: "the spec", optional: true } },
+      output: { schema: "PlatformConfig", description: "the platform" },
+    }),
+    [],
+  );
+});
+
+test("rule 28: accepts an operation that takes nothing and returns nothing", () => {
+  assert.deepEqual(signatureErrors({ inputs: {}, output: null }), []);
+});
+
+test("rule 28: rejects an operation declared as a bare name", () => {
+  const errors = validateAdapters({ trackers: { ...trackersAxis, operations: ["issue.read"] } }, []);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /adapters\.trackers: .*object with a string id/);
+});
+
+for (const field of ["summary", "inputs", "output", "effect", "optional"]) {
+  test(`rule 28: rejects an operation without ${field}`, () => {
+    const errors = withoutField(field);
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], new RegExp(`adapters\\.trackers: operation issue\\.read .*${field}`));
+  });
+}
+
+test("rule 28: rejects an effect other than read and write", () => {
+  const errors = signatureErrors({ effect: "both" });
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /issue\.read.*effect.*read.*write/);
+});
+
+for (const [name, value, expected] of [
+  ["no type and no schema", { description: "issue identifier" }, /input issue.*type.*schema/],
+  ["both a type and a schema", { type: "object", schema: "IssueSpec", description: "the spec" }, /input issue.*type.*schema/],
+  ["a type JSON Schema does not know", { type: "text", description: "issue identifier" }, /input issue.*text/],
+  ["a schema the registry does not hold", { schema: "Ghost", description: "the ghost" }, /input issue.*Ghost/],
+  ["no description", { type: "string" }, /input issue.*description/],
+  ["a non-boolean optional", { type: "string", description: "issue identifier", optional: "yes" }, /input issue.*optional/],
+  ["a bare string", "string", /input issue.*object/],
+] as const) {
+  test(`rule 28: rejects an input with ${name}`, () => {
+    const errors = signatureErrors({ inputs: { issue: value } });
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], expected);
+  });
+}
+
+test("rule 28: holds the output to the same value shape", () => {
+  const errors = signatureErrors({ output: { type: "string" } });
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /issue\.read.*output.*description/);
+});
+
+function commandErrors(cell: string | undefined, optional: boolean) {
+  const operations = [operation("issue.read"), operation("issue.relate", { optional })];
+  const row = cell === undefined ? "| `issue.relate` |" : `| \`issue.relate\` | ${cell} | a note |`;
+  const source = `${adapterSource(["issue.read"])}\n${row}`;
+  return validateAdapters({ trackers: { ...trackersAxis, operations } }, [adapterFile({ source })]);
+}
+
+test("rule 29: accepts an unsupported row for an optional operation, bare or as code", () => {
+  assert.deepEqual(commandErrors("—", true), []);
+  assert.deepEqual(commandErrors("`—`", true), []);
+});
+
+test("rule 29: rejects an unsupported row for an operation every adapter must offer, bare or as code", () => {
+  for (const cell of ["—", "`—`"]) {
+    const errors = commandErrors(cell, false);
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], /adapters\/trackers\/linear\.md: operation issue\.relate is —.*not optional/);
+  }
+});
+
+test("rule 29: rejects an empty or missing command cell, whether the operation is optional or not", () => {
+  for (const cell of ["", undefined]) {
+    for (const [optional, expected] of [[true, /issue\.relate needs a command, or —/], [false, /issue\.relate needs a command$/]] as const) {
+      const errors = commandErrors(cell, optional);
+      assert.equal(errors.length, 1);
+      assert.match(errors[0], expected);
+    }
+  }
+});
+
+test("the real contract lets an adapter leave only these operations unsupported", () => {
+  const optional = Object.fromEntries(
+    Object.entries(realContract.adapters ?? {}).map(([axis, spec]) => [axis, spec.operations.filter((entry) => entry.optional).map((entry) => entry.id)]),
+  );
+  assert.deepEqual(optional, {
+    trackers: ["team.list", "team.check", "project.list", "project.create", "status.list", "label.list", "label.create", "board.rights", "status.create"],
+    vcs: ["repo.view", "repo.create", "pr.diff"],
+    vault: ["graph.links", "graph.backlinks", "graph.hop1"],
+    hosts: ["workstation.exec", "subagents.run"],
+  });
+});
+
 function nodeAdaptersErrors(adapters: unknown) {
   const nodes = [entryNode(), planNode({ adapters })];
   return validateContract(contract(nodes, { schemas: adapterContract().schemas, adapters: { trackers: trackersAxis } }), skillDirs);
@@ -1026,14 +1147,14 @@ test("rule 26: the real contract declares the hosts axis and the nodes that reac
   const hosts = realContract.adapters?.hosts;
   assert.equal(hosts?.config, "Host.id");
   assert.deepEqual(hosts?.sections, ["Detection", "Operations"]);
-  assert.deepEqual(hosts?.operations, ["host.detect", "post-plan.after-plan", "workstation.exec"]);
+  assert.deepEqual(operationIds("hosts"), ["host.detect", "post-plan.after-plan", "workstation.exec", "user.ask", "subagents.run", "executor.choose"]);
   assert.ok(!realContract.nodes.some((node) => node.id === "auto-issue-mode" && node.adapters?.includes("hosts")));
   const host = realContract.schemas.find((entry) => entry.id === "Host");
   assert.ok(host);
   assert.deepEqual(host.schema.properties?.id?.enum, ["grok-bot", "hermes", "claude-code", "cursor"]);
 });
 
-test("nerd-orchestrate is a conversational orchestrate node with width 2 and no new host operation", () => {
+test("nerd-orchestrate is a conversational orchestrate node with width 2 and no parallel host operation", () => {
   const node = realContract.nodes.find((entry) => entry.id === "nerd-orchestrate");
   assert.ok(node);
   assert.equal(node.skill, "nerd-orchestrate");
@@ -1045,7 +1166,7 @@ test("nerd-orchestrate is a conversational orchestrate node with width 2 and no 
   assert.deepEqual(node.dependsOn, ["platform-determine"]);
   assert.equal(node.gates.length, 2);
   assert.ok(node.gates.every((gate) => gate.kind === "decision" && gate.mechanism === "chat-approval"));
-  assert.ok(!realContract.adapters?.hosts.operations.includes("orchestrate.parallel"));
+  assert.ok(!operationIds("hosts").includes("orchestrate.parallel"));
 });
 
 test("the real contract freezes session-summary-requires-checkpoint and a gate enforces it", () => {
@@ -1293,7 +1414,7 @@ test("the real contract binds the vcs axis to pr.merge_method and declares repo.
   const vcs = realContract.adapters?.vcs;
   assert.equal(vcs?.mergeMethods, "PlatformConfig.pr.merge_method");
   assert.ok(vcs?.sections.includes("Merge methods"));
-  assert.ok(vcs?.operations.includes("repo.default-branch"));
+  assert.ok(operationIds("vcs").includes("repo.default-branch"));
 });
 
 test("every VCS adapter opens the draft PR/MR against <base>, the branch issue-start started from", () => {
@@ -1306,7 +1427,7 @@ test("every VCS adapter opens the draft PR/MR against <base>, the branch issue-s
 });
 
 test("the real contract declares board.rights and status.create on the trackers axis", () => {
-  const ops = realContract.adapters?.trackers.operations ?? [];
+  const ops = operationIds("trackers");
   assert.ok(ops.includes("board.rights"));
   assert.ok(ops.includes("status.create"));
   assert.equal(ops[ops.length - 2], "board.rights");

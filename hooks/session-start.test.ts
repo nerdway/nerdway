@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
+import { resolveSlug } from "../scripts/lib/nerdway-config.ts";
 import {
   enforceBudget,
   projectConfigured,
@@ -545,6 +546,50 @@ test("the script prints no wiki text when the config cannot be read, since the w
     });
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stdout, "");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("session-start and the config share one slug function", () => {
+  const root = mkdtempSync(join(tmpdir(), "nerdway-shared-slug-"));
+  try {
+    const project = join(root, "demo");
+    mkdirSync(project);
+    writeFileSync(join(project, ".nerdbrain-slug"), "shared-slug\n");
+    const slug = resolveSlug(project);
+    assert.equal(slug, "shared-slug");
+    const output = renderSession({
+      vault: join(root, "vault"),
+      aliasesPath: join(root, "aliases"),
+      killSwitchPath: join(root, "kill"),
+      budget: 8192,
+      projectDir: project,
+      gitRemote: () => "should-not-run",
+    });
+    assert.equal(output.includes("slug: `shared-slug`"), true);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("session-start and the config share one slug for a remote with a token", () => {
+  const root = mkdtempSync(join(tmpdir(), "nerdway-shared-remote-slug-"));
+  try {
+    const project = join(root, "demo");
+    mkdirSync(project);
+    const gitRemote = () => "https://x-access-token:fakesecret123@github.com/acme/app.git";
+    assert.equal(resolveSlug(project, { gitRemote }), "github-com-acme-app");
+    const output = renderSession({
+      vault: join(root, "vault"),
+      aliasesPath: join(root, "aliases"),
+      killSwitchPath: join(root, "kill"),
+      budget: 8192,
+      projectDir: project,
+      gitRemote,
+    });
+    assert.equal(output.includes("slug: `github-com-acme-app`"), true);
+    assert.equal(output.includes("fakesecret123"), false);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

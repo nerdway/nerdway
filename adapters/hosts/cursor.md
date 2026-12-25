@@ -24,12 +24,14 @@ first. A session with no host signal uses `claude-code`, not this file.
 | `host.detect` | recipe 1 below | returns `cursor` when this adapter's Detection signals match |
 | `post-plan.after-plan` | recipe 2 below | interactive `issue-workflow` only; AIM never runs this |
 | `workstation.exec` | recipe 3 below | the session's own shell in the local editor; `—` on a cloud worker (`CURSOR_AGENT_WORKER_ID` or `CURSOR_WORKER_POOL_NAME`) |
+| `user.ask` | `AskQuestion` | else a numbered list |
+| `subagents.run` | `Task` | without it, in sequence |
+| `executor.choose` | after-plan menu pick, else `decideDispatch` | launches nothing |
 
 ### Recipe 1: `host.detect`
 
-Look at this session only: the environment, then the tool list. Do not read
-the platform config. The ordered probe lives in the calling skill and in
-`scripts/lib/host-detect.ts`; this row is the `cursor` arm of that probe.
+Match `## Detection` against this session, never the platform config;
+`scripts/lib/host-detect.ts` is the same probe.
 
 ### Recipe 2: `post-plan.after-plan`
 

@@ -1101,7 +1101,7 @@ test("the real contract lets an adapter leave only these operations unsupported"
     trackers: ["team.list", "team.check", "project.list", "project.create", "status.list", "label.list", "label.create", "board.rights", "status.create"],
     vcs: ["repo.view", "repo.create", "pr.diff"],
     vault: ["graph.links", "graph.backlinks", "graph.hop1"],
-    hosts: ["workstation.exec"],
+    hosts: ["workstation.exec", "subagents.run"],
   });
 });
 
@@ -1147,14 +1147,14 @@ test("rule 26: the real contract declares the hosts axis and the nodes that reac
   const hosts = realContract.adapters?.hosts;
   assert.equal(hosts?.config, "Host.id");
   assert.deepEqual(hosts?.sections, ["Detection", "Operations"]);
-  assert.deepEqual(operationIds("hosts"), ["host.detect", "post-plan.after-plan", "workstation.exec"]);
+  assert.deepEqual(operationIds("hosts"), ["host.detect", "post-plan.after-plan", "workstation.exec", "user.ask", "subagents.run", "executor.choose"]);
   assert.ok(!realContract.nodes.some((node) => node.id === "auto-issue-mode" && node.adapters?.includes("hosts")));
   const host = realContract.schemas.find((entry) => entry.id === "Host");
   assert.ok(host);
   assert.deepEqual(host.schema.properties?.id?.enum, ["grok-bot", "hermes", "claude-code", "cursor"]);
 });
 
-test("nerd-orchestrate is a conversational orchestrate node with width 2 and no new host operation", () => {
+test("nerd-orchestrate is a conversational orchestrate node with width 2 and no parallel host operation", () => {
   const node = realContract.nodes.find((entry) => entry.id === "nerd-orchestrate");
   assert.ok(node);
   assert.equal(node.skill, "nerd-orchestrate");

@@ -23,12 +23,14 @@ when any of the signals above matched first.
 | `host.detect` | recipe 1 below | returns `hermes` when this adapter's Detection signals match |
 | `post-plan.after-plan` | recipe 2 below | interactive `issue-workflow` only; AIM never runs this |
 | `workstation.exec` | recipe 3 below | the agent's own shell on its machine; `—` only when the live wiki is not reachable from this session |
+| `user.ask` | `clarify` | else a numbered list |
+| `subagents.run` | the runtime's subagent API when present, else in sequence | see Runtime notes |
+| `executor.choose` | `decideDispatch` | launches nothing |
 
 ### Recipe 1: `host.detect`
 
-Look at this session only: the environment, then the tool list. Do not read
-the platform config. The ordered probe lives in the calling skill and in
-`scripts/lib/host-detect.ts`; this row is the `hermes` arm of that probe.
+Match `## Detection` against this session, never the platform config;
+`scripts/lib/host-detect.ts` is the same probe.
 
 ### Recipe 2: `post-plan.after-plan`
 

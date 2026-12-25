@@ -990,6 +990,72 @@
           },
           "effect": "write",
           "optional": true
+        },
+        {
+          "id": "user.ask",
+          "summary": "Ask the user one question and wait for the answer.",
+          "inputs": {
+            "question": {
+              "type": "string",
+              "description": "The question, in one sentence."
+            },
+            "options": {
+              "type": "array",
+              "description": "The choices, the recommended one first."
+            },
+            "header": {
+              "type": "string",
+              "description": "Short label, where the ask tool shows one.",
+              "optional": true
+            }
+          },
+          "output": {
+            "type": "string",
+            "description": "The picked option, or the user's own answer; a skip made up by the host is neither."
+          },
+          "effect": "read",
+          "optional": false
+        },
+        {
+          "id": "subagents.run",
+          "summary": "Run helper agents and collect what they report.",
+          "inputs": {
+            "tasks": {
+              "type": "array",
+              "description": "One prompt per agent, with the agent type it needs."
+            }
+          },
+          "output": {
+            "type": "array",
+            "description": "The final message of each agent, in the order of the tasks."
+          },
+          "effect": "write",
+          "optional": true
+        },
+        {
+          "id": "executor.choose",
+          "summary": "Name who implements an approved plan; launches nothing.",
+          "inputs": {
+            "issue": {
+              "type": "string",
+              "description": "Issue identifier in the form the tracker uses."
+            },
+            "workKind": {
+              "type": "string",
+              "description": "Kind of work: `code`, `local`, `hardware`, `research` or `vault`."
+            },
+            "afterPlanPick": {
+              "type": "string",
+              "description": "The option picked in the after-plan menu, when one named the executor.",
+              "optional": true
+            }
+          },
+          "output": {
+            "schema": "DispatchDecision",
+            "description": "The dispatch decision; a pick that already names the executor stands in for it."
+          },
+          "effect": "read",
+          "optional": false
         }
       ]
     }

@@ -79,7 +79,8 @@ and fix it as its own red step.
 - **Behaviour, not text.** Assert on what the code does through its public
   boundary, not on how it does it. For a repository of markdown instructions,
   grepping a skill's text proves nothing; an instruction is tested by the
-  behaviour of the agent that follows it (evals).
+  behaviour of the agent that follows it. Evals show that; a person runs them,
+  never you.
 - **Independent expected values.** Write the expected value as a literal you
   worked out separately. A test that computes its expectation with the code
   under test is **tautological** — a named defect, not a style choice: it

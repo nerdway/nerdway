@@ -105,7 +105,7 @@ test("Reuse is an optional plan section that only warns when it is missing", () 
   const plan = graph.schemas.find((entry) => entry.id === "ImplementationPlan");
   assert.ok(plan, "ImplementationPlan schema");
   assert.ok("reuse" in plan.schema.properties);
-  assert.equal(plan.schema.required.includes("reuse"), false, "Reuse stays optional until the evals show it does not lower the score");
+  assert.equal(plan.schema.required.includes("reuse"), false, "Reuse is optional: a plan without it gets a warning, never a block");
   const template = read("skills/issue-workflow/plan-template.md");
   assert.match(template, /### Reuse/);
   assert.match(template, /\| Symbol \| Path \| Use \|/);

@@ -10,6 +10,7 @@ import { renderAllow, renderDeny } from "../scripts/lib/hook-decision.ts";
 import { renderContextOutput, type Runtime } from "../scripts/lib/install-check.ts";
 import { BUILTIN_ISSUE_GATE, readIssueGate, type IssueGate } from "../scripts/lib/issue-gate.ts";
 import { readPlatformFile } from "../scripts/lib/platform-read.ts";
+import { shellSegments } from "../scripts/lib/shell-segments.ts";
 
 export type Platform = Record<string, unknown>;
 
@@ -36,7 +37,6 @@ export type MessageSource = { kind: "text"; text: string } | { kind: "file"; pat
 export type GateDecision = { decision: "allow" } | { decision: "deny"; agent: string; user: string };
 
 const OPTIONS_WITH_VALUE = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env"]);
-const SEPARATORS = new Set([";", "&", "|", "\n", "(", ")", "`"]);
 const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
 const PUSH_OPTIONS_WITH_VALUE = new Set(["-o", "--push-option", "--receive-pack", "--exec", "--repo"]);
 const PUSH_BEYOND_REFSPECS = new Set(["--all", "--branches", "--mirror"]);
@@ -130,57 +130,6 @@ export function example(platform: Platform): string {
     return `${project.toLowerCase()}-123-short-title`;
   }
   return "123-short-title";
-}
-
-export function shellSegments(command: string): string[][] {
-  const segments: string[][] = [];
-  let tokens: string[] = [];
-  let token = "";
-  let started = false;
-  let quote: "'" | '"' | null = null;
-  const endToken = () => {
-    if (started) tokens.push(token);
-    token = "";
-    started = false;
-  };
-  const endSegment = () => {
-    endToken();
-    if (tokens.length > 0) segments.push(tokens);
-    tokens = [];
-  };
-  for (let index = 0; index < command.length; index += 1) {
-    const char = command[index];
-    if (quote !== null) {
-      if (char === quote) quote = null;
-      else if (char === "\\" && quote === '"' && index + 1 < command.length) {
-        index += 1;
-        token += command[index];
-      } else token += char;
-      continue;
-    }
-    if (char === "'" || char === '"') {
-      quote = char;
-      started = true;
-    } else if (char === "\\" && index + 1 < command.length) {
-      index += 1;
-      if (command[index] !== "\n") {
-        token += command[index];
-        started = true;
-      }
-    } else if (char === "$" && command[index + 1] === "(") {
-      endSegment();
-      index += 1;
-    } else if (SEPARATORS.has(char)) {
-      endSegment();
-    } else if (char === " " || char === "\t" || char === "\r") {
-      endToken();
-    } else {
-      token += char;
-      started = true;
-    }
-  }
-  endSegment();
-  return segments;
 }
 
 export function gitInvocations(command: string): GitInvocation[] {

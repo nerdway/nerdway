@@ -318,6 +318,21 @@
               "type": "boolean",
               "description": "Mark the issue as a bug, the way the adapter's `## Bugs` section says.",
               "optional": true
+            },
+            "labels": {
+              "type": "array",
+              "description": "Label names, only when the user specified them.",
+              "optional": true
+            },
+            "priority": {
+              "type": "string",
+              "description": "Priority, only when the user specified one and the tracker has the field.",
+              "optional": true
+            },
+            "estimate": {
+              "type": "number",
+              "description": "Estimate, only when the user specified one and the tracker has the field.",
+              "optional": true
             }
           },
           "output": {
@@ -342,6 +357,21 @@
             "body": {
               "type": "string",
               "description": "Markdown description."
+            },
+            "labels": {
+              "type": "array",
+              "description": "Label names, only when the user specified them.",
+              "optional": true
+            },
+            "priority": {
+              "type": "string",
+              "description": "Priority, only when the user specified one and the tracker has the field.",
+              "optional": true
+            },
+            "estimate": {
+              "type": "number",
+              "description": "Estimate, only when the user specified one and the tracker has the field.",
+              "optional": true
             }
           },
           "output": {

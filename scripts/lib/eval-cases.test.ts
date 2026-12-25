@@ -6,9 +6,11 @@ import { EVAL_SYSTEM_PROMPT, EVAL_TOOLS, JUDGE_PREAMBLE, caseName, parseFrontmat
 
 const file: SkillEvalsFile = {
   skill_name: "issue-close",
+  max_cases: 1,
   evals: [
     {
       id: "merge-fails-stops",
+      reason: "Judges whether a failed merge ends the close-out; the reaction to a refused command shows only in a session.",
       prompt: "Close out DEMO-1. The merge fails with \"conflict\".",
       expected_output: "The close-out stops at the merge and reports the error.",
       files: [],

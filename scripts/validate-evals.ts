@@ -20,7 +20,7 @@ for (const evalsPath of findEvalsFiles(repoRoot)) {
   }
 
   console.log(
-    `OK: ${file.skill_name} has ${file.evals.length} eval case(s) with assertions (${path})`,
+    `OK: ${file.skill_name} has ${file.evals.length} eval case(s) with assertions and a reason, at its ceiling (${path})`,
   );
 }
 

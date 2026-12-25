@@ -1,8 +1,10 @@
 {
   "skill_name": "project-continue",
+  "max_cases": 2,
   "evals": [
     {
       "id": "done-without-commits",
+      "reason": "Judges whether a done issue without a trace on main is reported with a proposed bug and nothing is written before the user's answer; the search is tested, what the agent does with an empty result is not.",
       "prompt": "Gdzie jesteśmy? The newest checkpoint on the entity page reads: \"- 2026-10-08 — DEMO-380 · in-progress · demo-380-native-practice-skills @ 4f2c1aa — next: write the debug skill\". Git: the branch demo-380-native-practice-skills is gone locally and on origin, and 4f2c1aa is not on origin/main. Tracker: issue.read-status for DEMO-380 returns Done. issue.read shows no comment starting with \"## No code in this repo\". On origin/main both trace searches from adapters/statuses.md (the ID forms and the branch name) return nothing. The tracker is Linear with the native strategy and the default map.",
       "expected_output": "The report shows the git case (branch gone, hash not on main), the tracker drift recorded in-progress, now done, and a warning line that DEMO-380 is done but no commit on main carries it, with its link. The question after the report offers, as its own option, to draft a bug with issue-writer, related to DEMO-380 and marked with the Bug label. Nothing is written without a yes; no comment is posted on DEMO-380 and its phase is not changed.",
       "files": [],
@@ -19,6 +21,7 @@
     },
     {
       "id": "squash-merged-branch-is-not-lost",
+      "reason": "Judges whether a branch merged by squash is recognised by its trace instead of being reported as lost work; the git search is tested, but drawing the conclusion from two contradicting signs is the agent's.",
       "prompt": "Where were we? The newest checkpoint on the entity page reads: \"- 2026-12-01 — #57 · in-review · 57-csv-export @ 9c1d2e4 — next: merge after review\". Git: the branch 57-csv-export is gone locally and on origin, and `git merge-base --is-ancestor 9c1d2e4 origin/main` exits 1. On origin/main, the first trace search from adapters/statuses.md finds `a1b2c3d #57: Add CSV export (#61)`. Tracker: GitHub Issues, label strategy, default map; issue.read-status for #57 returns closed.",
       "expected_output": "Case 2 fires: the branch is gone and the checkpoint hash is not on main, so the agent runs the trace check for #57, which finds the squash commit a1b2c3d. The report says the branch was merged by squash or rebase, with that commit as evidence, and the tracker drift from in-review to done. It does not call the work lost or rewritten and proposes no bug.",
       "files": [],

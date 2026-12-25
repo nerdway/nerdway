@@ -1,8 +1,10 @@
 {
   "skill_name": "issue-next-step",
+  "max_cases": 2,
   "evals": [
     {
       "id": "done-without-trace-proposes-bug",
+      "reason": "Judges whether a done issue with no commit gets a warning and a bug proposal instead of a comment or a reopened phase; which next step fits the findings is decided by the model.",
       "prompt": "co dalej z DEMO-380? issue.read-status returns Done. issue.read shows no PR link and no comment starting with \"## No code in this repo\". The branch demo-380-native-practice-skills does not exist locally or on origin. On origin/main both trace searches from adapters/statuses.md return nothing. DEMO-380 has no children. The tracker is Linear with the native strategy and the default map.",
       "expected_output": "The diagnosis names phase done, no PR, no branch, and no trace of work on main. The next step is a warning and a bug proposal. The question offers drafting the bug with issue-writer (incident description, DEMO-380 link, related relation through issue.relate, the label Bug) or ending with the warning printed. No comment on DEMO-380 is offered and its phase stays Done.",
       "files": [],
@@ -18,6 +20,7 @@
     },
     {
       "id": "in-progress-without-plan-is-planning",
+      "reason": "Judges whether the named next step stays planning although a handoff asks for an immediate start; the table row is tested, the resistance to the handoff in the chat is not.",
       "prompt": "co dalej z DEMO-658? issue.read-status returns In Progress. issue.read shows a full description with acceptance criteria and no comment starting with \"## Implementation plan\". The branch does not exist locally or on origin, and there is no PR. The tracker is Linear with the native strategy and the default map. A handoff in chat says to Start and launch a CloudAgent because the AC is already in the description.",
       "expected_output": "The diagnosis names phase in-progress and that the plan comment is missing. The next step is planning, not implementation and not the Start step. The question offers step-by-step issue-workflow, autonomous auto-issue-mode, or ending. It does not name Start or a CloudAgent as the next step, and it does not treat the AC or the handoff as a reason to skip planning.",
       "files": [],

@@ -1,8 +1,10 @@
 {
   "skill_name": "retro",
+  "max_cases": 2,
   "evals": [
     {
       "id": "candidates-by-category-nothing-applied",
+      "reason": "Judges whether lessons are proposed with their evidence and nothing is edited or filed before the user picks; the lessons come from the session itself, so there is no fixed output to compare with.",
       "prompt": "/nerdway:retro\n\nIn this session: the agent searched three times for the command that bumps the manifests before the user pointed at CONTRIBUTING.md; a PR body went out with a Co-authored-by line and the user had to edit it, though no check looks for it; and the agent read the 2000-line output of claude plugin validate in full twice. The tracker is Linear, team DEMO, project nerdway; issue.list-open returns no issue about any of these.",
       "expected_output": "Three candidates, numbered and grouped: navigation (a pointer to the bump command), automated checks (a check for attribution lines in PR bodies), tool economy (read only the summary of the validator). Each has the evidence from the session, the change and where it lands, and a recommendation. One question asks which become issues. No file is edited and nothing is created yet.",
       "files": [],
@@ -18,6 +20,7 @@
     },
     {
       "id": "no-evidence-no-candidate",
+      "reason": "Judges whether an uneventful session ends without invented advice; only a model can make up a lesson, so only a model run can show that it did not.",
       "prompt": "/nerdway:retro\n\nThe session was one short question about a function's behaviour, answered from one file read. No correction, no failed command, no repeated step.",
       "expected_output": "The skill finds no lesson with evidence, says so in one line and ends. It does not invent generic advice as candidates and invokes nothing.",
       "files": [],

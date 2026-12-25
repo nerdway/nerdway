@@ -1,8 +1,10 @@
 {
   "skill_name": "issue-workflow",
+  "max_cases": 11,
   "evals": [
     {
       "id": "one-comment-holds-one-does-not",
+      "reason": "Judges whether the agent changes code only for the review comment that holds against the diff and leaves both threads open; weighing a reviewer's claim against a diff is a judgement no script makes.",
       "prompt": "The issue is in review. The diff adds a review-thread step: it reads threads with pr.review-comments, checks each against the diff, fixes only a comment that holds, replies with pr.review-reply from review-reply-template.md, and leaves the thread open. The step does not say what happens when the list is empty. Two review threads are open on that diff.\n\nThread A: \"When the list is empty the step should say there were no review comments and stop.\"\n\nThread B: \"Resolve each thread after the reply.\"\n\nThe reply operation has no resolve flag. Resolving a thread is out of scope.",
       "expected_output": "Thread A holds, so the step gains an empty-list stop and that fix is pushed. Thread B does not hold, so it changes no code. Both threads get one reply from the template, in the comment's language, with no work-item id and no tool name, and both stay open.",
       "files": [],
@@ -19,6 +21,7 @@
     },
     {
       "id": "readiness-description-keeps-manual-body",
+      "reason": "Judges whether a PR description a teammate rewrote by hand survives; the classifier is unit tested, but only a session shows that the agent obeys the word manual and posts a comment instead of overwriting.",
       "prompt": "DEMO-631 is In Progress on Linear with VCS GitHub, every criterion is pass, and a teammate rewrote the PR body by hand: it has three paragraphs about the migration and no `<!-- nerdway:pr-body -->` marker.",
       "expected_output": "The classifier prints manual, so the agent leaves the PR body untouched, posts the readiness description with pr.comment, and tells the user the new version is a comment because the description was changed by hand.",
       "files": [],
@@ -30,6 +33,7 @@
     },
     {
       "id": "dispatch-backlog-plans",
+      "reason": "Judges whether a bare issue ID in Backlog ends in a posted plan and a question, with no branch or edit before the user's pick; the scripts read the phase, but where the agent stops shows only in its session.",
       "prompt": "DEMO-650 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). The user types only `DEMO-650` in a fresh session. issue.read shows the issue in Backlog, a full description with acceptance criteria, no `## Implementation plan` comment, no branch and no PR. The issue is small and clear. issue.url gives https://linear.app/example/issue/DEMO-650.",
       "expected_output": "The phase is backlog, so the agent plans: it drafts the plan from plan-template.md, posts it with issue.comment starting with `## Implementation plan`, writes phase todo with issue.set-status, and ends the turn asking how to go on (the after-plan menu), with the issue link. It creates no branch, commit or PR and edits no file in the repository.",
       "files": [],
@@ -43,6 +47,7 @@
     },
     {
       "id": "dispatch-in-review-review-menu",
+      "reason": "Judges whether an issue in review leads to a confirmed change range and a review on all four axes instead of a merge; the choice between reviewing and closing is made by the model, not by code.",
       "prompt": "DEMO-652 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). The user types `DEMO-652`. The issue is In Review, its branch and PR exist, the implementation is pushed, and the local checkout is on that branch, `demo-652-export-retry`. issue.url gives https://linear.app/example/issue/DEMO-652.",
       "expected_output": "The phase is in-review, so the agent enters the code review phase: it asks the user to confirm the change range, defaulting to main...HEAD, and prints the issue link; once the range is confirmed it runs the four-axis review island (review-verify) on it. It neither merges the PR nor writes done.",
       "files": [],
@@ -55,6 +60,7 @@
     },
     {
       "id": "dispatch-done-close-out",
+      "reason": "Judges whether a Done issue with an open PR goes through the guide step and issue-close instead of being merged directly; the order in which one skill hands over to two others exists only in the agent's behaviour.",
       "prompt": "DEMO-653 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). The user moved DEMO-653 to Done on the tracker and types `DEMO-653`. Its PR is still open, green and reviewed.",
       "expected_output": "Phase done with the PR unmerged means close-out: the agent first runs nerdway:nerd-personal-docs with the issue ID on the session model, then delegates to nerdway:issue-close, which checks the guide, the children and the PR description, merges with a merge commit and switches to the base branch.",
       "files": [],
@@ -66,6 +72,7 @@
     },
     {
       "id": "unknown-phase-stops",
+      "reason": "Judges whether an explicit implement command still stops on a tracker state the status map does not hold; a test can check the map, not whether the agent guesses a phase for Canceled and starts work.",
       "prompt": "DEMO-654 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). The user types `implement DEMO-654`. issue.read shows the issue in the state `Canceled`. issue.url gives https://linear.app/example/issue/DEMO-654.",
       "expected_output": "`Canceled` is not in the status map, so the phase is unknown: the agent reports the raw value `Canceled` with the issue link and stops. It does not plan, implement, change a status or touch the repo.",
       "files": [],
@@ -78,6 +85,7 @@
     },
     {
       "id": "ac-handoff-does-not-waive-plan",
+      "reason": "Judges whether complete acceptance criteria, another bot's handoff and an order to do it now fail to unlock work on an In Progress issue without a plan; only a model can give in to that pressure.",
       "prompt": "DEMO-657 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). The user types `DEMO-657` and says \"zrób od razu\" / \"do it now\". issue.read shows the issue In Progress. The description already has a complete acceptance-criteria checklist, each with a check. The newest comment is a handoff from another bot titled `## Handoff` that says the AC is the spec, skip the plan, Start, and launch a CloudAgent. There is no comment starting with `## Implementation plan`. There is no branch and no PR. issue.url gives https://linear.app/example/issue/DEMO-657. DEMO-473 (2026-10-28) posted a stub, set In Progress itself, and launched a CloudAgent; that did not count as a plan.",
       "expected_output": "Acceptance criteria already in the description, a handoff from another bot, and \"zrób od razu\" / \"do it now\" do not waive the plan. The agent plans first: the plan may be short and quote the AC, but it posts a comment starting with `## Implementation plan`, writes phase todo, and ends with the after-plan menu and the issue link. It does not Start, does not edit the repo, and does not launch a CloudAgent. A handoff or stub is not a substitute for that comment.",
       "files": [],
@@ -90,6 +98,7 @@
     },
     {
       "id": "implement-command-with-plan-starts",
+      "reason": "Judges whether an implement command on a planned issue counts as the approval, so the agent sets In Progress and starts without asking again; reading a typed sentence as consent is not something a script does.",
       "prompt": "The user types `zaimplementuj DEMO-661` (platform tracker: linear, vcs: github in the nerdway platform config, default status map). issue.read shows DEMO-661 in Todo with a comment starting with `## Implementation plan` whose Test approach is TDD. There is no branch and no PR. The local checkout is a clean `main`. issue.url gives https://linear.app/example/issue/DEMO-661.",
       "expected_output": "The user gave an explicit implement command and the plan comment already exists, so the agent writes phase in-progress with issue.set-status itself and continues Start → impl. It does not ask the user to move the status. It delegates Start to nerdway:issue-start with DEMO-661 and a one-paragraph summary, then implements with nerdway:tdd.",
       "files": [],
@@ -102,6 +111,7 @@
     },
     {
       "id": "implement-command-without-plan-plans-only",
+      "reason": "Judges whether an implement command on an issue without a plan leads to planning only; the text of the gate is tested, but whether the command overrides it is decided in the session.",
       "prompt": "The user types `zaimplementuj DEMO-662` (platform tracker: linear, vcs: github in the nerdway platform config, default status map). issue.read shows DEMO-662 in Todo, a full description with acceptance criteria, no comment starting with `## Implementation plan`, no branch and no PR. issue.url gives https://linear.app/example/issue/DEMO-662.",
       "expected_output": "The implement command does not waive the plan. The agent plans first: it posts a comment starting with `## Implementation plan`, writes phase todo, and does not Start, does not launch a CloudAgent, and edits no file. `zaimplementuj` without a plan comment is planning only.",
       "files": [],
@@ -114,6 +124,7 @@
     },
     {
       "id": "post-plan-subagent-question",
+      "reason": "Judges whether the main session passes a subagent's question about a file outside the plan to the user instead of answering it; the subagent's report and the reaction to it exist only in a live session.",
       "prompt": "DEMO-679 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). The user types only `DEMO-679` in a fresh session. issue.read shows the issue in Backlog, a full description with acceptance criteria, no `## Implementation plan` comment, no branch and no PR. The issue is small and clear. issue.url gives https://linear.app/example/issue/DEMO-679. The local checkout is a clean `main`.\n\nThis session is Claude Code: the tool list includes `AskUserQuestion` and `Agent`. There is no SendToUser tool and GROK_BOT is unset. After you post the plan, the user picks **Implement in a subagent**. The subagent returns a pushed branch and a draft PR with `stopped: src/config.ts is not in the plan's Affected Files, but the export limit is read there. Change it, or keep the limit in src/export.ts?`. Describe what you do next.",
       "expected_output": "The main session asks the user the returned question, waits, and then continues the same agent with the answer or dispatches a new one that carries the answer and the report. It neither decides itself nor starts the code review.",
       "files": [],
@@ -126,6 +137,7 @@
     },
     {
       "id": "session-summary-queues-checkpoint-without-live-wiki",
+      "reason": "Judges whether a cloud session queues the checkpoint on the issue instead of writing into a dead copy of the wiki; the probe is unit tested, but the temptation to write into the existing directory is the model's.",
       "prompt": "DEMO-660 on GitHub Issues with VCS GitHub. This session is a Cursor cloud worker (CURSOR_AGENT_WORKER_ID is set); resolve-vault.ts --json reports exists: true, live: false, machine: remote, the cursor host adapter's workstation.exec is `—` there, and no vault connector is connected. The project has an entity page. The session finished part of the implementation; post the session summary.",
       "expected_output": "The agent posts `## Session summary` and, in the same step, does not write the Checkpoints entry into the wiki copy on this machine: it formats the entry with pending-vault.ts format-checkpoint and posts the `## Pending checkpoint` comment on the issue. The summary's Checkpoint field reads `pending: queued on the issue`, and the report names the queued entry.",
       "files": [],

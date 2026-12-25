@@ -1,8 +1,10 @@
 {
   "skill_name": "bind-statuses",
+  "max_cases": 1,
   "evals": [
     {
       "id": "mapping-only-points-to-board-setup",
+      "reason": "Judges whether missing labels end in a pointer to board-setup instead of being created on the spot after the user confirmed the map; the skill runs no script that could refuse the write.",
       "prompt": "Run /bind-statuses on a GitHub Issues repo whose label.list does not include status::todo, status::in-progress or status::in-review. The platform is tracker: github, default strategy label. The user confirms the default label map.",
       "expected_output": "The skill proposes the label map, then stops without creating labels: the three status::* names are missing, so it tells the user to run /board-setup. It does not run label.create or status.create.",
       "files": [],

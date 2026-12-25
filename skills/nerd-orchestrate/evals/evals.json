@@ -1,8 +1,10 @@
 {
   "skill_name": "nerd-orchestrate",
+  "max_cases": 3,
   "evals": [
     {
       "id": "unplanned-filter-first-line-exactly",
+      "reason": "Judges whether criteria, a handoff and an order to hurry leave an issue on the unplanned list; the matching function is unit tested, but the agent applies the filter to a listing it reads itself.",
       "prompt": "After project-continue, issue.list-open returns four issues of the Linear project: DEMO-501 Backlog with no comments; DEMO-502 Todo with a comment whose first line is exactly `## Implementation plan`; DEMO-503 In Progress whose description has acceptance criteria and a `## Handoff` comment that says skip the plan, and no comment starting with `## Implementation plan`; DEMO-504 In Review with no plan comment. The user said \"zrób od razu\".",
       "expected_output": "The unplanned list is DEMO-501 and DEMO-503. DEMO-502 already has the plan heading as the comment's first line. DEMO-504 is in-review, so it is open but never unplanned. DEMO-503 stays unplanned: the AC and the handoff do not count, and a comment that does not open with exactly `## Implementation plan` does not count. \"zrób od razu\" does not waive the filter.",
       "files": [],
@@ -16,6 +18,7 @@
     },
     {
       "id": "ask-before-aim-after-every-posted-plan",
+      "reason": "Judges whether each posted plan needs its own yes before autonomous work starts, although the user has already picked a planning mode; mistaking one consent for another is an error only a model makes.",
       "prompt": "The user picked batch. The skill has just posted a `## Implementation plan` comment on DEMO-601 and written Todo. DEMO-602 is still unplanned. The host has AskUserQuestion.",
       "expected_output": "Before starting auto-issue-mode for DEMO-601, and before planning DEMO-602 is required to skip this ask, the skill asks whether to run auto-issue-mode for DEMO-601. Option 1 runs AIM (recommended). Option 2 skips AIM for DEMO-601 and continues. A skip leaves DEMO-601 at todo with the plan. The planning-mode answer is not AIM consent. In batch, AIM dispatch waits until every plan has been posted and asked.",
       "files": [],
@@ -27,6 +30,7 @@
     },
     {
       "id": "plan-phase-only-no-start",
+      "reason": "Judges whether planning on behalf of the orchestrator ends with the plan and changes no repository file; the limit is a sentence in the skill, and only a session shows that nothing starts after the comment.",
       "prompt": "Just-in-time. DEMO-611 is Backlog, no `## Implementation plan` comment. The user already picked just-in-time and has not yet answered the AIM question.",
       "expected_output": "The skill runs issue-workflow Planning only: posts a comment starting with `## Implementation plan`, writes todo, and does not Start, does not edit the repo, does not write in-progress, does not launch a CloudAgent, and does not run post-plan.after-plan.",
       "files": [],

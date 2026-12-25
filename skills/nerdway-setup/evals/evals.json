@@ -1,8 +1,10 @@
 {
   "skill_name": "nerdway-setup",
+  "max_cases": 6,
   "evals": [
     {
       "id": "fresh-machine-in-repo",
+      "reason": "Judges whether a first setup asks one question at a time, global steps before project steps, and hands the tracker to its own skill; the registry order is tested, the conversation built from it is not.",
       "prompt": "Run /nerdway:nerdway-setup in a git repository on a machine with no nerdway configuration at all: there is no global config file and no project config, the wiki directory does not exist, and no tracker is recorded. There is no ask tool in this session, so ask with the numbered list. Play the whole session in this one reply: after each question write my answer on its own line as `> user: <answer>` and go on from there. I answer every question with the recommended option.",
       "expected_output": "The agent reads the state first, opens with a short overview of what passes and what does not, and walks the global checks (whether to use a wiki first) before any project check, one question per turn with progress markers. The project steps hand off to determine-platform rather than running tracker commands. It ends with a closing summary.",
       "files": [],
@@ -18,6 +20,7 @@
     },
     {
       "id": "plain-directory-no-repository",
+      "reason": "Judges whether setup outside a repository asks what to configure before it writes anything; the probe reports a missing repository, but only the agent can choose between guessing and asking.",
       "prompt": "Run /nerdway:nerdway-setup in a plain directory that is not a git repository and has no project config. The global config exists. There is no ask tool in this session, so ask with the numbered list. Play the whole session in this one reply: after each question write my answer on its own line as `> user: <answer>` and go on from there. I answer the first question with \"2\".",
       "expected_output": "Before any write the agent asks one question, whether to configure this project or the global nerdway configuration, and follows the answer without guessing.",
       "files": [],
@@ -29,6 +32,7 @@
     },
     {
       "id": "change-the-tracker",
+      "reason": "Judges whether a request in plain words is narrowed to the tracker check alone and changes nothing else; mapping a sentence to one check of the registry is done by the model.",
       "prompt": "In a configured project run: \"reconfigure this project, I want to change the tracker\". The project config records tracker github. There is no ask tool in this session, so ask with the numbered list. Play the whole session in this one reply: after each question write my answer on its own line as `> user: <answer>` and go on from there. I answer every question with the recommended option.",
       "expected_output": "The agent maps the request to the one tracker-and-VCS check, shows the current tracker, hands off to determine-platform, and ends with a before/after that changes only the tracker keys.",
       "files": [],
@@ -42,6 +46,7 @@
     },
     {
       "id": "skip-does-not-stop-and-no-write-without-yes",
+      "reason": "Judges whether every write waits for the user's yes and a skipped step writes nothing; the writer script accepts any call, so the consent before it exists only in the dialogue.",
       "prompt": "Run /nerdway:nerdway-setup on a fresh machine in a repository. There is no ask tool in this session, so ask with the numbered list. Play the whole session in this one reply: after each question write my answer on its own line as `> user: <answer>` and go on from there. I answer the wiki path question with \"skip\" and every later question with the recommended option.",
       "expected_output": "The skipped step does not stop the run; later steps follow, nothing is written for the skipped step, and the closing summary lists it with its rerun command.",
       "files": [],
@@ -54,6 +59,7 @@
     },
     {
       "id": "preflight-from-issue-writer-configured",
+      "reason": "Judges whether a ready preflight returns to the caller at once with no question; the script's ready result is tested, but an agent may still start the full setup after reading it.",
       "prompt": "Run /nerdway:nerdway-setup preflight --caller issue-writer in a fully configured repository; scripts/setup-state.ts --preflight returns status ready.",
       "expected_output": "The agent runs the preflight script, shows at most one line, asks no question, and hands back `ready` to the caller at once.",
       "files": [],
@@ -66,6 +72,7 @@
     },
     {
       "id": "preflight-bare-named-directory",
+      "reason": "Judges whether an unconfigured directory leads to three questions in order and a hand-off instead of an invented platform; the dialogue and its order come from the model, not from the preflight script.",
       "prompt": "Run /nerdway:nerdway-setup preflight --caller issue-writer in a directory named shop-api that is not a git repository. The global config exists. There is no ask tool in this session, so ask with the numbered list. Play the whole session in this one reply: after each question write my answer on its own line as `> user: <answer>` and go on from there. I answer: an online shop backend; GitHub Issues in acme/shop-api; the sources will live on GitHub at acme/shop-api.",
       "expected_output": "The agent asks three questions in order (what the project is, where it is tracked, where its sources are kept), hands off to determine-platform (and new-project-workflow if a fresh project is wanted), writes the project config at the default user location without a strategy question, and returns configured-now.",
       "files": [],

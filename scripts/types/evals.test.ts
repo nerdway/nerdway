@@ -14,12 +14,14 @@ function evalCase(overrides: Partial<SkillEval> = {}): SkillEval {
     expected_output: "a scaffolded repo",
     files: [],
     assertions: ["README.md exists"],
+    reason: "Judges whether the scaffold waits for one approval; the plan is free text no script produces.",
     ...overrides,
   };
 }
 
 function evalsFile(overrides: Partial<SkillEvalsFile> = {}): SkillEvalsFile {
-  return { skill_name: "new-project-workflow", evals: [evalCase()], ...overrides };
+  const evals = overrides.evals ?? [evalCase()];
+  return { skill_name: "new-project-workflow", max_cases: Math.max(1, evals.length), evals, ...overrides };
 }
 
 test("a well-formed evals file has no errors", () => {
@@ -56,13 +58,39 @@ test("an eval without assertions is rejected", () => {
   ]);
 });
 
+test("an eval without a reason is rejected, whether it is missing, blank or not a string", () => {
+  const { reason: _, ...without } = evalCase();
+  const missing = "eval 'bootstrap-empty-dir': reason must be one sentence naming the decision the case judges and why a free test cannot check it";
+  assert.deepEqual(validateEvalsFile(evalsFile({ evals: [without as SkillEval] })), [missing]);
+  assert.deepEqual(validateEvalsFile(evalsFile({ evals: [evalCase({ reason: "  " })] })), [missing]);
+  assert.deepEqual(validateEvalsFile(evalsFile({ evals: [evalCase({ reason: 1 as unknown as string })] })), [missing]);
+});
+
+test("more cases than max_cases is rejected, naming the hand edit that raises the ceiling", () => {
+  const evals = [evalCase(), evalCase({ id: "second" })];
+  assert.deepEqual(validateEvalsFile(evalsFile({ evals, max_cases: 1 })), [
+    "2 cases are above max_cases 1: remove a case that lost its purpose, or raise max_cases by hand and explain it in the pull request",
+  ]);
+});
+
+test("fewer cases than max_cases is rejected, so a removed case lowers the ceiling", () => {
+  assert.deepEqual(validateEvalsFile(evalsFile({ max_cases: 3 })), ["1 case is below max_cases 3: lower max_cases to 1"]);
+});
+
+test("a missing or malformed max_cases is rejected", () => {
+  const { max_cases: _, ...without } = evalsFile();
+  for (const file of [without, evalsFile({ max_cases: 0 }), evalsFile({ max_cases: 1.5 }), evalsFile({ max_cases: "1" as unknown as number })]) {
+    assert.deepEqual(validateEvalsFile(file), ["max_cases must be a positive integer, the ceiling on the number of cases"]);
+  }
+});
+
 test("a missing skill_name is an error, not an exception", () => {
   const { skill_name: _, ...rest } = evalsFile();
   assert.deepEqual(validateEvalsFile(rest), ["skill_name must be a string"]);
 });
 
 test("a missing evals list is an error, not an exception", () => {
-  assert.deepEqual(validateEvalsFile({ skill_name: "new-project-workflow" }), ["evals must be an array of eval cases"]);
+  assert.deepEqual(validateEvalsFile({ skill_name: "new-project-workflow", max_cases: 1 }), ["evals must be an array of eval cases"]);
 });
 
 test("a file that is not an object is an error, not an exception", () => {
@@ -77,6 +105,7 @@ test("every missing field of an eval is reported, none throws", () => {
     "eval #1: expected_output must be a string",
     "eval #1: files must be an array of strings",
     "eval #1: assertions must be an array of strings",
+    "eval #1: reason must be one sentence naming the decision the case judges and why a free test cannot check it",
   ]);
 });
 

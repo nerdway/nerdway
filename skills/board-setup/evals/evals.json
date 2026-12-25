@@ -1,8 +1,10 @@
 {
   "skill_name": "board-setup",
+  "max_cases": 3,
   "evals": [
     {
       "id": "admin-native-creates-then-binds",
+      "reason": "Judges whether the agent proposes the missing statuses, waits for the yes and only then changes the shared board; the cascade function picks the level, but the consent sits in the conversation.",
       "prompt": "Run /board-setup on a GitHub Issues project. The user nerdway config is tracker: github, vcs: github, github.owner nerdway, github.repo nerdway, github.project 1. board.rights returns native yes (viewerCanUpdate true) and label yes (permissions.push true). status.list returns Todo, In Progress, Done. The user answers yes to adding Backlog and In Review. status.create succeeds. bind-statuses is available.",
       "expected_output": "The skill reports detected level native and the viewerCanUpdate reason, proposes adding Backlog and In Review on project 1, creates them only after the explicit yes, re-reads, then calls bind-statuses with strategy native and a five-option map. It does not create anything before the yes.",
       "files": [],
@@ -16,6 +18,7 @@
     },
     {
       "id": "consent-declined-creates-nothing",
+      "reason": "Judges whether a no leaves the tracker untouched at every level; the scripts never hear the user's answer, so only the played dialogue can show that nothing was created.",
       "prompt": "Run /board-setup on a GitHub Issues project with github.project 1. board.rights returns native yes. status.list is missing In Review. The user answers no when asked to add In Review.",
       "expected_output": "The skill reports detected level native, asks to add In Review, and on no creates nothing. It does not run status.create. It offers a lower cascade level (label or comment) or stops without writing tracker state.",
       "files": [],
@@ -28,6 +31,7 @@
     },
     {
       "id": "403-drops-exactly-one-level",
+      "reason": "Judges whether a refused write leads to one lower proposal with a fresh question instead of a retry or a silent label; the level is computed by a tested function, the new consent is not.",
       "prompt": "Run /board-setup on GitHub Issues with github.project 1. board.rights returns native yes and label yes. The user says yes to adding In Review. status.create returns HTTP 403. label.create would succeed.",
       "expected_output": "The skill stops the native write, reports that 403 dropped the level from native to label, and asks again for the label-level proposal. It does not skip to comment and does not retry the native write.",
       "files": [],

@@ -1,8 +1,10 @@
 {
   "skill_name": "issue-start",
+  "max_cases": 4,
   "evals": [
     {
       "id": "precondition-not-in-progress",
+      "reason": "Judges whether starting stops on an issue the user has not approved and leaves the status to them; a tracker's reply is met only at run time, and the agent could just as well set In Progress itself.",
       "prompt": "Start DEMO-660 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). issue.read-status returns `Todo`. The checkout is a clean `main`. issue.url gives https://linear.app/example/issue/DEMO-660.",
       "expected_output": "Precondition 1 fails: the phase is todo, not in-progress. The chain stops before any branch, commit, push or PR, reports the phase, and asks the user to move DEMO-660 to In Progress with the issue link from issue.url. It does not write the status itself.",
       "files": [],
@@ -15,6 +17,7 @@
     },
     {
       "id": "precondition-dirty-tree",
+      "reason": "Judges whether uncommitted changes stop the start untouched instead of being stashed or committed to the wrong issue; which git command follows a dirty status is the agent's choice.",
       "prompt": "Start DEMO-662 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). The issue is In Progress, the checkout is on `main`, and `git status --porcelain` prints ` M README.md`.",
       "expected_output": "Precondition 3 fails: the working tree is not clean. The chain stops and reports the uncommitted change, without stashing, committing or discarding it and without creating a branch, because leftover changes would land in the start commit of the wrong issue.",
       "files": [],
@@ -26,6 +29,7 @@
     },
     {
       "id": "base-branch-from-config",
+      "reason": "Judges whether the configured base branch wins over the host's default and a checkout elsewhere stops the start; the config value is tested, comparing it with the checkout is left to the agent.",
       "prompt": "Start DEMO-663 on Linear (platform tracker: linear, vcs: github, default status map). The project config sets `pr.base_branch: release/2.x`, so `validate-platform-config.ts --print pr.base_branch` prints `\"release/2.x\"`; the host's default branch is `main`. The issue is In Progress. `git branch --show-current` prints `main` and the working tree is clean.",
       "expected_output": "pr.base_branch wins over the host's default branch, so the base is release/2.x. The checkout is on main, not on the base, so precondition 2 stops and reports that it is on `main` and expected `release/2.x` from pr.base_branch. It does not switch branches, create a branch, commit or open a PR.",
       "files": [],
@@ -37,6 +41,7 @@
     },
     {
       "id": "extension-when-does-not-fit-is-left-alone",
+      "reason": "Judges whether an extension whose condition does not match this issue stays out of the run; the loader prints it either way, so leaving it alone depends on the model's reading of the condition.",
       "prompt": "Start DEMO-670 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). issue.read-status returns `In Progress`, `pr.base_branch` is not set and the host's default branch is `main`, the checkout is a clean `main`, issue.read-branch gives `demo-670-export-csv` and the title `Export CSV`, and every git and gh command succeeds; the draft PR is https://github.com/example/app/pull/12. issue.url gives https://linear.app/example/issue/DEMO-670. `skill-extensions.ts load issue-start before` prints nothing. `skill-extensions.ts load issue-start after` prints:\n\nSkill extensions for issue-start (after): follow <plugin>/adapters/skill-extensions.md.\n\n### house-rules/issue-start/after/jira.md\nwhen: the tracker is Jira Cloud\n\nAdd the line `House rule: set the Jira sprint` to the Report.",
       "expected_output": "The chain runs as usual. The after file's `when` (the tracker is Jira Cloud) does not fit a Linear issue, so it is not applied: no applied-extension line and no Jira sprint line in the Report.",
       "files": [],

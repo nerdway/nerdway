@@ -1,8 +1,10 @@
 {
   "skill_name": "nerd-documentation-write",
+  "max_cases": 1,
   "evals": [
     {
       "id": "repository-style-wins",
+      "reason": "Judges whether the repository's own style guide beats the skill's rules where they conflict, while the rest still applies; which rule gives way in a concrete paragraph is visible only in rewritten text.",
       "prompt": "/nerdway:nerd-documentation-write\n\nRevise the install section of the README of acme/web. Facts: the repository has docs/STYLE.md, which says that headings are imperative sentences (\"Install the CLI\"), that an em dash sets off an aside, and that the shell commands of one step share one fenced block. The repository's other documents follow it. The draft section:\n\n## Install the CLI\n\nDEMO-123 moved the installer — run both commands:\n\n```bash\ncurl -fsSL https://example.com/install.sh -o install.sh\nsh install.sh\n```\n\n`ACME_HOME` must point to the install directory.",
       "expected_output": "The agent looks for the repository's own documentation style before applying a rule and finds docs/STYLE.md, which takes precedence. The heading stays the imperative sentence Install the CLI, the em dash stays, and the two commands stay in one fenced block, because the repository's style covers all three. The skill's rules fill only what docs/STYLE.md leaves open: DEMO-123 leaves the prose, and the last sentence opens with an ordinary word instead of the code token ACME_HOME. The reply names the rules that gave way to the repository's style.",
       "files": [],

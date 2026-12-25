@@ -246,22 +246,6 @@
         "durationSeconds": 44
       }
     },
-    "grill--checklist-checkpoint": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.2751,
-        "turns": 5,
-        "durationSeconds": 85
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.3333,
-        "costUsd": 0.0798,
-        "turns": 3,
-        "durationSeconds": 36
-      }
-    },
     "grill--confirmed-same-issue-no-impl-follow-up": {
       "with": {
         "runs": 3,
@@ -292,54 +276,6 @@
         "costUsd": 0.0802,
         "turns": 2,
         "durationSeconds": 38
-      }
-    },
-    "grill--large-outcome-names-split-kind": {
-      "with": {
-        "runs": 3,
-        "score": 0.5,
-        "costUsd": 0.4682,
-        "turns": 8,
-        "durationSeconds": 124
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.25,
-        "costUsd": 0.0759,
-        "turns": 2,
-        "durationSeconds": 41
-      }
-    },
-    "grill--no-issue-chat-carrier": {
-      "with": {
-        "runs": 3,
-        "score": 0.5,
-        "costUsd": 0.2715,
-        "turns": 7,
-        "durationSeconds": 73
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.1667,
-        "costUsd": 0.0807,
-        "turns": 2,
-        "durationSeconds": 35
-      }
-    },
-    "grill--option-quality": {
-      "with": {
-        "runs": 3,
-        "score": 0.2857,
-        "costUsd": 0.2099,
-        "turns": 4,
-        "durationSeconds": 56
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0706,
-        "turns": 1,
-        "durationSeconds": 43
       }
     },
     "grill--resume-from-grill-state": {

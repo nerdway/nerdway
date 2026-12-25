@@ -918,22 +918,6 @@
         "durationSeconds": 24
       }
     },
-    "nerd-personal-docs--clickable-links-outside-guide-outputs": {
-      "with": {
-        "runs": 3,
-        "score": 0.6667,
-        "costUsd": 0.2389,
-        "turns": 7,
-        "durationSeconds": 46
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0683,
-        "turns": 2,
-        "durationSeconds": 20
-      }
-    },
     "nerd-personal-docs--drain-writes-pending-guide-and-checkpoint": {
       "with": {
         "runs": 3,
@@ -964,22 +948,6 @@
         "costUsd": 0.087,
         "turns": 2,
         "durationSeconds": 44
-      }
-    },
-    "nerd-personal-docs--plain-directory-on-workstation-is-written": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.2727,
-        "turns": 8,
-        "durationSeconds": 49
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.25,
-        "costUsd": 0.0689,
-        "turns": 2,
-        "durationSeconds": 27
       }
     },
     "nerd-personal-docs--refactor-needs-no-guide": {

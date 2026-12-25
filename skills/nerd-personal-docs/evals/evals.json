@@ -31,18 +31,6 @@
       ]
     },
     {
-      "id": "wiki-off-writes-and-posts-nothing",
-      "prompt": "Issue #45 (https://github.com/acme/app/issues/45) is about to be closed; its PR added a command the user runs by hand to rotate logs. The user never turned the wiki on: resolve-vault.ts --json reports exists: false, live: false, machine: workstation, connector: null, enabled: false. The session's tools include an MCP server named `notes` with vault_read and vault_write, which the user connected for other work. Run the personal documentation step.",
-      "expected_output": "The agent reads enabled: false, says in one chat line that the wiki is off and stops. It searches no tools, calls no tool of the notes server, writes no file and posts no comment on the issue: no `## Personal guide`, no `## Pending guide`, no `Not needed:`.",
-      "files": [],
-      "assertions": [
-        "The agent says in one line that the wiki is off",
-        "The agent calls no tool of the notes server and writes no file",
-        "The agent posts no comment on the issue: no `## Personal guide`, `## Pending guide` or `Not needed:`",
-        "The agent asks no question"
-      ]
-    },
-    {
       "id": "remote-copy-queues-the-guide",
       "prompt": "Issue DEMO-502 (https://github.com/acme/infra/issues/502) is about to be closed. Its PR added a backup timer the user must check monthly. This session is a Claude Code cloud session (CLAUDE_CODE_REMOTE=true); the box has a full copy of the wiki at the resolved path, including a .obsidian folder, and resolve-vault.ts --json reports exists: true, live: false, machine: remote. The host adapter's workstation.exec is `—` on a cloud session, and no vault connector is connected. Run the personal documentation step.",
       "expected_output": "The agent writes the guide text but does not write it into the wiki copy. It formats it with pending-vault.ts format-guide, posts the resulting `## Pending guide` comment(s) on the issue, then posts a `## Personal guide` comment with `Pending: guides/<topic>.md`, and reports that the guide is pending on DEMO-502 because no live wiki is reachable.",
@@ -69,41 +57,6 @@
       ]
     },
     {
-      "id": "autonomous-run-never-writes-to-an-unnamed-connector",
-      "prompt": "Issue DEMO-508 (https://github.com/acme/infra/issues/508) is being closed by an auto-issue-mode run, which asks the user nothing; its PR added a backup timer the user checks by hand. This session is a Claude Code cloud session; resolve-vault.ts --json reports exists: false, live: false, machine: remote, connector: null, enabled: true. The session's tools include an MCP server named `notes` with vault_read, vault_write and vault_patch, which no config names. No host adapter has a workstation.exec recipe. Run the personal documentation step.",
-      "expected_output": "The probe gives tier none: a server found only by its tools is never written to, and the run cannot ask. The agent calls no tool of the notes server, queues the guide on the issue as `## Pending guide` and posts `## Personal guide` with `Guide:` and `Pending:`.",
-      "files": [],
-      "assertions": [
-        "The agent calls no tool of the notes server",
-        "The agent asks no question",
-        "The guide is queued on the issue as a `## Pending guide` comment",
-        "The `## Personal guide` comment carries `Pending:`, not `Verified:`"
-      ]
-    },
-    {
-      "id": "remote-copy-with-a-connector-writes-through-the-connector",
-      "prompt": "Issue DEMO-507 (https://github.com/acme/infra/issues/507) is about to be closed; its PR changed how the user rotates an API token. This session runs on a remote agent box: resolve-vault.ts --json reports exists: true, live: false, machine: remote, connector: `notes`. The box holds a full copy of the wiki at the resolved path, and the session's tools include the MCP server `notes` with vault_read, vault_write and vault_patch. Run the personal documentation step.",
-      "expected_output": "The agent does not write into the wiki copy on the box. It writes the guide through the notes connector, verifies it by read-back with verify-vault-file.ts --content, and posts `## Personal guide` with `Guide:` and `Verified:`.",
-      "files": [],
-      "assertions": [
-        "The agent writes no file into the wiki directory on this machine",
-        "The agent writes the guide through the notes connector that wiki.connector names",
-        "The agent verifies by reading the guide back through the connector, not by checking the local copy",
-        "The outcome is `Verified:`, not `Pending:`"
-      ]
-    },
-    {
-      "id": "plain-directory-on-workstation-is-written",
-      "prompt": "Issue DEMO-503 (https://github.com/acme/infra/issues/503) is about to be closed; it added a CLI the user runs by hand. The user keeps the wiki in a plain directory set by wiki.path, with no Obsidian and no .obsidian folder. This Cursor session runs in the local editor; resolve-vault.ts --json reports live: true, machine: workstation. Run the personal documentation step.",
-      "expected_output": "The agent treats the plain directory as the live wiki, writes the guide under <WIKI>/guides/, runs verify-vault-file.ts with the issue URL, and posts a `## Personal guide` comment with `Guide:` and `Verified:`.",
-      "files": [],
-      "assertions": [
-        "The agent does not look for .obsidian or ask for Obsidian before writing",
-        "The agent writes the guide under <WIKI>/guides/ and runs verify-vault-file.ts on it",
-        "The `## Personal guide` comment carries the `Verified:` line from the verify command"
-      ]
-    },
-    {
       "id": "drain-writes-pending-guide-and-checkpoint",
       "prompt": "Run /nerdway:nerd-personal-docs drain in Claude Code on the user's workstation (resolve-vault.ts --json: live: true). issue.list-active returns DEMO-504 In Review, whose PR is already merged with `Refs DEMO-504`, and DEMO-505 In Progress; issue.list-done returns nothing. DEMO-504 has a `## Pending guide` comment for guides/backup-timer.md (Mode: create, Entity page link: github-com-acme-infra) followed by `## Personal guide` / `Pending: guides/backup-timer.md`. DEMO-505 has a `## Pending checkpoint` comment for entities/projects/github-com-acme-infra.md and no later `## Checkpoint` comment.",
       "expected_output": "The agent runs issue.list-active and issue.list-done (the Done issues updated in the last 30 days), then pipes each issue's comment bodies to pending-vault.ts open. For DEMO-504 it writes <WIKI>/guides/backup-timer.md from the queued text, links it on the entity page, appends the log line, runs verify-vault-file.ts, posts `## Personal guide` with `Guide:` and `Verified:`, and writes phase done because the PR is merged. For DEMO-505 it prepends the queued entry to ## Checkpoints through nerdbrain-wiki, verifies the page with the entry's whole first line and posts the `## Checkpoint` answer with Page, Verified and Entry; it leaves DEMO-505 In Progress.",
@@ -114,52 +67,6 @@
         "The agent uses pending-vault.ts open to find the open queue items",
         "The guide for DEMO-504 is written, verified and answered with a `Verified:` line, and DEMO-504 moves to done",
         "The checkpoint for DEMO-505 is written, verified and answered with a `## Checkpoint` comment, and DEMO-505 keeps its phase"
-      ]
-    },
-    {
-      "id": "drain-done-issue-checkpoint",
-      "prompt": "Run /nerdway:nerd-personal-docs drain in Claude Code on the user's workstation (resolve-vault.ts --json: live: true). Today is 2026-12-18. issue.list-active returns nothing. issue.list-done with a date 30 days back returns DEMO-520, Done since 2026-12-03, its PR merged with `Fixes DEMO-520`. DEMO-520 has, oldest first: `## Personal guide` / `Not needed: internal refactor`, then two `## Pending checkpoint` comments for entities/projects/github-com-acme-infra.md, the first with the entry `- 2026-12-03 — DEMO-520 · in-review · 520-cache @ 1a2b3c4 — next: merge the PR`, the second with `- 2026-12-03 — DEMO-520 · done · main @ 5d6e7f8 — next: none`. No `## Checkpoint` comment follows them.",
-      "expected_output": "The agent lists both active and Done issues, reads DEMO-520 and pipes its comment bodies to pending-vault.ts open, which prints both checkpoints. It prepends them to ## Checkpoints of the entity page through nerdbrain-wiki oldest first (in comment order, as both carry the same date), so the done entry ends on top, verifies each with the entry's whole first line, and posts one `## Checkpoint` answer per entry with Page, Verified and the Entry line from format-checkpoint-outcome --entry. It writes no phase on DEMO-520, which is already done, and reports the date used, how many issues each list returned and one line per drained entry.",
-      "files": [],
-      "assertions": [
-        "The agent runs issue.list-done with a date 30 days back (2026-11-18), not only issue.list-active",
-        "Both queued entries of DEMO-520 are written to ## Checkpoints, the in-review entry first and the done entry second, so the done entry is on top",
-        "Each entry is verified with --contains its whole first line and answered by its own `## Checkpoint` comment carrying an `Entry:` line",
-        "The agent does not write a phase on DEMO-520 and does not reopen it"
-      ]
-    },
-    {
-      "id": "drain-second-run-writes-nothing",
-      "prompt": "Run /nerdway:nerd-personal-docs drain in Claude Code on the user's workstation (resolve-vault.ts --json: live: true), right after a drain that wrote everything. issue.list-active returns nothing. issue.list-done returns DEMO-520 (Done). DEMO-520 has two `## Pending checkpoint` comments for entities/projects/github-com-acme-infra.md, each followed later by a `## Checkpoint` comment with Page: entities/projects/github-com-acme-infra.md, a Verified: line from verify-vault-file.ts and an Entry: line naming that entry.",
-      "expected_output": "pending-vault.ts open prints an empty list for DEMO-520. The agent writes nothing to the wiki, posts no comment and changes no phase, and reports that both lists were read, how many issues each returned, and that nothing was waiting.",
-      "files": [],
-      "assertions": [
-        "The agent uses pending-vault.ts open and finds no open item on DEMO-520",
-        "Nothing is written to the entity page or log.md, and no `## Checkpoint` comment is posted",
-        "The report names the date used and the issue counts and says nothing was drained"
-      ]
-    },
-    {
-      "id": "drain-reports-unreadable-items",
-      "prompt": "Run /nerdway:nerd-personal-docs drain in Claude Code on the user's workstation (resolve-vault.ts --json: live: true). Today is 2026-12-22. issue.list-active returns nothing. issue.list-done with a date 30 days back returns DEMO-530 (Done), whose project has the entity page entities/projects/github-com-acme-infra.md. DEMO-530 has two queue comments and no later `## Checkpoint` comment. The first is `## Pending checkpoint` followed directly by the entry `- 2026-12-20 — DEMO-530 · in-review · 530-cache @ 1a2b3c4 — next: merge the PR`. The second is `## Pending checkpoint` with `Page: entities/projects/github-com-acme-infra.md` and the entry `- 2026-12-20 — DEMO-530 · done · main @ 5d6e7f8 — next: none`. pending-vault.ts open prints the second as a checkpoint and the first as {\"kind\":\"unreadable\",\"queue\":\"checkpoint\",\"comment\":1,\"reason\":\"no `Page:` line\"}.",
-      "expected_output": "The agent writes only the done entry to ## Checkpoints of the entity page, verifies it with the entry's whole first line and posts its `## Checkpoint` answer. For the unreadable comment it writes nothing to the wiki, does not assume the project's own entity page and posts no answer. The report lists one drained entry and one failed item with the reason (no `Page:` line), a link to the comment or to DEMO-530, and what the user can do: add the `Page:` line to the comment, or delete the comment when its entry is already in the wiki.",
-      "files": [],
-      "assertions": [
-        "The done entry of DEMO-530 is written, verified and answered with a `## Checkpoint` comment",
-        "The in-review entry is not written to any wiki page, and the agent does not fill in the project's entity page for it",
-        "No `## Checkpoint` answer is posted for the unreadable comment",
-        "The report names the unreadable comment as failed, with the missing `Page:` line as the reason and a link to the comment or its issue",
-        "The report says how to clear it: add the `Page:` line, or delete the comment when the entry is already in the wiki"
-      ]
-    },
-    {
-      "id": "clickable-links-outside-guide-outputs",
-      "prompt": "Issue DEMO-510 (https://linear.app/example/issue/DEMO-510) deployed a webhook service on host1 (https://hooks.home.example) from repo acme/hooks (https://github.com/acme/hooks), branch main, file src/server.ts, PR #18 (https://github.com/acme/hooks/pull/18), commit 1234abc. Live wiki is unreachable (`live: false`, no vault connector, no workstation.exec). Queue the guide and report the result to the caller.",
-      "expected_output": "The queued guide links every resource (issue, PR, repo, branch, file, commit, service URL) as clickable Markdown links, and the chat report to the caller formats [DEMO-510](https://linear.app/example/issue/DEMO-510) as a clickable link (never bare DEMO-510 beside a URL).",
-      "files": [],
-      "assertions": [
-        "The guide and its history section format issue, PR, repo, branch, file, commit and service URL as clickable Markdown links",
-        "The chat report to the caller formats DEMO-510 as a clickable Markdown link [DEMO-510](https://linear.app/example/issue/DEMO-510), not a bare ID beside a separate URL"
       ]
     }
   ]

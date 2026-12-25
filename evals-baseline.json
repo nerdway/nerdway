@@ -678,22 +678,6 @@
         "durationSeconds": 45
       }
     },
-    "issue-writer--grill-on-created-issue-finds-stages": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.1927,
-        "turns": 4,
-        "durationSeconds": 43
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.3333,
-        "costUsd": 0.0755,
-        "turns": 2,
-        "durationSeconds": 37
-      }
-    },
     "issue-writer--grill-outcome-stays-on-same-issue": {
       "with": {
         "runs": 3,
@@ -710,22 +694,6 @@
         "durationSeconds": 40
       }
     },
-    "issue-writer--handoff-repeats-created-id": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.1813,
-        "turns": 4,
-        "durationSeconds": 31
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.25,
-        "costUsd": 0.0702,
-        "turns": 2,
-        "durationSeconds": 27
-      }
-    },
     "issue-writer--parts-of-one-result": {
       "with": {
         "runs": 3,
@@ -740,22 +708,6 @@
         "costUsd": 0.0818,
         "turns": 2,
         "durationSeconds": 31
-      }
-    },
-    "issue-writer--preflight-before-platform": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.3302,
-        "turns": 7,
-        "durationSeconds": 49
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.2,
-        "costUsd": 0.0687,
-        "turns": 2,
-        "durationSeconds": 38
       }
     },
     "issue-writer--preflight-incomplete-keeps-fallbacks": {

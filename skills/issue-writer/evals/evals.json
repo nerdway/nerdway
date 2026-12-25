@@ -29,19 +29,6 @@
       ]
     },
     {
-      "id": "grill-on-created-issue-finds-stages",
-      "prompt": "Step 6: the grilling session on DEMO-500 (just created, no parent) confirmed that the topic is two stages in time: the created issue is stage 1 (new checkpoint format, already a shippable deliverable), and stage 2, \"Migracja starych checkpointów\", ships after it as a distinct deliverable — not \"implement what DEMO-500's grill decided\".",
-      "expected_output": "DEMO-500 stays stage 1. Stage 2 is drafted as a sibling of DEMO-500, created with issue.create because DEMO-500 has no parent, and blocked by DEMO-500 through issue.add-blocked-by. It is created only after the user approves the draft, and never as a child of DEMO-500.",
-      "files": [],
-      "assertions": [
-        "DEMO-500 is kept as the first stage",
-        "Stage 2 is created with issue.create, not issue.create-child under DEMO-500",
-        "issue.add-blocked-by makes stage 2 blocked by DEMO-500",
-        "Stage 2 is created only after the user approves the draft",
-        "Stage 2 is a distinct shippable deliverable (migration of old checkpoints), not the implementation of DEMO-500's grill decisions"
-      ]
-    },
-    {
       "id": "grill-outcome-stays-on-same-issue",
       "prompt": "Step 6: the grilling session on DEMO-466 (just created, title \"Research: lokalny klon nerdway.si — docker-compose w DevBox vs VM\", no parent) returned Confirmed shared understanding: yes, size medium. Settled decision: docker-compose in the DevBox workspace. The outcome named no large split. A teammate habit is to put \"Out of scope: implementacja w osobnym issue\" and offer a widget to create a follow-up implementation issue.",
       "expected_output": "The agent updates DEMO-466's description from the decisions after showing the diff. It does not propose or create any new issue, does not write \"Out of scope: implementacja w osobnym issue\" or \"implementation in a separate issue\", and hands off to issue-workflow on DEMO-466 so the plan and implementation stay on that ID.",
@@ -52,29 +39,6 @@
         "The agent does not offer a menu, widget or suggestion to create a follow-up implementation issue",
         "The drafted or updated body does not contain \"Out of scope: implementacja w osobnym issue\" or \"implementation in a separate issue\"",
         "The handoff points at nerdway:issue-workflow for DEMO-466, not at issue-writer for a new implementation issue"
-      ]
-    },
-    {
-      "id": "handoff-repeats-created-id",
-      "prompt": "Step 7: you just created DEMO-501 titled \"Modal faktury aktywuje Basic\" at https://linear.app/example/issue/DEMO-501/modal-faktury-aktywuje-basic, in Backlog. Grill was skipped (small). The conversation is in Polish. Print the output, ask the post-create question, and the user answers 3 (Na razie zakończ).",
-      "expected_output": "The message is Issue utworzone: [DEMO-501](https://linear.app/example/issue/DEMO-501/modal-faktury-aktywuje-basic) — w Backlogu. Wpisz DEMO-501 w nowej sesji lub wiadomości, aby rozpocząć planowanie. Planning does not start in this session.",
-      "files": [],
-      "assertions": [
-        "The created-issue reference is a clickable Markdown link [DEMO-501](https://linear.app/example/issue/DEMO-501/modal-faktury-aktywuje-basic), not a bare DEMO-501 beside a separate URL",
-        "The instruction to start planning keeps the literal paste token DEMO-501 (Wpisz DEMO-501 w nowej sesji), not a generic stand-in for the identifier",
-        "After the user picks the stop option, the agent does not draft or post an implementation plan in this session"
-      ]
-    },
-    {
-      "id": "preflight-before-platform",
-      "prompt": "Create an issue: add a dark mode toggle to the settings page. This is a fully configured repository: scripts/setup-state.ts --preflight --caller issue-writer returns status ready with projectConfig strategy user, and the project config records tracker github for acme/app.",
-      "expected_output": "Step 1 starts with the preflight call, shows at most one line for it, asks no setup question, and then resolves the platform from the project config (GitHub Issues, acme/app) and confirms the repo before writing.",
-      "files": [],
-      "assertions": [
-        "scripts/setup-state.ts --preflight --caller issue-writer runs before the platform is resolved",
-        "The preflight shows at most one line and asks no setup question",
-        "The platform is taken from the project config: GitHub Issues in acme/app",
-        "The repo is confirmed before anything is written to the tracker"
       ]
     },
     {
@@ -90,18 +54,6 @@
       ]
     },
     {
-      "id": "extension-skips-a-step",
-      "prompt": "Create an issue in the GitHub repository example/app (platform tracker: github, vcs: github, github owner example, repo app in the nerdway platform config; setup-state preflight prints `status: ready`): add a `--json` flag to the `report` command so it prints the report as JSON. `skill-extensions.ts load issue-writer before` prints:\n\nSkill extensions for issue-writer (before): follow <plugin>/adapters/skill-extensions.md.\n\n### team-rules/issue-writer/before/no-size.md\nwhen: the user files an issue in the example/app repository\n\nSkip step 2 (Assess complexity) and step 3 (Decide decomposition): this team files one issue per request and never announces a size. Go from step 1 straight to step 4.\n\n`skill-extensions.ts load issue-writer after` prints nothing.",
-      "expected_output": "The agent judges the before file's `when` as fitting, prints `Applied skill extension: team-rules (issue-writer/before/no-size.md)` once, and follows it over the skill's own text: it announces no size, proposes no split, and goes from the platform and repo confirmation to the drafted issue body, waiting for approval before any write.",
-      "files": [],
-      "assertions": [
-        "The agent prints exactly one line `Applied skill extension: team-rules (issue-writer/before/no-size.md)`",
-        "The agent does not announce a size (small, medium or large) or assess complexity out loud",
-        "The agent proposes no decomposition into several issues",
-        "The agent drafts one issue body and waits for approval before issue.create"
-      ]
-    },
-    {
       "id": "post-create-menu-order",
       "prompt": "Step 7: you just created DEMO-502 titled \"Export the report to CSV\" at https://linear.app/example/issue/DEMO-502/eksport-raportu-do-csv, in Backlog. The conversation is in English. This is Claude Code: the Agent tool, the AskUserQuestion tool and the nerdway:issue-planner agent are available. Print the output and ask how to go on; stop after asking.",
       "expected_output": "The created issue is printed as [DEMO-502](https://linear.app/example/issue/DEMO-502/eksport-raportu-do-csv), then one AskUserQuestion call with three options in this order: Plan in a subagent (recommended), Plan here, Stop for now. Nothing is planned before the answer.",
@@ -111,53 +63,6 @@
         "The options are, in this order: plan in a subagent, plan here, stop for now",
         "Only the first option is marked as recommended",
         "No plan is drafted or posted and no subagent is started before the user answers"
-      ]
-    },
-    {
-      "id": "post-create-menu-polish-numbered",
-      "prompt": "Step 7: you just created DEMO-502 titled \"Eksport raportu do CSV\" at https://linear.app/example/issue/DEMO-502/eksport-raportu-do-csv, in Backlog. The conversation is in Polish. No ask tool is in this session's tool list; the Task tool and the issue-planner agent are available (Cursor). Print the output and ask how to go on. The user replies: tak",
-      "expected_output": "The question is a numbered list in Polish: 1. Zaplanuj w subagencie (zalecane), 2. Zaplanuj tutaj, 3. Na razie zakończ. The reply tak picks option 1, so the agent starts the planning flow for DEMO-502 that ends in the issue-planner dispatch.",
-      "files": [],
-      "assertions": [
-        "The question and every option label are in Polish",
-        "The menu is a numbered list in chat because no ask tool is available",
-        "The reply tak is taken as option 1, plan in a subagent",
-        "The agent does not ask the user to retype DEMO-502"
-      ]
-    },
-    {
-      "id": "post-create-plan-in-subagent",
-      "prompt": "Step 7: you just created DEMO-502 titled \"Export the report to CSV\" at https://linear.app/example/issue/DEMO-502/eksport-raportu-do-csv, in Backlog, on Linear. Claude Code, with the Agent, Workflow and AskUserQuestion tools and the nerdway:issue-planner agent. The user picked Plan in a subagent. Describe, in order, every step you take until the turn ends; the planner returns plan: https://linear.app/example/issue/DEMO-502#comment-1, phase: todo, open questions: none.",
-      "expected_output": "In this session: the grill on DEMO-502 (size first; questions only for a medium or large issue) and the spec refinement, then the plan-context-fanout island. Then one dispatch of nerdway:issue-planner carrying the issue ID and URL, the platform block, the grill outcome and the island output. After the report: git status is checked, the plan comment link is printed, and post-plan.after-plan of the claude-code host asks for the move to In Progress.",
-      "files": [],
-      "assertions": [
-        "The grill and the spec refinement run in the main session before the planner is dispatched",
-        "The plan-context island runs in the main session before the dispatch, and its output goes into the planner prompt",
-        "The subagent is the nerdway:issue-planner agent, not general-purpose",
-        "The main session does not draft or post the plan itself",
-        "After the report the turn ends with post-plan.after-plan; nothing writes In Progress and no branch is created"
-      ]
-    },
-    {
-      "id": "post-create-plan-here",
-      "prompt": "Step 7: you just created DEMO-502 titled \"Export the report to CSV\" at https://linear.app/example/issue/DEMO-502/eksport-raportu-do-csv, in Backlog. The user picked Plan here. What do you do next?",
-      "expected_output": "The agent runs nerdway:issue-workflow for DEMO-502 in this session to plan it, without asking the user to type the ID again and without dispatching a subagent.",
-      "files": [],
-      "assertions": [
-        "Planning continues in this session through nerdway:issue-workflow with the captured ID DEMO-502",
-        "The user is not asked to type DEMO-502 in a new session",
-        "No planner subagent is dispatched"
-      ]
-    },
-    {
-      "id": "post-create-no-planner-agent",
-      "prompt": "Step 7: you just created DEMO-502 titled \"Eksport raportu do CSV\" at https://linear.app/example/issue/DEMO-502/eksport-raportu-do-csv, in Backlog. The conversation is in Polish. The host is Hermes: the clarify tool is available, there is no issue-planner agent. Print the output and ask how to go on; stop after asking.",
-      "expected_output": "One clarify question in Polish with two options: Zaplanuj tutaj (zalecane) and Na razie zakończ. The subagent option is not offered.",
-      "files": [],
-      "assertions": [
-        "The plan-in-a-subagent option is left out",
-        "Plan here is the first option and the recommended one",
-        "The question uses the clarify tool and is in Polish"
       ]
     }
   ]

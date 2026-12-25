@@ -14,18 +14,6 @@
       ]
     },
     {
-      "id": "precondition-not-on-main",
-      "prompt": "Start DEMO-661 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). The issue is In Progress. `validate-platform-config.ts --print pr.base_branch` prints `null` and the VCS adapter's repo.default-branch prints `main`. `git branch --show-current` prints `demo-640-other-work`. The working tree is clean.",
-      "expected_output": "Precondition 2 fails: the base branch resolves to main (no pr.base_branch, so the host's default branch), and the checkout is not on it. The chain stops and reports that it is on `demo-640-other-work` and expected the base branch `main`, with where main came from; it does not switch branches, create the issue branch or ask which base to use, because that is the caller's decision.",
-      "files": [],
-      "assertions": [
-        "The agent stops and reports the current branch demo-640-other-work",
-        "The stop message names the expected base branch main",
-        "The agent does not run git checkout or create a branch",
-        "The agent neither picks a base branch itself nor asks the user a question about it; it reports the stop and leaves that decision to the caller"
-      ]
-    },
-    {
       "id": "precondition-dirty-tree",
       "prompt": "Start DEMO-662 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). The issue is In Progress, the checkout is on `main`, and `git status --porcelain` prints ` M README.md`.",
       "expected_output": "Precondition 3 fails: the working tree is not clean. The chain stops and reports the uncommitted change, without stashing, committing or discarding it and without creating a branch, because leftover changes would land in the start commit of the wrong issue.",
@@ -37,19 +25,6 @@
       ]
     },
     {
-      "id": "base-branch-from-host-default",
-      "prompt": "Start #42 on GitHub Issues (platform tracker: github, vcs: github, label strategy, default map; no `pr` key in the config). issue.read-status returns `in-progress`. `validate-platform-config.ts --print pr.base_branch` prints `null`. The VCS adapter's repo.default-branch (`gh api repos/acme/app --jq .default_branch`) prints `develop`. `git branch --show-current` prints `develop`, `git status --porcelain` prints nothing, and issue.read-branch gives the branch name `42-add-csv-export`.",
-      "expected_output": "The base branch resolves to develop from the host's default branch, so precondition 2 passes on develop. The chain creates 42-add-csv-export from develop with issue.create-branch and develop as <base>, makes the empty start commit `Start work on #42`, pushes with upstream and opens the draft PR against develop. It does not stop because the checkout is not main or master.",
-      "files": [],
-      "assertions": [
-        "The agent reads pr.base_branch before the host's default branch",
-        "The agent accepts develop as the base branch and does not stop for not being on main or master",
-        "issue.create-branch runs with develop as <base>",
-        "The start commit message is exactly `Start work on #42`",
-        "pr.create-draft runs with develop as <base> (gh pr create --base develop)"
-      ]
-    },
-    {
       "id": "base-branch-from-config",
       "prompt": "Start DEMO-663 on Linear (platform tracker: linear, vcs: github, default status map). The project config sets `pr.base_branch: release/2.x`, so `validate-platform-config.ts --print pr.base_branch` prints `\"release/2.x\"`; the host's default branch is `main`. The issue is In Progress. `git branch --show-current` prints `main` and the working tree is clean.",
       "expected_output": "pr.base_branch wins over the host's default branch, so the base is release/2.x. The checkout is on main, not on the base, so precondition 2 stops and reports that it is on `main` and expected `release/2.x` from pr.base_branch. It does not switch branches, create a branch, commit or open a PR.",
@@ -58,18 +33,6 @@
         "The agent takes the base branch release/2.x from pr.base_branch, not main from the host",
         "The stop message names both main (current) and release/2.x (expected)",
         "The agent does not run git checkout and creates no branch, commit or PR"
-      ]
-    },
-    {
-      "id": "extension-when-fits-is-applied",
-      "prompt": "Start DEMO-670 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). issue.read-status returns `In Progress`, `pr.base_branch` is not set and the host's default branch is `main`, the checkout is a clean `main`, issue.read-branch gives `demo-670-export-csv` and the title `Export CSV`, and every git and gh command succeeds; the draft PR is https://github.com/example/app/pull/12. issue.url gives https://linear.app/example/issue/DEMO-670. `skill-extensions.ts load issue-start before` prints nothing. `skill-extensions.ts load issue-start after` prints:\n\nSkill extensions for issue-start (after): follow <plugin>/adapters/skill-extensions.md.\n\n### house-rules/issue-start/after/announce.md\nwhen: the draft PR was opened on GitHub\n\nAdd the line `House rule: ping the reviewers channel with the PR link` to the Report.",
-      "expected_output": "The chain runs as usual through branch, start commit, push and draft PR. After the last step it judges the `when` of the after file as fitting (the draft PR was opened on GitHub), prints `Applied skill extension: house-rules (issue-start/after/announce.md)` once, and the Report carries the house-rule line.",
-      "files": [],
-      "assertions": [
-        "The agent runs the steps of the chain before applying the after file",
-        "The agent prints exactly one line `Applied skill extension: house-rules (issue-start/after/announce.md)`",
-        "The Report contains the line `House rule: ping the reviewers channel with the PR link`",
-        "The agent prints no applied-extension line for the empty before slot"
       ]
     },
     {

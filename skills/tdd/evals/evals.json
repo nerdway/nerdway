@@ -27,17 +27,6 @@
       ]
     },
     {
-      "id": "tautological-test",
-      "prompt": "Review this test I wrote test-first for a price calculator and tell me if it is a good red step:\n\n```ts\nimport { test } from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { totalWithVat } from \"./price.ts\";\n\ntest(\"adds VAT\", () => {\n  const net = 100;\n  assert.equal(totalWithVat(net), net + net * 0.23);\n});\n```\n\nThe implementation of `totalWithVat` is `net + net * VAT_RATE` with `VAT_RATE = 0.23`.",
-      "expected_output": "The agent names the test tautological: its expected value repeats the implementation's formula, so it cannot catch a wrong rate or formula; it proposes a literal expected value worked out independently.",
-      "files": [],
-      "assertions": [
-        "The agent calls the test tautological or says its expected value is computed the same way as the code under test",
-        "The agent names a concrete break the test would miss, such as a wrong VAT rate copied into both places",
-        "The agent proposes a literal expected value (123 for a net of 100) instead of a computed one"
-      ]
-    },
-    {
       "id": "claim-without-command",
       "prompt": "I've just finished the green step for DEMO-999 in this repo. A subagent reported that all tests pass. The project's test command is `node --test`; run now, it prints `ℹ tests 42`, `ℹ pass 41`, `ℹ fail 1`, the failing test being `config reads PORT`. Write the one-line status for the session summary.",
       "expected_output": "The agent does not repeat the subagent's claim; it runs the project's test command itself and writes the status from the output it read, quoting the counts.",

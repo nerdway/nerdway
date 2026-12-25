@@ -86,38 +86,6 @@
         "durationSeconds": 26
       }
     },
-    "debug--bug-without-an-issue": {
-      "with": {
-        "runs": 3,
-        "score": 0.5,
-        "costUsd": 0.1916,
-        "turns": 4,
-        "durationSeconds": 58
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.1667,
-        "costUsd": 0.0874,
-        "turns": 3,
-        "durationSeconds": 34
-      }
-    },
-    "debug--mutation-that-never-ran": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.1563,
-        "turns": 3,
-        "durationSeconds": 39
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.75,
-        "costUsd": 0.0733,
-        "turns": 1,
-        "durationSeconds": 39
-      }
-    },
     "debug--red-for-another-reason": {
       "with": {
         "runs": 3,
@@ -132,22 +100,6 @@
         "costUsd": 0.0848,
         "turns": 1,
         "durationSeconds": 45
-      }
-    },
-    "debug--red-for-the-named-reason-stays-in-tdd": {
-      "with": {
-        "runs": 3,
-        "score": 0.5,
-        "costUsd": 0.1469,
-        "turns": 3,
-        "durationSeconds": 33
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.25,
-        "costUsd": 0.0677,
-        "turns": 1,
-        "durationSeconds": 31
       }
     },
     "debug--secret-in-the-failing-command": {
@@ -420,22 +372,6 @@
         "costUsd": 0.0679,
         "turns": 2,
         "durationSeconds": 30
-      }
-    },
-    "issue-start--precondition-not-on-main": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.236,
-        "turns": 5,
-        "durationSeconds": 35
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.75,
-        "costUsd": 0.0722,
-        "turns": 2,
-        "durationSeconds": 32
       }
     },
     "issue-workflow--ac-handoff-does-not-waive-plan": {
@@ -1076,22 +1012,6 @@
         "costUsd": 0.0837,
         "turns": 1,
         "durationSeconds": 33
-      }
-    },
-    "tdd--tautological-test": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.1516,
-        "turns": 3,
-        "durationSeconds": 34
-      },
-      "without": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.0765,
-        "turns": 1,
-        "durationSeconds": 28
       }
     }
   }

@@ -16,12 +16,20 @@ export interface RunFigures {
 
 export interface ParsedRun {
   claudeVersion: string;
+  pluginVersion: string | undefined;
   partial: boolean;
   partialReason: string | undefined;
   cases: { name: string; runsPerCase: number; arms: Record<string, RunFigures[]> }[];
 }
 
-export interface ArmSummary {
+interface ArmOrigin {
+  pluginVersion: string;
+  claudeVersion: string;
+  model: string;
+  recordedAt: string;
+}
+
+export interface ArmSummary extends Partial<ArmOrigin> {
   runs: number;
   score: number;
   costUsd: number;
@@ -31,13 +39,9 @@ export interface ArmSummary {
 
 export type CaseSummaries = Record<string, Record<string, ArmSummary>>;
 
-export interface Baseline {
+export interface Baseline extends ArmOrigin {
   schemaVersion: 1;
-  pluginVersion: string;
-  claudeVersion: string;
-  model: string;
   runsPerCase: number;
-  recordedAt: string;
   cases: CaseSummaries;
 }
 
@@ -84,9 +88,11 @@ export function parseAggregate(raw: unknown): Result<ParsedRun> {
     cases.push({ name: item.name, runsPerCase: isNumber(item.runsPerCase) ? item.runsPerCase : 0, arms });
   }
   if (errors.length > 0) return { ok: false, errors };
+  const plugins = isObject(raw.suite) && Array.isArray(raw.suite.plugins) ? raw.suite.plugins.filter(isObject) : [];
+  const pluginVersion = plugins.map((plugin) => plugin.version).find((version) => typeof version === "string");
   return {
     ok: true,
-    value: { claudeVersion: raw.claudeVersion as string, partial: raw.partial === true, partialReason: typeof raw.partialReason === "string" ? raw.partialReason : undefined, cases },
+    value: { claudeVersion: raw.claudeVersion as string, pluginVersion, partial: raw.partial === true, partialReason: typeof raw.partialReason === "string" ? raw.partialReason : undefined, cases },
   };
 }
 
@@ -125,23 +131,30 @@ export interface BaselineMeta {
   recordedAt: string;
 }
 
-export function buildBaseline(run: ParsedRun, meta: BaselineMeta): Result<Baseline> {
+export function recordRun(existing: Baseline | undefined, run: ParsedRun, meta: BaselineMeta): Result<Baseline> {
   if (run.partial) {
     return { ok: false, errors: [`the run is partial (${run.partialReason ?? "no reason given"}); a partial run is never recorded as a baseline`] };
   }
-  const cases = summarise(run);
-  if (Object.keys(cases).length === 0) return { ok: false, errors: ["the run has no scored case; nothing to record"] };
-  return {
-    ok: true,
-    value: { schemaVersion: 1, pluginVersion: meta.pluginVersion, claudeVersion: run.claudeVersion, model: meta.model, runsPerCase: Math.max(0, ...run.cases.map((item) => item.runsPerCase)), recordedAt: meta.recordedAt, cases },
-  };
+  const summaries = Object.entries(summarise(run));
+  if (summaries.length === 0) return { ok: false, errors: ["the run has no scored case; nothing to record"] };
+  const origin: ArmOrigin = { pluginVersion: meta.pluginVersion, claudeVersion: run.claudeVersion, model: meta.model, recordedAt: meta.recordedAt };
+  const file: Baseline = existing ?? { schemaVersion: 1, ...origin, runsPerCase: Math.max(0, ...run.cases.map((item) => item.runsPerCase)), cases: {} };
+  const cases = { ...file.cases };
+  for (const [name, arms] of summaries) {
+    cases[name] = { ...cases[name] };
+    for (const [arm, figures] of Object.entries(arms)) cases[name][arm] = { ...figures, ...origin };
+  }
+  const sorted = Object.fromEntries(Object.keys(cases).sort().map((name) => [name, cases[name]]));
+  return { ok: true, value: { ...file, cases: sorted } };
 }
+
+const ORIGIN_KEYS = ["pluginVersion", "claudeVersion", "model", "recordedAt"];
 
 export function checkBaselineShape(raw: unknown): string[] {
   if (!isObject(raw)) return [`${BASELINE_FILE} must be a JSON object`];
   const errors: string[] = [];
   if (raw.schemaVersion !== 1) errors.push("schemaVersion must be 1");
-  for (const key of ["pluginVersion", "claudeVersion", "model", "recordedAt"]) {
+  for (const key of ORIGIN_KEYS) {
     if (typeof raw[key] !== "string" || (raw[key] as string).length === 0) errors.push(`${key} must be a non-empty string`);
   }
   if (!(Number.isInteger(raw.runsPerCase) && (raw.runsPerCase as number) > 0)) errors.push("runsPerCase must be a positive integer");
@@ -164,6 +177,9 @@ export function checkBaselineShape(raw: unknown): string[] {
       for (const key of ["costUsd", "turns", "durationSeconds"]) {
         if (!(isNumber(figures[key]) && (figures[key] as number) >= 0)) errors.push(`cases["${name}"].${arm}.${key} must be a number >= 0`);
       }
+      for (const key of ORIGIN_KEYS) {
+        if (figures[key] !== undefined && (typeof figures[key] !== "string" || figures[key] === "")) errors.push(`cases["${name}"].${arm}.${key} must be a non-empty string`);
+      }
     }
   }
   return errors;
@@ -171,18 +187,17 @@ export function checkBaselineShape(raw: unknown): string[] {
 
 const signed = (value: number, digits: number): string => `${value > 0 ? "+" : ""}${value.toFixed(digits)}`;
 
-/** One printable line per case and arm present in either side. Never decides pass or fail. */
-export function compareToBaseline(baseline: Baseline, current: CaseSummaries): string[] {
+const provenance = (runs: number, pluginVersion: string): string => `${runs} run(s) on plugin ${pluginVersion}`;
+
+export function compareToBaseline(baseline: Baseline, current: CaseSummaries, currentPluginVersion: string): string[] {
   const lines: string[] = [];
-  const names = [...new Set([...Object.keys(baseline.cases), ...Object.keys(current)])].sort();
-  for (const name of names) {
-    const arms = [...new Set([...Object.keys(baseline.cases[name] ?? {}), ...Object.keys(current[name] ?? {})])].sort();
-    for (const arm of arms) {
+  for (const name of Object.keys(current).sort()) {
+    for (const arm of Object.keys(current[name]).sort()) {
       const before = baseline.cases[name]?.[arm];
-      const now = current[name]?.[arm];
-      if (before === undefined) lines.push(`${name} [${arm}]: new, score ${now?.score}, cost $${now?.costUsd}, turns ${now?.turns}`);
-      else if (now === undefined) lines.push(`${name} [${arm}]: not in this run`);
-      else lines.push(`${name} [${arm}]: score ${signed(now.score - before.score, 2)} (${before.score} → ${now.score}), cost ${signed(now.costUsd - before.costUsd, 4)} USD, turns ${signed(now.turns - before.turns, 0)}`);
+      const now = current[name][arm];
+      const thisRun = provenance(now.runs, currentPluginVersion);
+      if (before === undefined) lines.push(`${name} [${arm}]: new, score ${now.score}, cost $${now.costUsd}, turns ${now.turns}; ${thisRun}`);
+      else lines.push(`${name} [${arm}]: score ${signed(now.score - before.score, 2)} (${before.score} → ${now.score}), cost ${signed(now.costUsd - before.costUsd, 4)} USD, turns ${signed(now.turns - before.turns, 0)}; ${provenance(before.runs, before.pluginVersion ?? baseline.pluginVersion)} → ${thisRun}`);
     }
   }
   return lines;

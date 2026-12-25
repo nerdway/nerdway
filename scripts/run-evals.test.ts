@@ -1,7 +1,7 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, sep } from "node:path";
 
@@ -191,4 +191,43 @@ test("a malformed baseline stops the run instead of giving a wrong estimate", ()
   const { status, stderr } = runIn(root, ["--all", "--dry-run"]);
   assert.equal(status, 1);
   assert.match(stderr, /evals-baseline\.json.*not valid JSON/s);
+});
+
+function resultsOf(root: string, partial: boolean): string {
+  const run = { score: 0.75, turns: 4, costUsd: 0.3, judgeCostUsd: 0.05, durationSeconds: 20, error: null };
+  const dir = join(root, "results", "s1");
+  mkdirSync(dir, { recursive: true });
+  const suite = { plugins: [{ name: "nerdway", version: "9.9.8" }] };
+  writeFileSync(join(dir, "aggregate-result.json"), JSON.stringify({ schemaVersion: 1, claudeVersion: "2.2.0", partial, suite, cases: [{ name: "alpha--one", runsPerCase: 1, arms: { with: [run] } }] }));
+  return dir;
+}
+
+test("--record-baseline merges the cases and arms that ran into the committed file, also in an agent session", () => {
+  const root = pluginCopy();
+  const { status, stderr } = runIn(root, ["--results", resultsOf(root, false), "--record-baseline"], AGENT);
+  assert.equal(status, 0, stderr);
+  const written = JSON.parse(readFileSync(join(root, "evals-baseline.json"), "utf8"));
+  assert.equal(written.pluginVersion, "0.89.0");
+  assert.deepEqual(written.cases["beta--one"], BASELINE.cases["beta--one"]);
+  assert.deepEqual(written.cases["alpha--one"].without, BASELINE.cases["alpha--one"].without);
+  const { recordedAt, ...arm } = written.cases["alpha--one"].with;
+  assert.match(recordedAt, /^\d{4}-\d{2}-\d{2}$/);
+  assert.deepEqual(arm, { runs: 1, score: 0.75, costUsd: 0.35, turns: 4, durationSeconds: 20, pluginVersion: "9.9.8", claudeVersion: "2.2.0", model: "default" });
+});
+
+test("a partial run leaves the committed baseline as it is", () => {
+  const root = pluginCopy();
+  const before = readFileSync(join(root, "evals-baseline.json"), "utf8");
+  const { status, stderr } = runIn(root, ["--results", resultsOf(root, true), "--record-baseline"]);
+  assert.equal(status, 1);
+  assert.match(stderr, /partial/);
+  assert.equal(readFileSync(join(root, "evals-baseline.json"), "utf8"), before);
+});
+
+test("--compare-baseline prints only the cases that ran, with the runs and the plugin version of both sides", () => {
+  const root = pluginCopy();
+  const { status, stdout } = runIn(root, ["--results", resultsOf(root, false), "--compare-baseline"], AGENT);
+  assert.equal(status, 0);
+  assert.match(stdout, /alpha--one \[with\]: score -0\.25 \(1 → 0\.75\).*3 run\(s\) on plugin 0\.89\.0 → 1 run\(s\) on plugin 9\.9\.8/);
+  assert.doesNotMatch(stdout, /beta--one|without/);
 });

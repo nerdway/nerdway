@@ -7,7 +7,7 @@ import { agentSessionVariable } from "./lib/agent-session.ts";
 import { toNativeCases } from "./lib/eval-cases.ts";
 import { claudeArgs, parseRunArgs, passthroughValue, runShape, type RunArgs } from "./lib/eval-run.ts";
 import { caseNames, changedSkills, estimateRun, estimateText, selectCases } from "./lib/eval-select.ts";
-import { AGGREGATE_FILE, BASELINE_FILE, buildBaseline, checkBaselineShape, compareToBaseline, parseAggregate, summarise, type Baseline } from "./lib/eval-usage.ts";
+import { AGGREGATE_FILE, BASELINE_FILE, compareToBaseline, parseAggregate, recordRun, summarise, type Baseline } from "./lib/eval-usage.ts";
 import { checkBaselineFile, findEvalsFiles, readEvalsFile, type SkillEvalsFile } from "./types/evals.ts";
 
 const USAGE = `usage: node scripts/run-evals.ts [--skill <name>]... [--case <pattern>]... [--all] [--dry-run] [--keep-cases]
@@ -54,32 +54,32 @@ function useResults(resultsDir: string, record: boolean, model: string): boolean
     console.error(`error: cannot read ${relative(root, aggregatePath)}:\n  - ${parsed.errors.join("\n  - ")}`);
     return false;
   }
+  const shape = checkBaselineFile(root);
+  if (shape !== undefined && shape.length > 0) {
+    console.error(`error: ${BASELINE_FILE} is malformed:\n  - ${shape.join("\n  - ")}`);
+    return false;
+  }
   const baselinePath = join(root, BASELINE_FILE);
+  const existing = shape === undefined ? undefined : (JSON.parse(readFileSync(baselinePath, "utf8")) as Baseline);
+  const current = summarise(parsed.value);
+  const pluginVersion = parsed.value.pluginVersion ?? (JSON.parse(readFileSync(join(root, ".claude-plugin", "plugin.json"), "utf8")) as { version: string }).version;
   if (record) {
-    const pluginVersion = (JSON.parse(readFileSync(join(root, ".claude-plugin", "plugin.json"), "utf8")) as { version: string }).version;
-    const baseline = buildBaseline(parsed.value, { pluginVersion, model, recordedAt: new Date().toISOString().slice(0, 10) });
+    const baseline = recordRun(existing, parsed.value, { pluginVersion, model, recordedAt: new Date().toISOString().slice(0, 10) });
     if (!baseline.ok) {
       console.error(`error: baseline not recorded: ${baseline.errors.join("; ")}`);
       return false;
     }
     writeFileSync(baselinePath, `${JSON.stringify(baseline.value, null, 2)}\n`);
-    console.log(`baseline: ${Object.keys(baseline.value.cases).length} case(s) written to ${BASELINE_FILE}`);
+    console.log(`baseline: ${Object.keys(current).length} case(s) of this run written to ${BASELINE_FILE}, which now holds ${Object.keys(baseline.value.cases).length}`);
     return true;
   }
-  if (!existsSync(baselinePath)) {
+  if (existing === undefined) {
     console.error(`error: no ${BASELINE_FILE} to compare with; record one first with --record-baseline`);
     return false;
   }
-  const raw: unknown = JSON.parse(readFileSync(baselinePath, "utf8"));
-  const shape = checkBaselineShape(raw);
-  if (shape.length > 0) {
-    console.error(`error: ${BASELINE_FILE} is malformed:\n  - ${shape.join("\n  - ")}`);
-    return false;
-  }
-  const baseline = raw as Baseline;
-  console.log(`compared with ${BASELINE_FILE} (plugin ${baseline.pluginVersion}, Claude Code ${baseline.claudeVersion}, ${baseline.recordedAt}):`);
+  console.log(`compared with ${BASELINE_FILE}:`);
   if (parsed.value.partial) console.log(`note: this run is partial (${parsed.value.partialReason ?? "no reason given"})`);
-  for (const line of compareToBaseline(baseline, summarise(parsed.value))) console.log(`  ${line}`);
+  for (const line of compareToBaseline(existing, current, pluginVersion)) console.log(`  ${line}`);
   return true;
 }
 

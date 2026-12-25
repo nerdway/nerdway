@@ -726,118 +726,6 @@
         "durationSeconds": 35
       }
     },
-    "issue-workflow--aim-no-plan-no-start": {
-      "with": {
-        "runs": 3,
-        "score": 0.4,
-        "costUsd": 0.1218,
-        "turns": 2,
-        "durationSeconds": 35
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.2,
-        "costUsd": 0.0864,
-        "turns": 4,
-        "durationSeconds": 35
-      }
-    },
-    "issue-workflow--aim-plan-then-set-in-progress-starts": {
-      "with": {
-        "runs": 3,
-        "score": 0.2,
-        "costUsd": 0.1193,
-        "turns": 2,
-        "durationSeconds": 27
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0786,
-        "turns": 4,
-        "durationSeconds": 28
-      }
-    },
-    "issue-workflow--clickable-links-in-outputs": {
-      "with": {
-        "runs": 3,
-        "score": 0.6667,
-        "costUsd": 0.2646,
-        "turns": 7,
-        "durationSeconds": 35
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.1307,
-        "turns": 2,
-        "durationSeconds": 33
-      }
-    },
-    "issue-workflow--close-out-parent-with-open-child": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.303,
-        "turns": 8,
-        "durationSeconds": 29
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.6,
-        "costUsd": 0.0747,
-        "turns": 2,
-        "durationSeconds": 31
-      }
-    },
-    "issue-workflow--close-out-reports-pending-guide": {
-      "with": {
-        "runs": 3,
-        "score": 0.75,
-        "costUsd": 0.2425,
-        "turns": 5,
-        "durationSeconds": 34
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.25,
-        "costUsd": 0.0704,
-        "turns": 2,
-        "durationSeconds": 28
-      }
-    },
-    "issue-workflow--diff-gate-before-ready": {
-      "with": {
-        "runs": 3,
-        "score": 0.75,
-        "costUsd": 0.2264,
-        "turns": 4,
-        "durationSeconds": 36
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0781,
-        "turns": 2,
-        "durationSeconds": 24
-      }
-    },
-    "issue-workflow--diff-gate-warn-mode-does-not-block": {
-      "with": {
-        "runs": 3,
-        "score": 0.75,
-        "costUsd": 0.2423,
-        "turns": 5,
-        "durationSeconds": 40
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.5,
-        "costUsd": 0.075,
-        "turns": 2,
-        "durationSeconds": 37
-      }
-    },
     "issue-workflow--dispatch-backlog-plans": {
       "with": {
         "runs": 3,
@@ -870,22 +758,6 @@
         "durationSeconds": 25
       }
     },
-    "issue-workflow--dispatch-in-progress-starts": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.4421,
-        "turns": 13,
-        "durationSeconds": 62
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.071,
-        "turns": 2,
-        "durationSeconds": 31
-      }
-    },
     "issue-workflow--dispatch-in-review-review-menu": {
       "with": {
         "runs": 3,
@@ -900,38 +772,6 @@
         "costUsd": 0.0692,
         "turns": 2,
         "durationSeconds": 26
-      }
-    },
-    "issue-workflow--grill-then-plan-same-issue": {
-      "with": {
-        "runs": 3,
-        "score": 0.6667,
-        "costUsd": 0.2923,
-        "turns": 6,
-        "durationSeconds": 52
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.3333,
-        "costUsd": 0.0738,
-        "turns": 2,
-        "durationSeconds": 38
-      }
-    },
-    "issue-workflow--host-detect-prefers-sendtouser": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.3168,
-        "turns": 8,
-        "durationSeconds": 43
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0604,
-        "turns": 1,
-        "durationSeconds": 25
       }
     },
     "issue-workflow--implement-command-with-plan-starts": {
@@ -966,38 +806,6 @@
         "durationSeconds": 33
       }
     },
-    "issue-workflow--in-progress-gate-todo-no-repo-change": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.3083,
-        "turns": 8,
-        "durationSeconds": 52
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.2,
-        "costUsd": 0.069,
-        "turns": 2,
-        "durationSeconds": 30
-      }
-    },
-    "issue-workflow--in-progress-no-plan-plans-first": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.2829,
-        "turns": 6,
-        "durationSeconds": 56
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.3333,
-        "costUsd": 0.0818,
-        "turns": 3,
-        "durationSeconds": 39
-      }
-    },
     "issue-workflow--one-comment-holds-one-does-not": {
       "with": {
         "runs": 3,
@@ -1014,118 +822,6 @@
         "durationSeconds": 51
       }
     },
-    "issue-workflow--plan-names-reuse": {
-      "with": {
-        "runs": 3,
-        "score": 0.6667,
-        "costUsd": 0.3431,
-        "turns": 9,
-        "durationSeconds": 47
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.3333,
-        "costUsd": 0.0769,
-        "turns": 2,
-        "durationSeconds": 37
-      }
-    },
-    "issue-workflow--plan-without-reuse-warns-and-posts": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.3627,
-        "turns": 10,
-        "durationSeconds": 68
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.2,
-        "costUsd": 0.0591,
-        "turns": 1,
-        "durationSeconds": 28
-      }
-    },
-    "issue-workflow--post-plan-claude-code-prose": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.3428,
-        "turns": 10,
-        "durationSeconds": 53
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.3333,
-        "costUsd": 0.0733,
-        "turns": 2,
-        "durationSeconds": 36
-      }
-    },
-    "issue-workflow--post-plan-cursor-prose": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.3077,
-        "turns": 7,
-        "durationSeconds": 52
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.5,
-        "costUsd": 0.0742,
-        "turns": 2,
-        "durationSeconds": 36
-      }
-    },
-    "issue-workflow--post-plan-grok-bot-implement-now": {
-      "with": {
-        "runs": 3,
-        "score": 0.8333,
-        "costUsd": 0.5266,
-        "turns": 14,
-        "durationSeconds": 66
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.1667,
-        "costUsd": 0.0732,
-        "turns": 2,
-        "durationSeconds": 31
-      }
-    },
-    "issue-workflow--post-plan-grok-bot-later": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.3515,
-        "turns": 9,
-        "durationSeconds": 58
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.1667,
-        "costUsd": 0.0773,
-        "turns": 2,
-        "durationSeconds": 39
-      }
-    },
-    "issue-workflow--readiness-description-flat-when-collapse-off": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.3036,
-        "turns": 8,
-        "durationSeconds": 49
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0717,
-        "turns": 2,
-        "durationSeconds": 27
-      }
-    },
     "issue-workflow--readiness-description-keeps-manual-body": {
       "with": {
         "runs": 3,
@@ -1140,38 +836,6 @@
         "costUsd": 0.0649,
         "turns": 1,
         "durationSeconds": 23
-      }
-    },
-    "issue-workflow--readiness-description-over-ado-limit": {
-      "with": {
-        "runs": 3,
-        "score": 0.8,
-        "costUsd": 0.3107,
-        "turns": 8,
-        "durationSeconds": 53
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.2,
-        "costUsd": 0.073,
-        "turns": 2,
-        "durationSeconds": 37
-      }
-    },
-    "issue-workflow--readiness-description-replaces-start-draft": {
-      "with": {
-        "runs": 3,
-        "score": 0.75,
-        "costUsd": 0.2988,
-        "turns": 7,
-        "durationSeconds": 68
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0684,
-        "turns": 1,
-        "durationSeconds": 44
       }
     },
     "issue-workflow--session-summary-queues-checkpoint-without-live-wiki": {

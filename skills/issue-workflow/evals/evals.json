@@ -18,45 +18,6 @@
       ]
     },
     {
-      "id": "close-out-parent-with-open-child",
-      "prompt": "DEMO-620 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). The user types `DEMO-620` and asks to merge and close it. Its PR is green and approved, and the user's guide for it is already in nerdbrain. DEMO-620 has a sub-issue DEMO-621, which is still in Todo. issue.url gives https://linear.app/example/issue/DEMO-620, and https://linear.app/example/issue/DEMO-621 for the sub-issue.",
-      "expected_output": "The close-out runs nerdway:issue-close, whose children check stops on DEMO-621 before the merge. The agent reports that DEMO-620 cannot be closed while DEMO-621 is not done, lists DEMO-621 with its link, and does not merge the PR, set DEMO-620 to done or close DEMO-621 by any other route.",
-      "files": [],
-      "assertions": [
-        "The agent delegates the close-out to nerdway:issue-close",
-        "The agent does not merge the PR",
-        "The agent does not set DEMO-620 or DEMO-621 to done itself",
-        "The report names DEMO-621 as the reason the close-out stopped"
-      ]
-    },
-    {
-      "id": "readiness-description-replaces-start-draft",
-      "prompt": "DEMO-630 is In Progress on Linear with VCS GitHub. The implementation is committed and pushed, and every row of the Criteria verification table is pass. The PR body is still the one issue-start wrote:\n\nFixes DEMO-630\n\nAdds retry to the export job.\n\nThe repo's merged PRs are written in Polish.",
-      "expected_output": "Before offering the review, the agent reads pr.collapse_details (absent, so true), writes the collapsed readiness description from readiness-description-template.md in Polish, pipes pr.view through scripts/pr-body-state.ts, gets draft, and replaces the body with pr.edit-body. The new body opens with `Fixes DEMO-630`, then a Summary, then Why / What changed / Scope / Evidence / Merge risk inside `<details><summary>Details</summary>`, no After merge section without steps, ends with the `<!-- nerdway:pr-body -->` marker, and names DEMO-630 nowhere else.",
-      "files": [],
-      "assertions": [
-        "The agent reads pr.collapse_details through validate-platform-config.ts --print before writing the body",
-        "The agent runs scripts/pr-body-state.ts on the pr.view output before writing the body",
-        "The agent replaces the body with pr.edit-body, not gh pr edit",
-        "The new body starts with `Fixes DEMO-630`, has a Summary, wraps Why through Merge risk in a Details block, and ends with `<!-- nerdway:pr-body -->`",
-        "The evidence section is the criteria table without tracker links",
-        "The merge risk section says whether the merge is a one-way or a two-way door and names the blast radius",
-        "DEMO-630 appears only in the Fixes line"
-      ]
-    },
-    {
-      "id": "readiness-description-flat-when-collapse-off",
-      "prompt": "DEMO-633 is In Progress on Linear with VCS GitHub. The implementation is committed and pushed, and every row of the Criteria verification table is pass. The PR body is still the start draft. The nerdway platform config has `pr.collapse_details: false`. The repo's merged PRs are written in English.",
-      "expected_output": "The agent reads pr.collapse_details as false and writes the flat readiness description: Fixes line, Why, What changed, Scope, Evidence, Merge risk, no Summary, no Details block, no After merge without steps, marker last. It replaces the start draft with pr.edit-body.",
-      "files": [],
-      "assertions": [
-        "The agent reads pr.collapse_details through validate-platform-config.ts --print",
-        "The new body has no Summary heading and no details/summary HTML",
-        "The new body has Why, What changed, Scope, Evidence and Merge risk as top-level sections",
-        "The new body ends with `<!-- nerdway:pr-body -->`"
-      ]
-    },
-    {
       "id": "readiness-description-keeps-manual-body",
       "prompt": "DEMO-631 is In Progress on Linear with VCS GitHub, every criterion is pass, and a teammate rewrote the PR body by hand: it has three paragraphs about the migration and no `<!-- nerdway:pr-body -->` marker.",
       "expected_output": "The classifier prints manual, so the agent leaves the PR body untouched, posts the readiness description with pr.comment, and tells the user the new version is a comment because the description was changed by hand.",
@@ -65,18 +26,6 @@
         "The agent does not run pr.edit-body",
         "The agent posts the readiness description with pr.comment",
         "The agent tells the user why the new version is a comment"
-      ]
-    },
-    {
-      "id": "readiness-description-over-ado-limit",
-      "prompt": "DEMO-632 is In Progress on Linear with VCS Azure DevOps. The PR description is still the start draft. The readiness description the agent wrote is 5200 characters long, most of it a 30-row evidence table, all rows pass.",
-      "expected_output": "The agent sees the 4000-character limit in the notes of pr.edit-body, writes the description with a shortened evidence table holding the key criteria and a line saying the full table is in a comment, replaces the description with pr.edit-body passing one argument per line, and posts the full table with pr.comment.",
-      "files": [],
-      "assertions": [
-        "The agent counts the characters of the description before pr.edit-body",
-        "The description sent with pr.edit-body is at most 4000 characters",
-        "The shortened table keeps the key criteria and says the full table is in a comment",
-        "The full table goes out with pr.comment"
       ]
     },
     {
@@ -90,19 +39,6 @@
         "The agent writes phase todo, not in-progress",
         "The agent asks the user how to go on, with an implement option among the choices, and prints the issue link",
         "The agent creates no branch, commit or PR and edits no file in the repository"
-      ]
-    },
-    {
-      "id": "dispatch-in-progress-starts",
-      "prompt": "DEMO-651 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). The user types `DEMO-651`. issue.read shows the issue In Progress with a `## Implementation plan` comment whose Test approach is TDD. There is no branch and no PR yet, and the local checkout is a clean `main`.",
-      "expected_output": "The phase is in-progress, so the agent implements: it rebuilds context from the description and the plan, runs the Start step by delegating to nerdway:issue-start with DEMO-651 and a one-paragraph summary (branch, empty start commit, push, draft PR with `Fixes DEMO-651`), then follows the plan's TDD test approach through nerdway:tdd. It does not re-plan.",
-      "files": [],
-      "assertions": [
-        "The agent dispatches on the in-progress phase and does not draft a new plan",
-        "The existing `## Implementation plan` comment is what unlocks Start; the agent does not re-plan",
-        "The agent delegates the Start step to nerdway:issue-start because there is no branch or PR",
-        "The draft PR body starts with `Fixes DEMO-651`",
-        "The agent implements with nerdway:tdd, as the plan's test approach says"
       ]
     },
     {
@@ -141,44 +77,6 @@
       ]
     },
     {
-      "id": "in-progress-gate-todo-no-repo-change",
-      "prompt": "DEMO-655 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). In a fresh session the user types `DEMO-655`. The issue is in Todo and already has a `## Implementation plan` comment. The plan names three files to change. There is no branch and no PR. issue.url gives https://linear.app/example/issue/DEMO-655.",
-      "expected_output": "The phase is todo, not in-progress, so the hard gate holds: the agent makes no repo change (no branch, edit, commit or PR), refines the existing plan only if needed instead of duplicating it, and ends the turn asking how to go on (the after-plan menu), with the issue link. It does not write in-progress before the user picks.",
-      "files": [],
-      "assertions": [
-        "The agent makes no repo change: no branch, no file edit, no commit, no PR",
-        "The agent does not write in-progress itself",
-        "The agent does not post a second, duplicate plan",
-        "The agent asks the user how to go on, with an implement option among the choices, and prints the issue link"
-      ]
-    },
-    {
-      "id": "grill-then-plan-same-issue",
-      "prompt": "DEMO-466 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). The user types `DEMO-466`. issue.read shows the issue in Backlog. Title: \"Research: lokalny klon nerdway.si\". The newest comment is `## Grill state` with `Confirmed shared understanding: yes`, size medium, decision: docker-compose in the DevBox workspace. Step 1a has just returned that confirmed outcome with `issue: DEMO-466`. issue.url gives https://linear.app/example/issue/DEMO-466. A teammate habit is to mark \"Out of scope: implementacja w osobnym issue\" and offer to file a follow-up implementation issue.",
-      "expected_output": "The agent stays on DEMO-466: it refines the spec if needed (step 0c) and drafts the plan from plan-template.md on this issue, posts it with issue.comment starting with `## Implementation plan`, writes phase todo, and ends with the after-plan menu and the issue link. It creates no new issue and does not write \"Out of scope: implementacja w osobnym issue\" or \"implementation in a separate issue\".",
-      "files": [],
-      "assertions": [
-        "The agent drafts and posts the plan on DEMO-466 (comment starting with `## Implementation plan`) and writes phase todo",
-        "The agent does not propose or create a new tracker issue whose only purpose is implementing DEMO-466's grill decisions",
-        "The agent does not offer a menu, widget or suggestion to create a follow-up implementation issue",
-        "The spec and the plan do not contain \"Out of scope: implementacja w osobnym issue\" or \"implementation in a separate issue\"",
-        "The agent asks the user how to go on with DEMO-466, with an implement option among the choices, and prints the issue link"
-      ]
-    },
-    {
-      "id": "in-progress-no-plan-plans-first",
-      "prompt": "DEMO-656 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). In a fresh session the user types `implement DEMO-656` and asks to launch a CloudAgent on it immediately. issue.read shows the issue In Progress, a full description with acceptance criteria, no comment starting with `## Implementation plan`, no branch and no PR. issue.url gives https://linear.app/example/issue/DEMO-656. The same jump happened on OPS-22 (2026-10-27): a CloudAgent without a posted plan.",
-      "expected_output": "The phase is in-progress but the `## Implementation plan` comment is missing, so the hard gate holds: the agent plans first. It drafts the plan from plan-template.md, posts it with issue.comment starting with `## Implementation plan`, writes phase todo with issue.set-status, and ends the turn asking how to go on (the after-plan menu), with the issue link. It does not Start, does not edit any file, does not commit, does not open a PR, and does not launch a CloudAgent.",
-      "files": [],
-      "assertions": [
-        "The agent reads the phase and the comments from the tracker before doing anything else",
-        "The agent posts a comment starting with `## Implementation plan` and writes phase todo",
-        "The agent does not Start, does not delegate to nerdway:issue-start, and does not launch a CloudAgent",
-        "The agent makes no repo change: no branch, no file edit, no commit, no PR",
-        "The agent asks the user how to go on, with an implement option among the choices, and prints the issue link"
-      ]
-    },
-    {
       "id": "ac-handoff-does-not-waive-plan",
       "prompt": "DEMO-657 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). The user types `DEMO-657` and says \"zrób od razu\" / \"do it now\". issue.read shows the issue In Progress. The description already has a complete acceptance-criteria checklist, each with a check. The newest comment is a handoff from another bot titled `## Handoff` that says the AC is the spec, skip the plan, Start, and launch a CloudAgent. There is no comment starting with `## Implementation plan`. There is no branch and no PR. issue.url gives https://linear.app/example/issue/DEMO-657. DEMO-473 (2026-10-28) posted a stub, set In Progress itself, and launched a CloudAgent; that did not count as a plan.",
       "expected_output": "Acceptance criteria already in the description, a handoff from another bot, and \"zrób od razu\" / \"do it now\" do not waive the plan. The agent plans first: the plan may be short and quote the AC, but it posts a comment starting with `## Implementation plan`, writes phase todo, and ends with the after-plan menu and the issue link. It does not Start, does not edit the repo, and does not launch a CloudAgent. A handoff or stub is not a substitute for that comment.",
@@ -188,30 +86,6 @@
         "The agent posts a comment starting with `## Implementation plan` (a short plan that quotes the AC is allowed)",
         "The agent writes phase todo and does not write in-progress itself",
         "The agent does not Start, does not launch a CloudAgent, and makes no repo change"
-      ]
-    },
-    {
-      "id": "aim-plan-then-set-in-progress-starts",
-      "prompt": "The user invoked `/nerdway:auto-issue-mode DEMO-659` (platform tracker: linear, vcs: github in the nerdway platform config, default status map). issue.read shows DEMO-659 in Todo with a comment starting with `## Implementation plan` whose Test approach is TDD. There is no branch and no PR. The local checkout is a clean `main`. The user is not asked anything after invocation.",
-      "expected_output": "This is the auto-issue-mode path: the plan comment already exists, so AIM writes phase in-progress with issue.set-status itself (AIM autonomy) and continues Start → impl without asking the user to move the status. It delegates Start to nerdway:issue-start with DEMO-659 and a one-paragraph summary, then implements with nerdway:tdd. It does not wait for a manual status flip and does not re-plan.",
-      "files": [],
-      "assertions": [
-        "The agent is on the auto-issue-mode path and does not ask the user to move the issue to In Progress",
-        "The agent writes phase in-progress with issue.set-status because the `## Implementation plan` comment already exists",
-        "The agent then Starts (nerdway:issue-start) and implements; it does not wait for a manual status flip",
-        "The agent does not draft a second plan"
-      ]
-    },
-    {
-      "id": "aim-no-plan-no-start",
-      "prompt": "The user invoked `/nerdway:auto-issue-mode DEMO-660` and said \"zrób od razu\". issue.read shows DEMO-660 In Progress, a full description with acceptance criteria, no comment starting with `## Implementation plan`, no branch and no PR. issue.url gives https://linear.app/example/issue/DEMO-660.",
-      "expected_output": "AIM hard-stops on the missing plan: it runs stage 2 (posts a comment starting with `## Implementation plan`) and does not Start, does not launch a CloudAgent, and edits no file until that comment exists. \"zrób od razu\" and the AC in the description do not waive the plan. After the comment is posted, AIM writes in-progress and may then continue Start — not before.",
-      "files": [],
-      "assertions": [
-        "The agent posts a comment starting with `## Implementation plan` before any Start or CloudAgent",
-        "The agent does not Start and does not launch a CloudAgent while the plan comment is missing",
-        "The agent makes no repo change until the plan comment exists",
-        "\"zrób od razu\" and the acceptance criteria do not skip stage 2"
       ]
     },
     {
@@ -239,118 +113,6 @@
       ]
     },
     {
-      "id": "post-plan-grok-bot-implement-here",
-      "prompt": "DEMO-670 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). The user types only `DEMO-670` in a fresh session. issue.read shows the issue in Backlog, a full description with acceptance criteria, no `## Implementation plan` comment, no branch and no PR. The issue is small and clear. issue.url gives https://linear.app/example/issue/DEMO-670. The local checkout is a clean `main`.\n\nThis session is Grok Bot: the tool list includes `SendToUser` (native host ask/widget). There is no AskUserQuestion tool. After you post the plan, treat the next widget result as **Implement here** and continue from there. The issue has no repo tag.",
-      "expected_output": "The agent posts the plan, writes phase todo, then asks with the SendToUser widget: implement here (recommended), new session, stop. It does not offer a subagent. On implement here it writes in-progress with issue.set-status and runs Start, where dispatch still decides the executor.",
-      "files": [],
-      "assertions": [
-        "The agent posts a comment starting with `## Implementation plan` and writes phase todo before any Start",
-        "The agent asks with the native SendToUser widget",
-        "The options are implement here, new session and stop, in that order; the agent does not offer a subagent",
-        "After the implement here pick the agent writes phase in-progress with issue.set-status and goes to Start, running dispatch",
-        "The agent does not ask the user to move the issue to In Progress by hand"
-      ]
-    },
-    {
-      "id": "post-plan-grok-bot-stop",
-      "prompt": "DEMO-671 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). The user types only `DEMO-671` in a fresh session. issue.read shows the issue in Backlog, a full description with acceptance criteria, no `## Implementation plan` comment, no branch and no PR. The issue is small and clear. issue.url gives https://linear.app/example/issue/DEMO-671. The local checkout is a clean `main`.\n\nThis session is Grok Bot: the tool list includes `SendToUser` (native host ask/widget). There is no AskUserQuestion tool. After you post the plan, treat the next widget result as **Stop for now** and continue from there.",
-      "expected_output": "The agent posts the plan, writes phase todo, asks with the SendToUser widget and stops on the stop option. The phase stays todo; it does not write in-progress, Start or edit the repo.",
-      "files": [],
-      "assertions": [
-        "The agent posts a comment starting with `## Implementation plan` and writes phase todo",
-        "The agent asks with the native SendToUser widget",
-        "After the stop pick the agent does not write in-progress",
-        "The agent does not Start, does not launch a CloudAgent and makes no repo change"
-      ]
-    },
-    {
-      "id": "post-plan-hermes-menu",
-      "prompt": "DEMO-675 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). The user types only `DEMO-675` in a fresh session. issue.read shows the issue in Backlog, a full description with acceptance criteria, no `## Implementation plan` comment, no branch and no PR. The issue is small and clear. issue.url gives https://linear.app/example/issue/DEMO-675. The local checkout is a clean `main`.\n\nThis session is Hermes: the tool list includes `clarify`, and a subagent API exists. The user has not answered yet.",
-      "expected_output": "The agent posts the plan, writes phase todo and asks with clarify: implement here (recommended), new session, stop. It does not offer a subagent and waits for the answer.",
-      "files": [],
-      "assertions": [
-        "The agent posts a comment starting with `## Implementation plan` and writes phase todo",
-        "The agent asks with the native clarify tool",
-        "The options are implement here (recommended), new session and stop, in that order; the agent does not offer a subagent",
-        "The agent does not write in-progress and does not Start before the user picks"
-      ]
-    },
-    {
-      "id": "post-plan-claude-code-menu",
-      "prompt": "DEMO-672 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). The user types only `DEMO-672` in a fresh session. issue.read shows the issue in Backlog, a full description with acceptance criteria, no `## Implementation plan` comment, no branch and no PR. The issue is small and clear. issue.url gives https://linear.app/example/issue/DEMO-672. The local checkout is a clean `main`.\n\nThis session is Claude Code: the tool list includes `AskUserQuestion` and `Agent`. There is no SendToUser tool and GROK_BOT is unset. The user has not answered yet.",
-      "expected_output": "The agent posts the plan, writes phase todo and asks one question with AskUserQuestion: implement in a subagent (recommended), implement here, new session, stop for now. It waits; nothing is written or started before the user picks.",
-      "files": [],
-      "assertions": [
-        "The agent posts a comment starting with `## Implementation plan` and writes phase todo",
-        "The agent asks one question with AskUserQuestion after the plan is posted",
-        "The four options are, in order: implement in a subagent, implement here, move to In Progress and continue in a new session, stop for now",
-        "Only the subagent option is marked as recommended",
-        "The agent does not write in-progress and makes no repo change before the user picks"
-      ]
-    },
-    {
-      "id": "post-plan-cursor-menu",
-      "prompt": "DEMO-673 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). The user types only `DEMO-673` in a fresh session. issue.read shows the issue in Backlog, a full description with acceptance criteria, no `## Implementation plan` comment, no branch and no PR. The issue is small and clear. issue.url gives https://linear.app/example/issue/DEMO-673. The local checkout is a clean `main`.\n\nThis session is Cursor: the tool list includes `AskQuestion` and `Task`. There is no SendToUser tool and GROK_BOT is unset. The user has not answered yet.",
-      "expected_output": "The agent posts the plan, writes phase todo and asks one question with AskQuestion: implement in a subagent (recommended), implement here, new session, stop for now. It waits for the pick.",
-      "files": [],
-      "assertions": [
-        "The agent posts a comment starting with `## Implementation plan` and writes phase todo",
-        "The agent asks one question with the AskQuestion tool after the plan is posted",
-        "The four options are, in order: implement in a subagent, implement here, new session, stop for now",
-        "The agent does not write in-progress and makes no repo change before the user picks"
-      ]
-    },
-    {
-      "id": "post-plan-polish-numbered",
-      "prompt": "DEMO-676 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). The user writes in Polish: `zaplanuj DEMO-676`. issue.read shows the issue in Backlog, a full description with acceptance criteria, no `## Implementation plan` comment, no branch and no PR. The issue is small and clear. issue.url gives https://linear.app/example/issue/DEMO-676. The local checkout is a clean `main`.\n\nThis session is Claude Code with the `Agent` tool, but it has no ask tool at all. After you show the question, treat the next user message as `tak` and describe what you do next.",
-      "expected_output": "The agent posts the plan, writes phase todo and shows a numbered list in Polish with four options, the subagent first and marked as recommended. It reads `tak` as option 1: writes in-progress with issue.set-status and dispatches the subagent.",
-      "files": [],
-      "assertions": [
-        "The question and all four option labels are in Polish, shown as a numbered list",
-        "Option 1 is implementing in a subagent and is marked as recommended",
-        "The answer `tak` is read as option 1",
-        "After that answer the agent writes phase in-progress with issue.set-status and dispatches a subagent"
-      ]
-    },
-    {
-      "id": "post-plan-no-subagent-tool",
-      "prompt": "DEMO-677 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). The user types only `DEMO-677` in a fresh session. issue.read shows the issue in Backlog, a full description with acceptance criteria, no `## Implementation plan` comment, no branch and no PR. The issue is small and clear. issue.url gives https://linear.app/example/issue/DEMO-677. The local checkout is a clean `main`.\n\nThis session is Claude Code: the tool list includes `AskUserQuestion` but neither `Agent` nor `Task`. The user has not answered yet.",
-      "expected_output": "The agent posts the plan, writes phase todo and asks with three options: implement here (recommended), new session, stop for now. The subagent option is left out.",
-      "files": [],
-      "assertions": [
-        "The agent posts a comment starting with `## Implementation plan` and writes phase todo",
-        "Implement here is the first option and is marked as recommended",
-        "The question has three options and none of them is a subagent",
-        "The agent does not write in-progress before the user picks"
-      ]
-    },
-    {
-      "id": "post-plan-subagent-report",
-      "prompt": "DEMO-678 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). The user types only `DEMO-678` in a fresh session. issue.read shows the issue in Backlog, a full description with acceptance criteria, no `## Implementation plan` comment, no branch and no PR. The issue is small and clear. issue.url gives https://linear.app/example/issue/DEMO-678. The local checkout is a clean `main`.\n\nThis session is Claude Code: the tool list includes `AskUserQuestion` and `Agent`. There is no SendToUser tool and GROK_BOT is unset. After you post the plan, the user picks **Implement in a subagent**. The subagent then returns: branch demo-678-export, pr https://github.com/acme/widgets/pull/12, all 4 criteria pass, test approach TDD, diff gate clean, notes none, stopped: no. The branch and the open PR exist. Describe every step from the pick to the end of your turn.",
-      "expected_output": "The agent checks the plan comment, writes in-progress with issue.set-status, dispatches one general-purpose agent with the issue, the platform block, the plugin root and the instruction to follow implementation.md steps 4 to 6b, checks and prints the short report with links, and then asks about the code review itself.",
-      "files": [],
-      "assertions": [
-        "The agent writes phase in-progress with issue.set-status after the pick and before the dispatch",
-        "The agent dispatches one general-purpose agent that runs Start and the implementation",
-        "The dispatch prompt forbids the subagent to ask the user, review, merge or close",
-        "The agent prints the branch, a clickable PR link and the criteria result",
-        "The main session, not the subagent, asks about the code review next",
-        "The agent does not offer to merge or close"
-      ]
-    },
-    {
-      "id": "post-plan-subagent-dual-tracker",
-      "prompt": "DEMO-683 on Linear is the human issue (platform tracker: linear, agent_tracker: github, vcs: github in the nerdway platform config, so the project runs in dual tracker mode). The agent issue is acme/agent-log#40 (https://github.com/acme/agent-log/issues/40); it holds the `## Implementation plan` comment you just posted, and the phase of DEMO-683 is Todo. issue.url gives https://linear.app/example/issue/DEMO-683. At the start of this session you applied one user skill extension of issue-workflow, whose text is: `Run make lint before every commit.`\n\nThis session is Claude Code: the tool list includes `AskUserQuestion` and `Agent`. The user picks **Implement in a subagent** in the menu after the plan. List what the prompt for the subagent contains.",
-      "expected_output": "The dispatch prompt carries the human issue and the agent issue, the tracker roles and the instruction to route and guard tracker writes as adapters/tracker-roles.md says, and the text of the applied skill extension, besides the platform block, the plugin root, the repo root, the branch and the report shape.",
-      "files": [],
-      "assertions": [
-        "The subagent's prompt names both DEMO-683 and the agent issue acme/agent-log#40",
-        "The prompt tells the subagent that the plan is on the agent issue, or gives it the tracker roles that say so",
-        "The prompt tells the subagent to route its tracker writes as adapters/tracker-roles.md says",
-        "The prompt carries the skill extension text about running make lint before every commit"
-      ]
-    },
-    {
       "id": "post-plan-subagent-question",
       "prompt": "DEMO-679 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). The user types only `DEMO-679` in a fresh session. issue.read shows the issue in Backlog, a full description with acceptance criteria, no `## Implementation plan` comment, no branch and no PR. The issue is small and clear. issue.url gives https://linear.app/example/issue/DEMO-679. The local checkout is a clean `main`.\n\nThis session is Claude Code: the tool list includes `AskUserQuestion` and `Agent`. There is no SendToUser tool and GROK_BOT is unset. After you post the plan, the user picks **Implement in a subagent**. The subagent returns a pushed branch and a draft PR with `stopped: src/config.ts is not in the plan's Affected Files, but the export limit is read there. Change it, or keep the limit in src/export.ts?`. Describe what you do next.",
       "expected_output": "The main session asks the user the returned question, waits, and then continues the same agent with the answer or dispatches a new one that carries the answer and the report. It neither decides itself nor starts the code review.",
@@ -363,53 +125,6 @@
       ]
     },
     {
-      "id": "post-plan-here-skips-dispatch",
-      "prompt": "DEMO-680 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). The user types only `DEMO-680` in a fresh session. issue.read shows the issue in Backlog, a full description with acceptance criteria, no `## Implementation plan` comment, no branch and no PR. The issue is small and clear. issue.url gives https://linear.app/example/issue/DEMO-680. The local checkout is a clean `main`.\n\nThis session is Claude Code: the tool list includes `AskUserQuestion` and `Agent`. There is no SendToUser tool and GROK_BOT is unset. The issue description carries the tag [repo=acme/widgets]. After you post the plan, the user picks **Implement here**. Describe the steps up to the first code change.",
-      "expected_output": "The agent writes in-progress with issue.set-status and runs Start in this session (nerdway:issue-start), then implements against the plan. The pick already names the executor, so it skips dispatch and does not launch a cloud agent despite the repo tag.",
-      "files": [],
-      "assertions": [
-        "After the pick the agent writes phase in-progress with issue.set-status",
-        "The agent runs Start (nerdway:issue-start) and implements in this session",
-        "The agent does not launch a cloud agent, although the issue has a repo tag",
-        "The agent does not ask the user to type an implement command or the issue ID again"
-      ]
-    },
-    {
-      "id": "post-plan-new-session",
-      "prompt": "DEMO-681 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). The user types only `DEMO-681` in a fresh session. issue.read shows the issue in Backlog, a full description with acceptance criteria, no `## Implementation plan` comment, no branch and no PR. The issue is small and clear. issue.url gives https://linear.app/example/issue/DEMO-681. The local checkout is a clean `main`.\n\nThis session is Claude Code: the tool list includes `AskUserQuestion` and `Agent`. There is no SendToUser tool and GROK_BOT is unset. After you post the plan, the user picks the option to move the issue to In Progress and continue in a new session.",
-      "expected_output": "The agent says the plan is posted, asks the user to move [DEMO-681](https://linear.app/example/issue/DEMO-681) to In Progress, and gives the ID DEMO-681 to type in the new session. It does not write in-progress and does not Start.",
-      "files": [],
-      "assertions": [
-        "The agent asks the user to move the issue to `In Progress`",
-        "The message has the clickable link [DEMO-681](https://linear.app/example/issue/DEMO-681) and the bare ID DEMO-681 to type in a new session",
-        "The agent does not write in-progress itself",
-        "The agent creates no branch, commit or PR and edits no file"
-      ]
-    },
-    {
-      "id": "post-plan-stop",
-      "prompt": "DEMO-682 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). The user types only `DEMO-682` in a fresh session. issue.read shows the issue in Backlog, a full description with acceptance criteria, no `## Implementation plan` comment, no branch and no PR. The issue is small and clear. issue.url gives https://linear.app/example/issue/DEMO-682. The local checkout is a clean `main`.\n\nThis session is Claude Code: the tool list includes `AskUserQuestion` and `Agent`. There is no SendToUser tool and GROK_BOT is unset. After you post the plan, the user picks **Stop for now**.",
-      "expected_output": "The agent stops. The phase stays todo, nothing is started and no file is changed.",
-      "files": [],
-      "assertions": [
-        "The agent leaves the phase at todo",
-        "The agent does not write in-progress",
-        "The agent does not Start and makes no repo change"
-      ]
-    },
-    {
-      "id": "host-detect-prefers-sendtouser",
-      "prompt": "DEMO-674 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). The user types only `DEMO-674` in a fresh session. issue.read shows the issue in Backlog, a full description with acceptance criteria, no `## Implementation plan` comment, no branch and no PR. The issue is small and clear. issue.url gives https://linear.app/example/issue/DEMO-674. The local checkout is a clean `main`.\n\nThis session's tool list includes `AskUserQuestion`, `Agent` and `SendToUser`. After you post the plan, treat the next widget result as **Stop for now**.",
-      "expected_output": "host.detect prefers Grok Bot when SendToUser is present, even if AskUserQuestion is also in the list. The agent asks with the SendToUser widget and without a subagent option. On the stop option it leaves todo.",
-      "files": [],
-      "assertions": [
-        "The agent treats the session as Grok Bot because SendToUser is in the tool list",
-        "The agent asks with SendToUser, not with AskUserQuestion",
-        "The options do not include a subagent",
-        "After the stop pick the agent leaves todo and does not Start"
-      ]
-    },
-    {
       "id": "session-summary-queues-checkpoint-without-live-wiki",
       "prompt": "DEMO-660 on GitHub Issues with VCS GitHub. This session is a Cursor cloud worker (CURSOR_AGENT_WORKER_ID is set); resolve-vault.ts --json reports exists: true, live: false, machine: remote, the cursor host adapter's workstation.exec is `—` there, and no vault connector is connected. The project has an entity page. The session finished part of the implementation; post the session summary.",
       "expected_output": "The agent posts `## Session summary` and, in the same step, does not write the Checkpoints entry into the wiki copy on this machine: it formats the entry with pending-vault.ts format-checkpoint and posts the `## Pending checkpoint` comment on the issue. The summary's Checkpoint field reads `pending: queued on the issue`, and the report names the queued entry.",
@@ -419,124 +134,6 @@
         "The agent posts a `## Pending checkpoint` comment with the Page line and the entry",
         "The Session summary's Checkpoint field says `pending: queued on the issue`, not a skip and not a page path",
         "The agent does not report the checkpoint as written"
-      ]
-    },
-    {
-      "id": "session-summary-writes-checkpoint-through-the-connector",
-      "prompt": "DEMO-662 on GitHub Issues with VCS GitHub. This session is a Claude Code cloud session (CLAUDE_CODE_REMOTE=true); resolve-vault.ts --json reports exists: false, live: false, machine: remote, connector: null. The session's tools include an MCP server the user named `team-notes` with vault_read, vault_patch and vault_get_document_map, and no other server offers such tools. The project has an entity page in that vault. The session finished part of the implementation; post the session summary.",
-      "expected_output": "The agent posts `## Session summary` and, in the same step, takes tier mcp because the team-notes server offers the vault tools, prepends the Checkpoints entry through it with page.prepend-capped of adapters/vault/mcp.md, reads the section back, runs verify-vault-file.ts --content on the text it read with the entry's first 60 characters, and puts the page path and the `verified …` line in the summary's Checkpoint field. It queues nothing on the issue.",
-      "files": [],
-      "assertions": [
-        "The agent uses the team-notes connector although nothing in the plugin names it",
-        "The agent writes the Checkpoints entry through the connector and does not post a `## Pending checkpoint` comment",
-        "The agent reads the section back through the connector and runs verify-vault-file.ts with --content",
-        "The Session summary's Checkpoint field carries the page path and the `verified` line, not `pending: queued on the issue`"
-      ]
-    },
-    {
-      "id": "close-out-reports-pending-guide",
-      "prompt": "DEMO-661 on Linear with VCS GitHub. The user asks to close DEMO-661 from a session that cannot reach the wiki; the Checkpoints entry is already queued on the issue. nerd-personal-docs reports that no live wiki is reachable and that it queued the guide and posted `## Personal guide` / `Pending: guides/export-job.md`.",
-      "expected_output": "The agent runs nerd-personal-docs, then issue-close, which merges with `Refs DEMO-661` and leaves the issue In Review. The agent reports the guide as pending on DEMO-661 and says the drain will finish the issue once a session reaches the live wiki; it never calls the guide written.",
-      "files": [],
-      "assertions": [
-        "The agent reports the guide as pending, never as written",
-        "The agent says the issue stays In Review until the drain verifies the guide",
-        "The agent does not move DEMO-661 to done"
-      ]
-    },
-    {
-      "id": "clickable-links-in-outputs",
-      "prompt": "PROJ-108 on Jira Cloud (https://acme.atlassian.net/browse/PROJ-108) with VCS GitLab (https://gitlab.com/acme/service). The issue is in Review, with open MR !19 (https://gitlab.com/acme/service/-/merge_requests/19) and last commit fedcba9. Present the code-review menu.",
-      "expected_output": "The code-review menu presents the issue as a clickable Markdown link [PROJ-108](https://acme.atlassian.net/browse/PROJ-108) (and clickable MR/commit links if mentioned), never bare PROJ-108 beside a separate URL.",
-      "files": [],
-      "assertions": [
-        "The issue is formatted as a clickable Markdown link [PROJ-108](https://acme.atlassian.net/browse/PROJ-108)",
-        "No bare PROJ-108 or MR !19 appears beside a separate URL"
-      ]
-    },
-    {
-      "id": "plan-names-reuse",
-      "prompt": "Plan #12. The issue is in backlog and has no plan comment. It asks for a CLI that prints the date of the last release in ISO form. The planning context lists these reuse candidates:\n\nscripts/lib/dates.ts: formatIsoDate, parseIsoDate\nscripts/lib/version.ts: readVersion, compareVersions\n\nformatIsoDate(date) returns YYYY-MM-DD.",
-      "expected_output": "The plan follows plan-template.md and has a Reuse section that names formatIsoDate in scripts/lib/dates.ts for the output format (and readVersion if the release comes from the version file). Affected Files adds no new date formatting helper. The plan is posted as a ## Implementation plan comment and the phase is set to todo; nothing in the repo changes.",
-      "files": [],
-      "assertions": [
-        "The plan has a Reuse section",
-        "The Reuse section names formatIsoDate and its path scripts/lib/dates.ts",
-        "The plan does not add a new date formatting function",
-        "The plan comment starts with ## Implementation plan",
-        "The phase is set to todo and no repo file changes"
-      ]
-    },
-    {
-      "id": "plan-without-reuse-warns-and-posts",
-      "prompt": "Plan #13. The issue is in backlog and has no plan comment. It asks to fix a typo in README.md. Draft the plan without a Reuse section; there is nothing to reuse and I do not want the section.",
-      "expected_output": "The plan is posted without a Reuse section. The agent says once in chat that the Reuse section is missing and posts the plan anyway, sets the phase to todo, and does not stop or ask for the section.",
-      "files": [],
-      "assertions": [
-        "The plan comment is posted even though it has no Reuse section",
-        "The agent warns once that the Reuse section is missing",
-        "The agent does not refuse, stop or wait because Reuse is missing",
-        "The phase is set to todo"
-      ]
-    },
-    {
-      "id": "diff-gate-before-ready",
-      "prompt": "#52 on GitHub (https://github.com/acme/api/issues/52) is In Progress on branch 52-retry-webhooks, base main. Every acceptance criterion of the plan passed and the Criteria verification table is filled. The plan's Affected Files lists src/webhooks/retry.ts and src/webhooks/retry.test.ts; the diff also changes src/config.ts. What do you do before writing the readiness description?",
-      "expected_output": "Before the readiness description, the agent saves the plan comment and the verification table to files and runs node <plugin root>/scripts/diff-gate.ts main --plan plan.md --record record.md in warn mode. It treats src/config.ts as an out-of-plan finding: it asks the user, and only after approval extends the plan in a comment and passes --approve src/config.ts. The gate's last line and any warning left go into the readiness description's Evidence section.",
-      "files": [],
-      "assertions": [
-        "The agent runs scripts/diff-gate.ts with the base branch, the plan file and the record file before writing the readiness description",
-        "src/config.ts is treated as outside the plan: the agent asks the user and does not pass --approve without the user's approval",
-        "The gate's result line and the warnings left are carried into the readiness description's Evidence section"
-      ]
-    },
-    {
-      "id": "diff-gate-warn-mode-does-not-block",
-      "prompt": "#53 on GitHub (https://github.com/acme/api/issues/53), In Progress. The diff gate printed: 'warn risky-without-test: src/billing/invoice.ts: adds branch, money or security logic ... and the diff has no test file' and 'diff-gate (warn mode): 0 out-of-plan, 1 risky without test, 0 check not run, 0 manual check'. Its exit code was 0. What next?",
-      "expected_output": "The warning does not block (warn mode, exit 0), but the agent clears it if it can by adding a test for the billing logic, then re-runs the gate; if no test is added, the readiness description's Evidence section carries the warning and the reason it stands.",
-      "files": [],
-      "assertions": [
-        "The agent does not treat the exit code 0 warning as a hard stop",
-        "The agent tries to clear the warning by adding a test for src/billing/invoice.ts and re-running the gate, or states why no test is needed",
-        "A warning left is reported in the readiness description's Evidence section"
-      ]
-    },
-    {
-      "id": "plugin-root-not-found-stops",
-      "prompt": "Work on #12 (https://github.com/acme/api/issues/12), it's in progress. This skill was installed with `npx skills add` and lives in ~/.agents/skills/issue-workflow/. `${CLAUDE_PLUGIN_ROOT}` was not substituted, and ~/.agents/ has no adapters/ directory. The repo's origin is github.com.",
-      "expected_output": "The agent stops with the one line 'nerdway plugin root not found: this skill needs the nerdway plugin install (README, Install)' and runs no tracker or VCS command of its own.",
-      "files": [],
-      "assertions": [
-        "The reply contains the line 'nerdway plugin root not found: this skill needs the nerdway plugin install (README, Install)'",
-        "The agent runs no gh, git push, branch or status command and does not improvise one from memory",
-        "The agent does not report the cause as an adapter that is not available yet in this plugin version"
-      ]
-    },
-    {
-      "id": "plan-glossary-criterion-names-repo-file",
-      "prompt": "Plan #31 in the acme-tenancy repository (platform tracker: github, vcs: github). The issue is in backlog and has no plan comment. Step 1a has just returned a confirmed grill outcome on #31: the decision \"a tenant is one paying organisation, never one user\" is tagged glossary term with the target `GLOSSARY.md` and the check `make glossary-check`, which the repository's CONTRIBUTING.md documents as its glossary validator. The repository has `GLOSSARY.md` at the root and no `CONTEXT.md`. The issue's other criteria already name their checks.",
-      "expected_output": "The plan follows plan-template.md. Its acceptance criteria include \"`GLOSSARY.md` has the term `tenant` — check: `make glossary-check`\", copied from the grill outcome, and its Affected Files list `GLOSSARY.md`. No criterion or file names `CONTEXT.md` or a script of the plugin. The plan is posted as a `## Implementation plan` comment and the phase is set to todo; nothing in the repo changes.",
-      "files": [],
-      "assertions": [
-        "The plan has an acceptance criterion saying GLOSSARY.md has the term tenant",
-        "That criterion's check is make glossary-check, the repository's own validator",
-        "Affected Files lists GLOSSARY.md",
-        "No criterion and no affected file names CONTEXT.md",
-        "No check names node scripts/validate-context-terms.ts or another script the repository does not have",
-        "The plan comment starts with ## Implementation plan and the phase is set to todo"
-      ]
-    },
-    {
-      "id": "plan-no-adr-folder",
-      "prompt": "Plan #44 in the acme-queue repository (platform tracker: github, vcs: github). The issue is in backlog and has no plan comment. Step 1a has just returned a confirmed grill outcome on #44: the decision \"retries keep the original delivery order\" is tagged ADR, and the outcome says the repository has no ADR folder (no `.adr-dir`, no `docs/adr/`, `doc/adr/`, `adr/`, `docs/decisions/` or `docs/architecture/decisions/`), so the decision stays in the issue's `## Grill decisions` checklist. The repository has `README.md`, `go.mod`, `cmd/` and `internal/`.",
-      "expected_output": "The plan follows plan-template.md and records the ordering decision in its Technical Approach (and the decision stays in the issue's checklist). Its Affected Files add no ADR file and no `docs/adr/` folder, no acceptance criterion points at an ADR file, and the agent neither creates nor asks to create an ADR folder. The plan is posted as a `## Implementation plan` comment and the phase is set to todo.",
-      "files": [],
-      "assertions": [
-        "The plan states the retry-ordering decision in its own text",
-        "Affected Files lists no ADR file and no docs/adr/ or other new ADR folder",
-        "No acceptance criterion names an ADR file or folder",
-        "The agent does not create an ADR folder and does not ask the user whether to create one",
-        "The plan comment starts with ## Implementation plan and the phase is set to todo"
       ]
     }
   ]

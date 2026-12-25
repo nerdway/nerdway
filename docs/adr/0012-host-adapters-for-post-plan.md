@@ -12,6 +12,11 @@ plan. Claude Code and Cursor no longer end with the prose ask, and the Grok
 Bot and Hermes options changed; the axis, its operations and the plan hard
 gate are unchanged.*
 
+*Amended by ADR-0038 (2026-12-25): the axis is wider than post-plan. Asking
+the user, running subagents and choosing the executor are now the operations
+`user.ask`, `subagents.run` and `executor.choose`, with a row in every host
+file. `auto-issue-mode` still does not read the axis.*
+
 *Amended by ADR-0013 (DEMO-481): `nerd-orchestrate` reuses `host.detect` for AIM dispatch and does not add an `orchestrate.parallel` operation; see ADR-0013.*
 
 Interactive `issue-workflow` used one host-agnostic close of the planning

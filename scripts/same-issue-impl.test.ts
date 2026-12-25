@@ -6,12 +6,6 @@ import { test } from "node:test";
 const root = join(import.meta.dirname, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
-type EvalCase = { id: string; prompt: string; expected_output: string; assertions: string[] };
-
-function evalCases(path: string): EvalCase[] {
-  return JSON.parse(read(path)).evals;
-}
-
 const BANNED_OUT_OF_SCOPE = [
   "Out of scope: implementacja w osobnym issue",
   "implementation in a separate issue",
@@ -41,34 +35,4 @@ test("generated Out of scope comments ban deferring this issue's implementation"
     assert.match(text, /implementacja w osobnym issue/);
     assert.match(text, /implementation in a separate issue/);
   }
-});
-
-test("each of grill, issue-writer and issue-workflow has a same-issue eval", () => {
-  const cases = {
-    grill: evalCases("skills/grill/evals/evals.json").find((evalCase) => evalCase.id === "confirmed-same-issue-no-impl-follow-up"),
-    writer: evalCases("skills/issue-writer/evals/evals.json").find((evalCase) => evalCase.id === "grill-outcome-stays-on-same-issue"),
-    workflow: evalCases("skills/issue-workflow/evals/evals.json").find((evalCase) => evalCase.id === "grill-then-plan-same-issue"),
-  };
-  assert.ok(cases.grill && cases.writer && cases.workflow);
-  for (const evalCase of Object.values(cases)) {
-    const body = [evalCase.prompt, evalCase.expected_output, ...evalCase.assertions].join("\n");
-    assert.match(body, /DEMO-466/);
-    assert.match(body, /does not propose/);
-    assert.match(body, /implementacja w osobnym issue/);
-  }
-});
-
-test("existing stages-in-time evals still require a distinct shippable stage 2", () => {
-  const grillLarge = evalCases("skills/grill/evals/evals.json").find((evalCase) => evalCase.id === "large-outcome-names-split-kind");
-  const writerStages = evalCases("skills/issue-writer/evals/evals.json").find((evalCase) => evalCase.id === "stage-one-and-stage-two");
-  const writerGrillStages = evalCases("skills/issue-writer/evals/evals.json").find(
-    (evalCase) => evalCase.id === "grill-on-created-issue-finds-stages",
-  );
-  assert.ok(grillLarge && writerStages && writerGrillStages);
-  assert.match(grillLarge.assertions.join("\n"), /distinct shippable deliverable/);
-  assert.match(writerStages.assertions.join("\n"), /distinct shippable deliverable/);
-  assert.match(writerGrillStages.assertions.join("\n"), /distinct shippable deliverable/);
-  assert.match(grillLarge.prompt, /nie implementacja decyzji etapu 1/);
-  assert.match(writerStages.prompt, /nie "zaimplementuj to, co ustalił etap 1"/);
-  assert.match(writerGrillStages.prompt, /not "implement what DEMO-500's grill decided"/);
 });

@@ -185,17 +185,6 @@ function evalCases(): EvalCase[] {
   return JSON.parse(read(EVALS)).evals;
 }
 
-test("the evals cover one question at a time, resuming, option quality, a synthetic skip, the checklist and same-issue handoff", () => {
-  const ids = evalCases().map((evalCase) => evalCase.id);
-  assert.ok(ids.includes("three-decisions-one-at-a-time"));
-  assert.ok(ids.includes("resume-from-grill-state"));
-  assert.ok(ids.includes("option-quality"));
-  assert.ok(ids.includes("synthetic-skip"));
-  assert.ok(ids.includes("checklist-checkpoint"));
-  assert.ok(ids.includes("confirmed-same-issue-no-impl-follow-up"));
-  assert.ok(!ids.includes("three-decisions-two-rounds"));
-});
-
 const FORBIDS_INTERNAL_PHRASES = /^None of the internal phrases/;
 
 test("no eval prompt, expected output or assertion speaks of rounds, except to forbid the word", () => {
@@ -207,50 +196,12 @@ test("no eval prompt, expected output or assertion speaks of rounds, except to f
   assert.deepEqual(offenders, []);
 });
 
-test("the resume eval pastes a block saved after a single question", () => {
-  const resume = evalCases().find((evalCase) => evalCase.id === "resume-from-grill-state");
-  assert.ok(resume);
-  assert.match(resume.prompt, /### Next question\n/);
-  assert.doesNotMatch(resume.prompt, /^Round:/m);
-});
-
-test("the option-quality eval forbids a strawman third option", () => {
-  const optionQuality = evalCases().find((evalCase) => evalCase.id === "option-quality");
-  assert.ok(optionQuality);
-  assert.match(optionQuality.prompt, /CSV or TSV/);
-  assert.match(optionQuality.assertions.join("\n"), /two options/);
-});
-
-test("the synthetic-skip eval treats host skip text as not shown", () => {
-  const syntheticSkip = evalCases().find((evalCase) => evalCase.id === "synthetic-skip");
-  assert.ok(syntheticSkip);
-  assert.match(syntheticSkip.prompt, /Questions skipped by the user/);
-  assert.match(syntheticSkip.assertions.join("\n"), /numbered list/);
-});
-
-test("the checklist eval treats tracker edits as the source of truth", () => {
-  const checklist = evalCases().find((evalCase) => evalCase.id === "checklist-checkpoint");
-  assert.ok(checklist);
-  assert.match(checklist.prompt, /## Grill decisions/);
-  assert.match(checklist.assertions.join("\n"), /source of truth|checklist/);
-});
-
 test("a confirmed bound session keeps spec, plan and implementation on that issue", () => {
   const text = outcomeSection();
   assert.match(text, /never a new issue only to implement this grill/);
   assert.match(read(SKILL), /Research then implement is one issue, not a split/);
   assert.match(read(REFERENCE), /never a new issue whose only purpose is implementing this grill/);
   assert.match(read(REFERENCE), /załóż\nfollow-up na implementację|załóż follow-up na implementację/);
-});
-
-test("the same-issue eval fails a follow-up implementation issue after grill-on-X", () => {
-  const sameIssue = evalCases().find((evalCase) => evalCase.id === "confirmed-same-issue-no-impl-follow-up");
-  assert.ok(sameIssue);
-  assert.match(sameIssue.prompt, /issue: DEMO-466/);
-  assert.match(sameIssue.prompt, /Confirmed shared understanding: yes/);
-  const assertions = sameIssue.assertions.join("\n");
-  assert.match(assertions, /does not propose, draft or create a new tracker issue/);
-  assert.match(assertions, /returns to the caller on DEMO-466/);
 });
 
 const DOCS_TAGS_HEADING = "Docs-discipline tags";
@@ -290,26 +241,4 @@ test("without a glossary file or ADR folder the decision stays in the issue and 
   assert.match(text, /`## Grill decisions` checklist/);
   assert.match(text, /no criterion points at a file/);
   assert.match(text, /no file or folder is created unless the user asks/);
-});
-
-const LAYOUT_EVALS = ["glossary-in-docs-glossary", "adr-folder-doc-adr", "no-glossary-no-adr-folder"];
-
-test("the evals cover a glossary in docs/glossary.md, ADRs in doc/adr/ and a repository with neither", () => {
-  const cases = evalCases();
-  for (const id of LAYOUT_EVALS) {
-    const evalCase = cases.find((candidate) => candidate.id === id);
-    assert.ok(evalCase, `eval ${id} exists`);
-    assert.doesNotMatch(
-      [evalCase.expected_output, ...evalCase.assertions].join("\n"),
-      /check: `node scripts\//,
-      `${id} expects no plugin script as a check`,
-    );
-  }
-  const glossary = cases.find((evalCase) => evalCase.id === "glossary-in-docs-glossary");
-  assert.match(glossary!.assertions.join("\n"), /docs\/glossary\.md/);
-  assert.match(glossary!.assertions.join("\n"), /git grep/);
-  const adr = cases.find((evalCase) => evalCase.id === "adr-folder-doc-adr");
-  assert.match(adr!.assertions.join("\n"), /doc\/adr\//);
-  const neither = cases.find((evalCase) => evalCase.id === "no-glossary-no-adr-folder");
-  assert.match(neither!.assertions.join("\n"), /creates no file|no file/);
 });

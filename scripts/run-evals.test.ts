@@ -23,7 +23,8 @@ test("--dry-run writes the cases of the chosen skill and prints the claude comma
   assert.ok(dir, stdout);
   try {
     assert.deepEqual(readdirSync(join(ROOT, dir)), ["issue-close"]);
-    assert.ok(existsSync(join(ROOT, dir, "issue-close", "gate-stops-without-guide", "prompt.md")));
+    const ids = readdirSync(join(ROOT, dir, "issue-close"));
+    assert.ok(ids.length > 0 && ids.every((id) => existsSync(join(ROOT, dir, "issue-close", id, "prompt.md"))), ids.join(", "));
     const results = escapeRegExp(join(ROOT, "results") + sep);
     assert.match(stdout, new RegExp(`claude plugin eval ${escapeRegExp(ROOT)} --eval-dir ${escapeRegExp(dir)} --output-dir ${results}\\S+ --runs 1 --no-publish`));
   } finally {

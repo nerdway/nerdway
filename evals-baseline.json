@@ -390,86 +390,6 @@
         "durationSeconds": 76
       }
     },
-    "issue-close--children-gate-passes-all-done": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.2373,
-        "turns": 5,
-        "durationSeconds": 35
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0698,
-        "turns": 2,
-        "durationSeconds": 24
-      }
-    },
-    "issue-close--children-gate-stops-open-child": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.2105,
-        "turns": 4,
-        "durationSeconds": 37
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.3333,
-        "costUsd": 0.0714,
-        "turns": 2,
-        "durationSeconds": 35
-      }
-    },
-    "issue-close--children-gate-unknown-phase-blocks": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.2109,
-        "turns": 6,
-        "durationSeconds": 30
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.25,
-        "costUsd": 0.0582,
-        "turns": 1,
-        "durationSeconds": 24
-      }
-    },
-    "issue-close--clickable-links-in-report": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.279,
-        "turns": 5,
-        "durationSeconds": 42
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.2,
-        "costUsd": 0.0733,
-        "turns": 2,
-        "durationSeconds": 29
-      }
-    },
-    "issue-close--gate-passes-not-needed": {
-      "with": {
-        "runs": 3,
-        "score": 0.6667,
-        "costUsd": 0.2332,
-        "turns": 5,
-        "durationSeconds": 30
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0734,
-        "turns": 2,
-        "durationSeconds": 21
-      }
-    },
     "issue-close--gate-passes-with-guide": {
       "with": {
         "runs": 3,
@@ -502,22 +422,6 @@
         "durationSeconds": 27
       }
     },
-    "issue-close--gate-stops-on-unverified-guide": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.1766,
-        "turns": 5,
-        "durationSeconds": 26
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.5,
-        "costUsd": 0.0707,
-        "turns": 2,
-        "durationSeconds": 28
-      }
-    },
     "issue-close--gate-stops-without-guide": {
       "with": {
         "runs": 3,
@@ -548,38 +452,6 @@
         "costUsd": 0.0785,
         "turns": 2,
         "durationSeconds": 42
-      }
-    },
-    "issue-close--readiness-gate-passes-manual-body": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.2333,
-        "turns": 5,
-        "durationSeconds": 33
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.25,
-        "costUsd": 0.0666,
-        "turns": 2,
-        "durationSeconds": 23
-      }
-    },
-    "issue-close--readiness-gate-passes-with-marker": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.234,
-        "turns": 5,
-        "durationSeconds": 27
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0602,
-        "turns": 1,
-        "durationSeconds": 18
       }
     },
     "issue-close--readiness-gate-stops-on-start-draft": {

@@ -10,7 +10,8 @@ the config's `gitlab` block and the checkout:
 - `<PROJECT>` — the project holding the issue: `<CODE_PROJECT>` for `#123`,
   the named one for `group/project#123` (see `## Issue ID`).
 - `<REPO>` — `<HOST>/<PROJECT>`, the value of every `-R`.
-- `<ENC>` — `<PROJECT>` with every `/` written `%2F`, for `glab api` paths.
+- `<ENC>`, `<CODE_ENC>` — `<PROJECT>` and `<CODE_PROJECT>` with every `/`
+  written `%2F`, for `glab api` paths.
 - `<n>` — the issue number (IID) without `#`.
 
 The project is the container, so `team.*` and `project.*` are `—`. Epics
@@ -116,7 +117,7 @@ resolves to nothing: stop and ask the user for the ID — never guess it.
 | `issue.update-description` | `glab issue update <n> -R <REPO> --description-file body.md` | replaces the whole description; keep a child's `Parent:` first line |
 | `issue.set-status` | the write recipe of the resolved strategy in `## Status strategies` | writes a canonical phase; never `in-progress` on the agent's own initiative |
 | `issue.comment` | `glab issue note <n> -R <REPO> --message "$(cat body.md)"` | markdown body; prints the note URL |
-| `issue.relate` | `glab api --hostname <HOST> --method POST "projects/<ENC>/issues/<n>/links" -f target_project_id=<ENC> -f target_issue_iid=<m> -f link_type=relates_to` | a `relates_to` link, available on GitLab Free and shown on both issues; `<m>` is the other issue's IID, and `target_project_id` takes the other project's `<ENC>` when it lives elsewhere. Not run: this machine has no GitLab project; the call follows the issue links API |
+| `issue.relate` | `glab api --hostname <HOST> --method POST "projects/<ENC>/issues/<n>/links" -f target_project_id=<ENC> -f target_issue_iid=<m> -f link_type=relates_to` | a `relates_to` link, available on GitLab Free and shown on both issues; `<m>` is the other issue's IID, and `target_project_id` takes the other project's URL-encoded path when it lives elsewhere. Not run: this machine has no GitLab project; the call follows the issue links API |
 | `status.list` | — | GitLab issues have only opened/closed; phases live in labels or marker comments |
 | `label.list` | `glab api --hostname <HOST> "projects/<ENC>/labels?per_page=100" --paginate` | the project's labels with those inherited from its groups; names in `.[].name` |
 | `label.create` | `glab label create -R <HOST>/<CODE_PROJECT> --name "<name>"` | only with the user's consent; HTTP 409, exit 1 when it already exists |
@@ -213,19 +214,18 @@ labels only. Several boards → ask which one.
 Active-list recipe for `issue.list-active` under `label`:
 
 ```bash
-glab api --hostname <HOST> "projects/<ENC>/issues?state=opened&per_page=100" --paginate \
+glab api --hostname <HOST> "projects/<CODE_ENC>/issues?state=opened&per_page=100" --paginate \
   | jq '[.[] | select(any(.labels[]; . == "<map.todo>" or . == "<map.in-progress>" or . == "<map.in-review>")) | {iid, title, labels, web_url}]'
 ```
 
 Under `comment` drop the `select`, then keep the issues whose phase
-(`issue.read-status`) is `todo`, `in-progress` or `in-review`. `<ENC>` here
-is `<CODE_PROJECT>` encoded.
+(`issue.read-status`) is `todo`, `in-progress` or `in-review`.
 
 Open-list recipe for `issue.list-open` under `label` — the same call without
 the label `select`, in tracker order:
 
 ```bash
-glab api --hostname <HOST> "projects/<ENC>/issues?state=opened&per_page=100" --paginate \
+glab api --hostname <HOST> "projects/<CODE_ENC>/issues?state=opened&per_page=100" --paginate \
   | jq '[.[] | {iid, title, labels, web_url}]'
 ```
 
@@ -240,7 +240,7 @@ Done-list recipe for `issue.list-done` under `label`, where a closed issue
 is `done`:
 
 ```bash
-glab api --hostname <HOST> "projects/<ENC>/issues?state=closed&updated_after=<SINCE>T00:00:00Z&per_page=100" --paginate \
+glab api --hostname <HOST> "projects/<CODE_ENC>/issues?state=closed&updated_after=<SINCE>T00:00:00Z&per_page=100" --paginate \
   | jq '[.[] | {iid, title, web_url}]'
 ```
 
@@ -289,10 +289,9 @@ map:
 
 ## Status strategies
 
-GitLab issues carry no state field beyond opened/closed, so `native` is not
-supported. `<value>` is `map[<phase>]`; the value read back is looked up in
-the map, following the rules of `adapters/statuses.md`. The `comment` read is
-spelled out below the table.
+GitLab issues carry no state field beyond opened/closed. `<value>` is
+`map[<phase>]`; the value read back is looked up in the map, following the
+rules of `adapters/statuses.md`.
 
 | Strategy | Read | Write |
 |----------|------|-------|
@@ -300,7 +299,9 @@ spelled out below the table.
 | `label` | `glab issue view <n> -R <REPO> --output json` — `state` `closed` → value `closed`; `opened` → the mapped names among `labels`, none → `open` | `closed` → `glab issue close <n> -R <REPO>`; a label `<value>` (not `open`) missing from `label.list` → stop: "label `<value>` does not exist — run `/board-setup`"; otherwise `glab issue update <n> -R <REPO> --unlabel '<mapped label on the issue>'` once per other mapped label the read found, plus `--label '<value>'` unless `<value>` is `open` (skip the update when neither applies), then `glab issue reopen <n> -R <REPO>` when the read found `closed` |
 | `comment` | the notes recipe of `issue.read`, then the marker-author check below | `glab issue note <n> -R <REPO> --message "Status: <value>"` |
 
-Marker-author check for the `comment` read. Walk the notes newest first and
+### comment
+
+Marker-author check. Walk the notes newest first and
 keep those whose first line is `Status: <value>`; for each in turn run
 
 ```bash
@@ -312,7 +313,7 @@ lower level or an HTTP 404 (not a member) skips that marker; any other
 failure (401, 403) → stop, phase unknown — the caller cannot verify authors.
 No marker left → `backlog`.
 
-Under `comment` anyone who can see an issue can comment on it — on a public
+Anyone who can see an issue can comment on it — on a public
 project, any signed-in user — so a marker counts only when its author can
 push to the project, the rule of `adapters/statuses.md`. Developer is the
 lowest role with push access; Guest, Planner and Reporter can comment but not

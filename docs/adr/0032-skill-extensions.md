@@ -1,5 +1,7 @@
 # ADR-0032: Skill extensions are Markdown steps a skill applies when their `when` fits
 
+*Amended by ADR-0039 (2026-12-26): a skill loads both slots with one command at its start, `scripts/skill-start.ts <skill>`, and applies the `after` ones after its last step.*
+
 ## Status
 
 Accepted (2026-12-18)

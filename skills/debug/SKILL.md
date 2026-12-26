@@ -9,11 +9,13 @@ description: >-
 
 # Debug
 
-**Skill extensions.** Before the first step run
-`node <base>/../../scripts/skill-extensions.ts load debug before`, with
-`<base>` this skill's base directory, and after the last step the same with
-`after`. Follow what it prints; a failed command or a missing script means no
-extensions.
+**Start-up.** Before the first step run
+`node <base>/../../scripts/skill-start.ts debug --ask-tool <tool>` once:
+`<base>` is this skill's base directory, `<tool>` the first of `SendToUser`,
+`clarify`, `AskUserQuestion`, `AskQuestion` you have (none: leave it out). It
+prints the platform, tracker roles, host, vault and skill extensions; apply the
+`before` ones now, the `after` ones after the last step. If it fails, go on
+without extensions.
 
 A failure nobody has explained yet is not a task to fix; it is a task to
 understand. The common move, trying the first plausible change and running the

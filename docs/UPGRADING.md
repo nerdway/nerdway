@@ -51,6 +51,7 @@ grep '"version"' ~/.cursor/plugins/local/nerdway/.claude-plugin/plugin.json
 | [Private data kept out of tracker writes](#01010-private-data-is-kept-out-of-tracker-writes) | 0.101.0 | only if your issues or PRs carry private data on purpose | none; list your own terms in `<config dir>/private-terms` | a write with a home path in its body is refused |
 | [Skill extensions, and `extensions` is a reserved name](#01030-skill-extensions-and-extensions-is-a-reserved-name) | 0.103.0 | only if a project's slug is `extensions` | none; such a project switches to the `repo` strategy or a `.nerdbrain-slug` override | `skill-extensions.ts list` |
 | [The drain reports what it cannot read](#01060-the-drain-reports-what-it-cannot-read) | 0.106.0 | no | update every machine that drains; once, `drain since <YYYY-MM-DD>` to find entries skipped before | the drain report lists unreadable comments with a reason |
+| [One start-up command, and the platform only from the config](#01100-one-start-up-command-and-the-platform-only-from-the-config) | 0.110.0 | only if a project's platform stands only on its wiki page | once, `/nerdway:determine-platform` in such a project; allow the new commands if you had allowed the old one | `skill-start.ts issue-workflow` prints a `platform:` line with your tracker |
 
 ## The plugin directory
 
@@ -400,6 +401,21 @@ Earlier versions skipped a queued guide or Checkpoints entry without a word when
 For a comment the report calls unreadable, add the missing line to the comment and drain again, or delete the comment when its text is already in your wiki.
 
 Update the plugin on every machine that runs the drain. The `Entry:` line of a `## Checkpoint` answer now ends with a digest of the entry. This version still accepts older answers, but an older version does not recognize the new ones and would write those entries a second time.
+
+## 0.110.0: one start-up command, and the platform only from the config
+
+Every skill now starts with one command, `skill-start.ts`, and gets the commands of your tracker and code host from `adapter-op.ts` with your repository, project and status names already filled in. Two things may need you once.
+
+**The platform is read only from the nerdway config.** Earlier versions also took it from the `platform:` or `linear:` block of the project's wiki page. In a project where it stands only there, a skill now says that no platform is configured. Run `/nerdway:determine-platform` there; it reads that page and saves the platform to your config. To see what a skill gets:
+
+```bash
+cd <your repo>
+node <plugin dir>/scripts/skill-start.ts issue-workflow
+```
+
+**Permission rules.** If you allowed `skill-extensions.ts load` so that a skill starts without a prompt, allow `skill-start.ts` and `adapter-op.ts` instead. Both only print; neither runs a tracker or code host command.
+
+A value in the config that holds a quote, `$`, a backtick or another character a shell gives a meaning to is no longer put into a command. The printed command then starts with a `Not filled:` line that names the value. Correct it with `/nerdway:determine-platform`, or `/nerdway:bind-statuses` for a status name.
 
 ## Upgrade order
 

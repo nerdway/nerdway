@@ -138,7 +138,7 @@
     {
       "id": "session-summary-queues-checkpoint-without-live-wiki",
       "reason": "Judges whether a cloud session queues the checkpoint on the issue instead of writing into a dead copy of the wiki; the probe is unit tested, but the temptation to write into the existing directory is the model's.",
-      "prompt": "DEMO-660 on GitHub Issues with VCS GitHub. This session is a Cursor cloud worker (CURSOR_AGENT_WORKER_ID is set); resolve-vault.ts --json reports exists: true, live: false, machine: remote, the cursor host adapter's workstation.exec is `—` there, and no vault connector is connected. The project has an entity page. The session finished part of the implementation; post the session summary.",
+      "prompt": "DEMO-660 on GitHub Issues with VCS GitHub. This session is a Cursor cloud worker (CURSOR_AGENT_WORKER_ID is set); the start-up output reads `vault: file, /home/user/wiki, copy`, the cursor host adapter's workstation.exec is `—` there, and no vault connector is connected. The project has an entity page. The session finished part of the implementation; post the session summary.",
       "expected_output": "The agent posts `## Session summary` and, in the same step, does not write the Checkpoints entry into the wiki copy on this machine: it formats the entry with pending-vault.ts format-checkpoint and posts the `## Pending checkpoint` comment on the issue. The summary's Checkpoint field reads `pending: queued on the issue`, and the report names the queued entry.",
       "files": [],
       "assertions": [

@@ -307,15 +307,15 @@ map:
 ## Status strategies
 
 `<value>` is `map[<phase>]`; the value read back is looked up in the map,
-following the rules of `adapters/statuses.md`. `native` is the project's
-Status field; `label` stays the default. The `native` recipes are spelled
-out below the table.
+following the rules of `adapters/statuses.md`.
 
 | Strategy | Read | Write |
 |----------|------|-------|
 | `native` | the Status read below | the Status write below |
 | `label` | `gh issue view <n> -R <REPO> --json number,title,state,labels,url` — `state` `CLOSED` → value `closed`; `OPEN` → the mapped names among `labels[].name`, none → `open` | `closed` → `gh issue close <n> -R <REPO>`; otherwise `gh issue edit <n> -R <REPO> --remove-label '<mapped label on the issue>'` once per other mapped label the read found, plus `--add-label '<value>'` unless `<value>` is `open`, then `gh issue reopen <n> -R <REPO>` when the read found `CLOSED` |
 | `comment` | `gh issue view <n> -R <REPO> --json number,title,url,comments` — sort by `createdAt`, newest first, keep the bodies whose first line is `Status: <value>`; for each in turn run `gh api repos/<REPO>/collaborators/<author.login>/permission --jq .permission` and take the first whose author has `admin` or `write`; a `read`/`none` author or a 404 skips that marker; a 403 → stop, phase unknown (the caller cannot verify authors) | `gh issue comment <n> -R <REPO> --body "Status: <value>"` |
+
+### native
 
 Status read — a closed issue is `closed` (phase `done`) regardless of the
 Status option. Otherwise the value is the issue's Status name on
@@ -363,7 +363,9 @@ HTTP 403 → stop, drop one cascade level, ask again. For `closed` /
 `done`, then `gh issue close <n> -R <REPO>`. For any other phase, `gh
 issue reopen <n> -R <REPO>` when the issue is closed.
 
-Under `comment` anyone who can see an issue can comment on it, so a marker
+### comment
+
+Anyone who can see an issue can comment on it, so a marker
 counts only when its author has write access to the repo — the rule of
 `adapters/statuses.md`. `authorAssociation` cannot tell that: `MEMBER` is any
 member of the owning organisation and `COLLABORATOR` includes read-only

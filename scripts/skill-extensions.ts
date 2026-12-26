@@ -1,8 +1,8 @@
-import { execFileSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { projectConfigLabel, projectConfigLocation } from "./lib/config-location.ts";
+import { repoRootOf } from "./lib/repo-root.ts";
 import {
   confirmInstall,
   confirmUpdate,
@@ -42,15 +42,6 @@ function refuse(errors: string[]): never {
 function argument(args: string[], name: string): string | undefined {
   const at = args.indexOf(name);
   return at === -1 ? undefined : args[at + 1];
-}
-
-function repoRootOf(dir: string): string {
-  try {
-    const top = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-    return top === "" ? dir : resolve(top);
-  } catch {
-    return dir;
-  }
 }
 
 function quoted(text: string): string {

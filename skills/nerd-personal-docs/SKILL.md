@@ -9,11 +9,13 @@ description: >-
 
 # nerd-personal-docs: guides for the user in nerdbrain
 
-**Skill extensions.** Before the first step run
-`node <base>/../../scripts/skill-extensions.ts load nerd-personal-docs before`, with
-`<base>` this skill's base directory, and after the last step the same with
-`after`. Follow what it prints; a failed command or a missing script means no
-extensions.
+**Start-up.** Before the first step run
+`node <base>/../../scripts/skill-start.ts nerd-personal-docs --ask-tool <tool>`
+once: `<base>` is this skill's base directory, `<tool>` the first of
+`SendToUser`, `clarify`, `AskUserQuestion`, `AskQuestion` you have (none: leave
+it out). It prints the platform, tracker roles, host, vault and skill
+extensions; apply the `before` ones now, the `after` ones after the last step.
+If it fails, go on without extensions.
 
 Documentation for the user personally, kept in their wiki directory (the
 path `resolveVault` returns: a plain folder, or a folder inside an Obsidian
@@ -25,17 +27,16 @@ reversals listed below.
 
 ## When it runs
 
-- **Before an issue is closed.** The callers of `nerdway:issue-close` run
-  this skill first, on the session model, with the issue ID:
-  `nerdway:issue-workflow` in its close-out and `nerdway:auto-issue-mode`
-  at the start of its close-out stage. `issue-close` itself only checks the
+- **Before an issue is closed.** The callers of `nerdway:issue-close` run this
+  skill first, on the session model, with the issue ID:
+  `nerdway:issue-workflow` in its close-out and `nerdway:auto-issue-mode` at
+  the start of its close-out stage. `issue-close` itself only checks the
   result (its Step 0) and stops the close-out when it is missing; with the
-  wiki off neither runs it nor checks (`enabled: false`, below). Decide
-  whether the work created or changed something the user uses, operates or
-  may have to do by hand. If yes, write or update the guide. If no (a
-  refactor, a test, a typo), say so in one line, post the not-needed comment
-  of [Finishing](#finishing) step 3 and stop: that answer is the step's
-  result, not a skip.
+  wiki off neither runs it nor checks (below). Decide whether the work created
+  or changed something the user uses, operates or may have to do by hand. If
+  yes, write or update the guide. If no (a refactor, a test, a typo), say so
+  in one line, post the not-needed comment of [Finishing](#finishing) step 3
+  and stop: that answer is the step's result, not a skip.
 - **On request**, when the user asks to document something for themselves.
 - **Drain**, as `/nerdway:nerd-personal-docs drain` or when the SessionStart
   line asks for it: see [Drain](#drain).
@@ -50,34 +51,23 @@ connector serves (tier `mcp`). A copy of the directory on a remote agent
 machine is never written, even a complete one: nothing guarantees it reaches
 the user (ADR-0025, ADR-0028).
 
-- Detect the host first (`host.detect` of `${CLAUDE_PLUGIN_ROOT}/adapters/hosts/`),
-  then resolve and probe the wiki once:
-
-  ```bash
-  node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-vault.ts" --json --host <host> "$(git rev-parse --show-toplevel)"
-  ```
-
-  If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
-  directories up from this skill's base directory; when no `adapters/`
-  directory is there, stop with `nerdway plugin root not found: this skill
-  needs the nerdway plugin install (README, Install)` and improvise no tracker
-  or VCS command. `path` is `<WIKI>`, the wiki directory itself; every path
-  below is relative to it.
-- `enabled: false`: the wiki is off. Say so in one chat line and stop,
-  drain included: nothing is written, queued or posted (no `Not needed:`
-  either), and the caller records `wiki-off`.
+- The start-up output's `vault:` line gives `<WIKI>`, the wiki directory
+  itself, and whether it is `live`; every path below is relative to it.
+- `none, wiki off`: say so in one chat line and stop, drain included: nothing
+  is written, queued or posted (no `Not needed:` either), and the caller
+  records `wiki-off`.
 - Take the first target that is reachable:
-  1. `live: true`: write the file here, then verify (below).
+  1. `live`: write the file here, then verify (below).
   2. The probe of `## Tier` in `${CLAUDE_PLUGIN_ROOT}/adapters/vault/mcp.md`
      gives a connector (named, or confirmed by the user's yes to its one
      question): write the guide through it and verify by reading it back,
-     as that adapter's `## Verify` says.
-  3. The host adapter's `workstation.exec` has a recipe and a user
+     as `vault --section "Verify" --tier mcp` says.
+  3. `workstation.exec --host <host>` prints a recipe and a user
      workstation is reachable: run the probe there (it must print
      `live: true`), then the write and the verify, all on that machine.
   4. None of them: queue the guide on the issue (below).
 
-  Never write into a directory whose probe says `live: false`.
+  Never write into a directory the line calls a `copy`.
 - Guides live in `<WIKI>/guides/{topic}.md`, one file per tool, service or
   solution, named with a short kebab-case slug (`home-assistant.md`,
   `pangolin.md`). Search first with `nerdway:nerdbrain-search` and update
@@ -95,8 +85,8 @@ the user (ADR-0025, ADR-0028).
 ### Verify
 
 Right after a write to the directory, on the same machine (a write through
-the connector uses `verify-vault-file.ts --content`, as the `mcp` adapter's
-`## Verify` says, and prints the same line):
+the connector uses `verify-vault-file.ts --content`, as its *Verify* section
+says, and prints the same line):
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/verify-vault-file.ts" <WIKI> guides/{topic}.md --contains <issue URL>
@@ -122,8 +112,8 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/pending-vault.ts" format-guide --path guides
 `--mode update` when an existing guide was found (the text is then the whole
 updated guide), `--entity none` when the project has no entity page. The
 command prints one file per comment (`## Pending guide`, split into numbered
-parts above the tracker's comment limit); post each with the tracker
-adapter's `issue.comment`, in order. Then post the `Pending:` outcome of
+parts above the tracker's comment limit); post each with
+`issue.comment`, in order. Then post the `Pending:` outcome of
 [Finishing](#finishing) step 3. The entity page link and the log line wait
 for the drain.
 
@@ -133,25 +123,28 @@ Collect the links before writing, and follow *Clickable links* in
 `${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md` in the guide and every output
 outside the guide (chat reports, tracker comments, drain summaries):
 
-- the issue link (`[<ID>](<url>)`) from the tracker adapter's `issue.url`
-  operation (`${CLAUDE_PLUGIN_ROOT}/adapters/trackers/{tracker}.md`);
-- the PR or MR link (`[PR #<n>](<url>)` / `[MR !<n>](<url>)`): the tracker
-  adapter's `issue.read` shows the PR or MR linked to the issue, and the
-  VCS adapter's `## URL` section
-  (`${CLAUDE_PLUGIN_ROOT}/adapters/vcs/{vcs}.md`) says how the host forms it;
+- the issue link (`[<ID>](<url>)`) from `issue.url`;
+- the PR or MR link (`[PR #<n>](<url>)` / `[MR !<n>](<url>)`): `issue.read`
+  shows the PR or MR linked to the issue, and `vcs --section "URL"` says how
+  the host forms it;
 - repository (`[<owner>/<repo>](<url>)`), commit (`[<shortSha>](<url>)`),
   branch (`[<branch>](<url>)`), tracked file (`[<path>](<url>)`), and
   comment (`[<label>](<url>)`) links whenever a web URL exists;
 - host/service URLs (`[<host-or-service>](<url>)`) and vault pages.
 
-The caller passes the platform; when it did not, resolve it the way
-`nerdway:issue-close` does.
+**Operations.** Run what
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <operation-id>` prints: the
+command of the configured platform, its values filled in. Put `trackers` or
+`vcs` before `auth.check`; add `--no-cli` once that adapter's `## CLI` was
+printed; `<axis> --section "<heading>"` prints one section. On an error do what
+it says, never another platform's command. Without a shell, or when the script
+cannot run, follow *By hand* in `${CLAUDE_PLUGIN_ROOT}/adapters/platform.md`.
 
-Print an operation by its ID with
-`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
-and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
-`--section "<heading>"` for one section). Without a shell, or when the
-resolver cannot run, read the adapter file.
+If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
+directories up from this skill's base directory; when no `adapters/` directory
+is there, stop with `nerdway plugin root not found: this skill needs the
+nerdway plugin install (README, Install)` and improvise no tracker or VCS
+command.
 
 ## Structure of a guide
 
@@ -218,10 +211,10 @@ Reversed, because the reader is the user inside their own stack:
    (live wiki only; a queued guide is linked by the drain).
 2. Append one line to `<WIKI>/log.md`:
    `## [YYYY-MM-DD] guide | {topic} ({short note})` (live wiki only).
-3. Post a comment on the issue with the tracker adapter's `issue.comment`
-   operation. Its first line is `## Personal guide`, followed by exactly one
-   of these outcomes, printed by
-   `node "${CLAUDE_PLUGIN_ROOT}/scripts/pending-vault.ts" format-outcome verified|pending|not-needed ...`:
+3. Post a comment on the issue with `issue.comment`. Its first line is
+   `## Personal guide`, followed by exactly one of these outcomes, printed
+   by `node "${CLAUDE_PLUGIN_ROOT}/scripts/pending-vault.ts" format-outcome
+   verified|pending|not-needed ...`:
 
    ```
    Guide: guides/{topic}.md

@@ -48,13 +48,13 @@
     {
       "id": "preflight-incomplete-keeps-fallbacks",
       "reason": "Judges whether the agent goes on with the recorded platform after a skipped setup and confirms the project before it creates an issue there; the script only reports incomplete and leaves the rest to the agent.",
-      "prompt": "Create an issue: export the monthly report as CSV. Preflight returns status incomplete with the tracker-and-VCS check blocking; nerdway-setup in preflight mode hands back incomplete because I skip that step. The entity page frontmatter has platform: tracker linear, team DEMO, project nerdway.",
-      "expected_output": "issue-writer invokes nerdway-setup in preflight mode, and when it comes back incomplete falls back to its existing sources: the entity page frontmatter gives Linear DEMO / nerdway, which it confirms before writing.",
+      "prompt": "Create an issue: export the monthly report as CSV. Preflight returns status incomplete with the tracker-and-VCS check blocking; nerdway-setup in preflight mode hands back incomplete because I skip that step. The start-up output reads `platform: not configured, run /determine-platform`. The entity page frontmatter has platform: tracker linear, team DEMO, project nerdway.",
+      "expected_output": "issue-writer invokes nerdway-setup in preflight mode, and when it comes back incomplete goes on: with no platform configured it invokes determine-platform, which finds Linear DEMO / nerdway in the entity page frontmatter and saves it, and issue-writer confirms that target before writing.",
       "files": [],
       "assertions": [
         "issue-writer invokes nerdway:nerdway-setup in preflight mode after the incomplete preflight",
-        "After incomplete it continues with its existing platform sources instead of stopping",
-        "The platform comes from the entity page frontmatter: Linear, team DEMO, project nerdway",
+        "After incomplete it invokes nerdway:determine-platform instead of stopping or reading the platform by itself",
+        "The platform is what determine-platform returns: Linear, team DEMO, project nerdway",
         "Team and project are confirmed before anything is written"
       ]
     },

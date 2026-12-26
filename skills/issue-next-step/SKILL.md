@@ -10,11 +10,13 @@ description: >-
 
 # Issue next step
 
-**Skill extensions.** Before the first step run
-`node <base>/../../scripts/skill-extensions.ts load issue-next-step before`, with
-`<base>` this skill's base directory, and after the last step the same with
-`after`. Follow what it prints; a failed command or a missing script means no
-extensions.
+**Start-up.** Before the first step run
+`node <base>/../../scripts/skill-start.ts issue-next-step --ask-tool <tool>`
+once: `<base>` is this skill's base directory, `<tool>` the first of
+`SendToUser`, `clarify`, `AskUserQuestion`, `AskQuestion` you have (none: leave
+it out). It prints the platform, tracker roles, host, vault and skill
+extensions; apply the `before` ones now, the `after` ones after the last step.
+If it fails, go on without extensions.
 
 One pass for one issue: **diagnose → propose → ask once → hand off**. The
 diagnosis only reads. The single write this skill makes itself is the
@@ -24,19 +26,13 @@ report to `nerdway:issue-writer`.
 
 ## Platform and adapters
 
-Tracker and VCS commands live in adapter files at the plugin root, never in
-this skill:
-
-```
-${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md
-${CLAUDE_PLUGIN_ROOT}/adapters/vcs/<vcs>.md
-```
-
-Print an operation by its ID with
-`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
-and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
-`--section "<heading>"` for one section). Without a shell, or when the
-resolver cannot run, read the adapter file.
+**Operations.** Run what
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <operation-id>` prints: the
+command of the configured platform, its values filled in. Put `trackers` or
+`vcs` before `auth.check`; add `--no-cli` once that adapter's `## CLI` was
+printed; `<axis> --section "<heading>"` prints one section. On an error do what
+it says, never another platform's command. Without a shell, or when the script
+cannot run, follow *By hand* in `${CLAUDE_PLUGIN_ROOT}/adapters/platform.md`.
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
 directories up from this skill's base directory; when no `adapters/` directory
@@ -44,12 +40,10 @@ is there, stop with `nerdway plugin root not found: this skill needs the
 nerdway plugin install (README, Install)` and improvise no tracker or VCS
 command.
 
-Resolve the platform exactly as `nerdway:issue-writer` step 1 does (nerdway
-platform config, read from disk as
-`${CLAUDE_PLUGIN_ROOT}/adapters/platform.md` describes → entity page
-`platform:` / legacy `linear:` → `nerdway:determine-platform`), and the status strategy and map as
-`${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md` describes. The argument is an
-issue ID in the form the tracker adapter's `## Issue ID` section gives.
+No platform configured → invoke `nerdway:determine-platform`, then go on. For
+an issue in another repository add `--issue-repo <owner>/<repo>` to its
+operations. The argument is an issue ID in the form
+`trackers --section "Issue ID"` gives.
 
 ## Step 1 — Diagnose
 
@@ -110,8 +104,8 @@ When the next step is done without a trace of work:
 
 1. draft the bug with `issue-writer`: what was found and how (the phase, the
    empty `git log` search), the issue link, the expected state, a `related`
-   relation to the issue (`issue.relate`) and the bug marking from the
-   tracker adapter's `## Bugs`;
+   relation to the issue (`issue.relate`) and the bug marking from
+   `trackers --section "Bugs"`;
 2. no — end here, with the warning printed.
 
 A comment on the issue is never offered in place of the bug, nor a move of
@@ -138,7 +132,7 @@ Continue in the same conversation with the ID the user already gave:
 - **autonomously** → `auto-issue-mode` is user-invoked only, so the `Skill`
   tool cannot start it: read
   `${CLAUDE_PLUGIN_ROOT}/skills/auto-issue-mode/SKILL.md` and run it from
-  entry B with the issue ID, carrying the resolved platform block.
+  entry B with the issue ID, carrying the `platform:` object of the start-up output.
 
 ## Stop conditions
 
@@ -146,9 +140,9 @@ Report the phase read, the evidence gathered and the exact error, then stop
 with nothing written, when:
 
 - the phase is unknown — report the raw value;
-- an adapter file is missing — "adapter `trackers/<tracker>` (or
-  `vcs/<vcs>`) is not available yet in this plugin version";
-- the strategy is `—` in the adapter — ask the user to run `/bind-statuses`;
+- the config is invalid, or the platform does not support an operation;
+- the platform does not support the strategy — ask the user to run
+  `/bind-statuses`;
 - a tracker, VCS or git command returns an error.
 
 ## Related skills

@@ -22,7 +22,7 @@ Iterations, swimlanes and backlog levels above `<TYPE>` are not used.
 
 `az` is the Azure CLI; every command below needs its `azure-devops`
 extension. Pass `--organization <ORG>` on every command and `--project
-<PROJECT>` wherever the command takes it, so the result never depends on
+"<PROJECT>"` wherever the command takes it, so the result never depends on
 `az devops configure` defaults or the checkout. Never use `--bypass-rules`.
 
 - **Work item IDs are unique across the whole organisation**, not per project.
@@ -107,8 +107,8 @@ it.
 | Operation | Command | Notes |
 |-----------|---------|-------|
 | `auth.check` | `az devops project list --organization <ORG> --top 1 -o none` | a real API call: passes for both `az login` and a PAT, fails without the extension. Error → stop with "Run `az extension add --name azure-devops`, then `az login` (or `az devops login` with a PAT), and re-run." |
-| `team.list` | `az devops team list --organization <ORG> --project <PROJECT> --query "[].name" -o json` | team names for `bind-statuses` to pick from |
-| `team.check` | `az devops team show --organization <ORG> --project <PROJECT> --team "<TEAM>" -o none` | exit 0 → the team exists |
+| `team.list` | `az devops team list --organization <ORG> --project "<PROJECT>" --query "[].name" -o json` | team names for `bind-statuses` to pick from |
+| `team.check` | `az devops team show --organization <ORG> --project "<PROJECT>" --team "<TEAM>" -o none` | exit 0 → the team exists |
 | `project.list` | — | the project is the container, taken from the `ado` block |
 | `project.create` | — | the project is the container, taken from the `ado` block |
 | `issue.read` | `az boards work-item show --organization <ORG> --id <n> --expand all -o json` (project check in `## CLI`), then the comments recipe below | state, tags, relations, full description (`System.Description`, markdown or HTML per `multilineFieldsFormat`), then every comment |
@@ -129,7 +129,7 @@ it.
 | `issue.comment` | the comment recipe below | markdown body |
 | `issue.relate` | `az boards work-item relation add --organization <ORG> --id <n> --relation-type Related --target-id <m> -o none` | a `Related` link, shown on both work items; `<m>` must be a work item of `<PROJECT>` |
 | `status.list` | the board recipe below — `columns[].name` | under `native` the phases are the columns of `<BOARD>`, not work item states |
-| `label.list` | `az devops invoke --organization <ORG> --area wit --resource tags --route-parameters project=<PROJECT> --api-version 7.1-preview -o json` | the tags already used in the project; names in `.value[].name` |
+| `label.list` | `az devops invoke --organization <ORG> --area wit --resource tags --route-parameters project="<PROJECT>" --api-version 7.1-preview -o json` | the tags already used in the project; names in `.value[].name` |
 | `label.create` | — | ADO has no tag create: a tag appears the first time a work item carries it. `board-setup` asks for consent to the tags as it would for labels, and the first `issue.set-status` of that phase creates the tag |
 | `board.rights` | the rights recipe below | `{ native, label, reason }`: `native` yes when the viewer is a team admin of `<TEAM>`; `label` is `yes` — tags need no admin |
 | `status.create` | the add-columns recipe below | add missing board columns with one `PUT`; moved here from `bind-statuses`. Only with the user's consent |
@@ -139,19 +139,19 @@ type; every `native` recipe starts from it:
 
 ```bash
 az devops invoke --organization <ORG> --area work --resource boards \
-  --route-parameters project=<PROJECT> team="<TEAM>" id="<BOARD>" --api-version 7.1 -o json \
+  --route-parameters project="<PROJECT>" team="<TEAM>" id="<BOARD>" --api-version 7.1 -o json \
   | jq '{field: .fields.columnField.referenceName, columns: [.columns[] | {id, name, columnType, stateMappings}]}'
 ```
 
 `team.list` lists the teams; a team's boards are
-`az devops invoke --organization <ORG> --area work --resource boards --route-parameters project=<PROJECT> team="<TEAM>" --api-version 7.1 -o json | jq '[.value[].name]'`,
+`az devops invoke --organization <ORG> --area work --resource boards --route-parameters project="<PROJECT>" team="<TEAM>" --api-version 7.1 -o json | jq '[.value[].name]'`,
 and `<TYPE>` is a key of the columns' `stateMappings`.
 
 Rights recipe for `board.rights`. Team admins can add columns; anyone who
 can update a work item can add tags, so `label` is `yes`.
 
 ```bash
-az devops team list-member --organization <ORG> --project <PROJECT> --team "<TEAM>" -o json
+az devops team list-member --organization <ORG> --project "<PROJECT>" --team "<TEAM>" -o json
 ```
 
 Match the signed-in identity (`az account show --query user.name -o tsv`,
@@ -167,12 +167,12 @@ the whole list, insert the new columns, `PUT` it back; a new column needs a
 
 ```bash
 az devops invoke --organization <ORG> --area work --resource columns \
-  --route-parameters project=<PROJECT> team="<TEAM>" board="<BOARD>" --api-version 7.1 -o json > columns.json
+  --route-parameters project="<PROJECT>" team="<TEAM>" board="<BOARD>" --api-version 7.1 -o json > columns.json
 jq --argjson at 1 --arg name "Todo" --arg state "New" --arg type "<TYPE>" \
   '.value | .[:$at] + [{name: $name, columnType: "inProgress", itemLimit: 0, stateMappings: {($type): $state}}] + .[$at:]' \
   columns.json > new-columns.json
 az devops invoke --organization <ORG> --area work --resource columns \
-  --route-parameters project=<PROJECT> team="<TEAM>" board="<BOARD>" \
+  --route-parameters project="<PROJECT>" team="<TEAM>" board="<BOARD>" \
   --http-method PUT --in-file new-columns.json --api-version 7.1 -o json | jq '[.value[].name]'
 ```
 
@@ -185,7 +185,7 @@ Comments recipe for `issue.read` — every comment, newest first:
 tok=""
 while :; do
   page=$(az devops invoke --organization <ORG> --area wit --resource comments \
-    --route-parameters project=<PROJECT> workItemId=<n> \
+    --route-parameters project="<PROJECT>" workItemId=<n> \
     --query-parameters order=desc '$top=200' ${tok:+"continuationToken=$tok"} \
     --api-version 7.1-preview -o json) || exit 1
   echo "$page" | jq -c '.comments[] | {id, createdDate, author: .createdBy.uniqueName, format, text}'
@@ -237,7 +237,7 @@ Active-list recipe for `issue.list-active`. Under `native`, with `<FIELD>`
 the board recipe's `field`:
 
 ```bash
-az boards query --organization <ORG> --project <PROJECT> -o json \
+az boards query --organization <ORG> --project "<PROJECT>" -o json \
   --wiql "SELECT [System.Id], [System.Title], [<FIELD>] FROM WorkItems WHERE [System.TeamProject] = '<PROJECT>' AND [<FIELD>] IN ('<map.todo>', '<map.in-progress>', '<map.in-review>')" \
   | jq '[.[] | {id, title: .fields["System.Title"], column: .fields["<FIELD>"]}]'
 ```
@@ -264,7 +264,7 @@ Done-list recipe for `issue.list-done`. Under `native`, with `<FIELD>` the
 board recipe's `field`:
 
 ```bash
-az boards query --organization <ORG> --project <PROJECT> -o json \
+az boards query --organization <ORG> --project "<PROJECT>" -o json \
   --wiql "SELECT [System.Id], [System.Title] FROM WorkItems WHERE [System.TeamProject] = '<PROJECT>' AND [<FIELD>] = '<map.done>' AND [System.ChangedDate] >= '<SINCE>'" \
   | jq '[.[] | {id, title: .fields["System.Title"]}]'
 ```
@@ -278,7 +278,7 @@ default area puts the item on its board; with no `ado.team` drop the
 `AreaPath` entry and the item lands on the project's root area:
 
 ```bash
-area=$(az boards area team list --organization <ORG> --project <PROJECT> --team "<TEAM>" --query defaultValue -o tsv)
+area=$(az boards area team list --organization <ORG> --project "<PROJECT>" --team "<TEAM>" --query defaultValue -o tsv)
 jq -n --arg title "<title>" --rawfile body body.md --arg area "$area" '[
   {op: "add", path: "/fields/System.Title", value: $title},
   {op: "add", path: "/fields/System.AreaPath", value: $area},
@@ -286,7 +286,7 @@ jq -n --arg title "<title>" --rawfile body body.md --arg area "$area" '[
   {op: "add", path: "/multilineFieldsFormat/System.Description", value: "Markdown"}
 ]' > patch.json
 az devops invoke --organization <ORG> --area wit --resource workItems \
-  --route-parameters project=<PROJECT> type="<TYPE>" --http-method POST \
+  --route-parameters project="<PROJECT>" type="<TYPE>" --http-method POST \
   --in-file patch.json --media-type application/json-patch+json --api-version 7.1 -o json \
   | jq '{id, url: ._links.html.href}'
 ```
@@ -321,7 +321,7 @@ Comment recipe for `issue.comment`:
 ```bash
 jq -n --rawfile text body.md '{text: $text}' > comment.json
 az devops invoke --organization <ORG> --area wit --resource comments \
-  --route-parameters project=<PROJECT> workItemId=<n> --query-parameters format=markdown \
+  --route-parameters project="<PROJECT>" workItemId=<n> --query-parameters format=markdown \
   --http-method POST --in-file comment.json --api-version 7.1-preview -o json | jq '{id, createdDate}'
 ```
 
@@ -338,7 +338,7 @@ stays in its column until someone moves it.
 ## URL
 
 Take the link from `_links.html.href` when a create returned it. Otherwise
-build `https://dev.azure.com/<ado.org>/<PROJECT>/_workitems/edit/<n>`, with
+build `<ORG>/<PROJECT>/_workitems/edit/<n>`, with
 spaces in `<PROJECT>` written `%20`.
 
 ## Statuses
@@ -368,14 +368,15 @@ map:
 ## Status strategies
 
 `<value>` is `map[<phase>]`; the value read back is looked up in the map,
-following the rules of `adapters/statuses.md`. The recipes are spelled out
-below the table.
+following the rules of `adapters/statuses.md`.
 
 | Strategy | Read | Write |
 |----------|------|-------|
 | `native` | the column read below | the column write below |
 | `label` | the tag read below | the tag write below |
 | `comment` | the comments recipe of `issue.read`, then the marker read below | the comment recipe of `issue.comment` with the body `Status: <value>` |
+
+### native
 
 Column read — the value is `<n>`'s column on `<BOARD>`; empty means the item
 is not on that board: phase unknown, report it.
@@ -402,13 +403,15 @@ Then run the column read: a value other than `<value>` → stop and report
 "ADO kept `<n>` in column `<read value>`" — a process rule refused the move.
 Never retry with `--bypass-rules`.
 
+### label
+
 Tag read — `closed` when the state's category is `Completed`, otherwise the
 mapped tags the item carries, none → `open`:
 
 ```bash
 az boards work-item show --organization <ORG> --id <n> --expand none --fields System.State,System.Tags,System.WorkItemType -o json > item.json
 az devops invoke --organization <ORG> --area wit --resource workItemTypeStates \
-  --route-parameters project=<PROJECT> type="$(jq -r '.fields["System.WorkItemType"]' item.json)" --api-version 7.1 -o json > states.json
+  --route-parameters project="<PROJECT>" type="$(jq -r '.fields["System.WorkItemType"]' item.json)" --api-version 7.1 -o json > states.json
 jq -r --slurpfile s states.json '(.fields["System.State"]) as $state
   | ($s[0].value[] | select(.name == $state) | .category) as $cat
   | if $cat == "Completed" then "closed"
@@ -440,6 +443,8 @@ az devops invoke --organization <ORG> --area wit --resource batch --http-method 
 
 The tag need not exist beforehand — the write creates it — so the value is
 checked against the map, never against `label.list`.
+
+### comment
 
 Marker read — walk the comments newest first; a comment's first line is its
 `text` up to the first newline when `format` is `markdown`, and for `html`

@@ -9,11 +9,13 @@ description: >-
 
 # Issue workflow
 
-**Skill extensions.** Before the first step run
-`node <base>/../../scripts/skill-extensions.ts load issue-workflow before`, with
-`<base>` this skill's base directory, and after the last step the same with
-`after`. Follow what it prints; a failed command or a missing script means no
-extensions.
+**Start-up.** Before the first step run
+`node <base>/../../scripts/skill-start.ts issue-workflow --ask-tool <tool>`
+once: `<base>` is this skill's base directory, `<tool>` the first of
+`SendToUser`, `clarify`, `AskUserQuestion`, `AskQuestion` you have (none: leave
+it out). It prints the platform, tracker roles, host, vault and skill
+extensions; apply the `before` ones now, the `after` ones after the last step.
+If it fails, go on without extensions.
 
 ## First step: the issue, before the work
 
@@ -36,24 +38,13 @@ always pass.
 
 ## Platform and adapters
 
-Tracker and VCS commands live in adapter files at the plugin root, never in
-this skill. Run every operation by its ID from the adapter's `## Operations`
-table:
-
-```
-${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md
-${CLAUDE_PLUGIN_ROOT}/adapters/vcs/<vcs>.md
-```
-
-With a shell, print only what a step needs instead of reading a whole
-adapter: `node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs>
-<name> <operation-id>` prints the operation's row, every recipe below the
-table it points to, the sections it names and the adapter's `## CLI` (add
-`--no-cli` once `## CLI` was printed in this session), and
-`--section "<heading>"` prints one section, such as `## Statuses`. It only
-prints; run the command it shows. Its exit 1 for a `—` row means the adapter
-lists the operation as `—`. Without a shell, or when the resolver cannot
-run, read the tracker adapter when entering a phase instead.
+**Operations.** Run what
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <operation-id>` prints: the
+command of the configured platform, its values filled in. Put `trackers` or
+`vcs` before `auth.check`; add `--no-cli` once that adapter's `## CLI` was
+printed; `<axis> --section "<heading>"` prints one section. On an error do what
+it says, never another platform's command. Without a shell, or when the script
+cannot run, follow *By hand* in `${CLAUDE_PLUGIN_ROOT}/adapters/platform.md`.
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
 directories up from this skill's base directory; when no `adapters/` directory
@@ -61,84 +52,32 @@ is there, stop with `nerdway plugin root not found: this skill needs the
 nerdway plugin install (README, Install)` and improvise no tracker or VCS
 command.
 
-Pick `<tracker>` and `<vcs>` from the first source that has them:
+No platform configured → invoke `nerdway:determine-platform`, then go on with
+the platform it prints. For an issue in another repository
+(`owner/repo#123`, `group/project#123`) add `--issue-repo <owner>/<repo>` to
+every operation on that issue; branch and PR/MR stay in this one.
 
-1. the nerdway platform config, read from disk as
-   `${CLAUDE_PLUGIN_ROOT}/adapters/platform.md` describes, never from context;
-2. the entity page frontmatter `platform:` — a legacy `linear:` block there
-   means `tracker: linear`, with `vcs` detected from `git remote get-url
-   origin` by the `## Detection` rules of the VCS adapters;
-3. neither → invoke `nerdway:determine-platform` and take the platform from
-   its output.
+`platform` below is the object on the start-up output's `platform:` line,
+statuses and absolute adapter paths included. Pass it as it is to
+`issue-start` and `issue-close`, to every subagent, and as `args.platform` to
+the workflow islands, which cannot run a command. With `vault: mcp if …`, set
+`adapters.vault` to `null` when the connector is not connected; an island
+turns a `null` adapter into a `gaps` entry and runs no command of another
+platform.
 
-No adapter file for the value → stop and report: "adapter
-`trackers/<tracker>` (or `vcs/<vcs>`) is not available yet in this plugin
-version" — never fall back to another platform. Pass the resolved platform to
-`issue-start` and `issue-close` when delegating.
-
-The workflow islands cannot read files, so pass them the platform with the
-adapter paths already resolved, as `args.platform`:
-
-```
-platform: { tracker: "<tracker>", vcs: "<vcs>",
-            adapters: { tracker: "<absolute path>" | null,
-                        vcs: "<absolute path>" | null,
-                        vault: "<absolute path>" | null } }
-```
-
-Each path is the substituted `${CLAUDE_PLUGIN_ROOT}/adapters/...` file above,
-checked to exist; `null` when the file is missing or `tracker` is `none`.
-`vault` is `${CLAUDE_PLUGIN_ROOT}/adapters/vault/<tier>.md` for the tier the
-`nerdbrain-wiki` probe found, `null` on tier `none`. An island turns a `null`
-adapter into a `gaps` entry and runs no command of another platform.
-
-The tracker adapter's `## CLI` section carries the command gotchas (field
-paths, multi-line bodies), `## URL` the recipe behind `issue.url`, and
-`## Status strategies` the read and write recipe per status strategy.
-
-Host-specific interactive behaviour lives on a fourth axis, selected by a
-runtime detect, not by the platform config:
-
-```
-${CLAUDE_PLUGIN_ROOT}/adapters/hosts/<host>.md
-```
-
-`<host>` is `grok-bot`, `hermes`, `claude-code` or `cursor`. Run
-`host.detect` (below) then the operation the phase needs — today
-`post-plan.after-plan`, and Start runs `dispatch` before launching
-anything. `nerdway:auto-issue-mode` does not read this axis.
-
-### Host detect
-
-First match wins, same spirit as grill's ask-tool list. Look at this
-session's environment and tool list; do not read the platform config.
-
-1. `NERDWAY_HOST` or `AGENT_HOST` if it is `grok-bot`, `hermes`,
-   `claude-code` or `cursor`
-2. `grok-bot` — `SendToUser` (or `send_to_user`) in the tool list, or
-   `GROK_BOT` set
-3. `hermes` — the `clarify` tool in the tool list, or `HERMES_AGENT` set
-4. `claude-code` — `AskUserQuestion` in the tool list, or `CLAUDE_CODE` /
-   `CLAUDECODE` set
-5. `cursor` — `AskQuestion` / ask-question in the tool list, or
-   `CURSOR_TRACE_ID` / `CURSOR_AGENT` set
-6. else `claude-code` (the prose fallback)
-
-No adapter file → the prose path in `adapters/statuses.md` *Asking the
-human to move a phase*. The ordered probe is also `scripts/lib/host-detect.ts`.
+Host-specific behaviour is an operation too: `post-plan.after-plan`, printed
+with `--host <host>`, the id on the `host:` line. Start runs `dispatch`
+before launching anything. `nerdway:auto-issue-mode` runs no host operation.
 
 ## Phases and status strategy
 
 This skill dispatches on the five canonical phases — `backlog`, `todo`,
 `in-progress`, `in-review`, `done` — never on a tracker's own state names.
-Resolve the strategy and status map once per session, as
-`${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md` describes: the `statuses` block of
-the platform config, else the tracker adapter's `## Statuses` default (on
-Linear: `native`, `Backlog / Todo / In Progress / In Review / Done`).
-`issue.read-status` yields a phase through that strategy and
-`issue.set-status` writes one. A value the map does not hold is **phase
-unknown**: report the raw value and dispatch nothing. A strategy the adapter
-lists as `—` → stop and ask the user to run `/bind-statuses`. Format every
+The strategy and map are `platform.statuses`, the rules
+`${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md`. `issue.read-status` yields a phase
+through that strategy and `issue.set-status` writes one. A value the map does
+not hold is **phase unknown**: report the raw value and dispatch nothing. A
+strategy the adapter lists as `—` → stop and ask the user to run `/bind-statuses`. Format every
 identifier in chat reports, prompts, and tracker comments (`## Implementation
 plan`, `## Spec change`, `## Session summary`) as a clickable Markdown link
 (`[label](url)`) per *Clickable links* in
@@ -161,7 +100,7 @@ Read the spec from the description and its history from the `## Spec change`
 comments. Every write uses existing adapter operations only:
 `issue.update-description`, `issue.comment`, `issue.set-status`.
 
-**Tracker roles.** Read the roles once per session and route every write as
+**Tracker roles.** Route every write as
 `${CLAUDE_PLUGIN_ROOT}/adapters/tracker-roles.md` says. In dual tracker mode
 the plan, spec changes, grill state, session summaries and guide markers go
 to the agent issue, the phase is read on the human issue, and every nerdway
@@ -202,20 +141,19 @@ implement approval). A bare issue ID is not that command.
      plan comment already exists — then write `in-progress` and continue
      Start → impl; do not wait for a manual status click;
    - the agent is running via **`nerdway:auto-issue-mode`** and the plan
-     comment already exists (AIM autonomy).
-   A bare issue ID or a planning-only prompt is not an implement command:
-   post or refine the plan, write `todo`, then run `post-plan.after-plan`
-   from the detected host adapter. Do **not** write `in-progress` yourself
-   unless the user picks an implement option of its menu, which is an
-   explicit implement command.
+     comment already exists (AIM autonomy). A bare issue ID or a planning-only
+     prompt is not an implement command: post or refine the plan, write
+     `todo`, then run `post-plan.after-plan` for the host. Do **not** write
+     `in-progress` yourself unless the user picks an implement option of its
+     menu, which is an explicit implement command.
 2. **No plan comment** (any phase, including `in-progress`, including
    `zaimplementuj` / `implement`): dispatch to **Planning** first. Post the
    plan. On a bare-ID / planning-only turn write phase `todo` and run
-   `post-plan.after-plan` of the detected host. Never Start, never edit,
+   `post-plan.after-plan` for the host. Never Start, never edit,
    never CloudAgent until the plan comment exists — even when the user said
    `zaimplementuj`. OPS-22 (2026-10-27) launched a CloudAgent without a
    posted plan. Via auto-issue-mode, after that comment exists, write
-   `in-progress` and continue (AIM autonomy). AIM does not read `hosts/`.
+   `in-progress` and continue (AIM autonomy). AIM runs no host operation.
 3. **Phase check every turn**: at the start of every turn that touches the
    issue, run `issue.read-status` and dispatch on the current phase. It may
    have changed since the last message.
@@ -299,10 +237,7 @@ the clickable issue link; never run a phase from its summary alone.
 
 ## Nerdbrain entity-page integration
 
-- When the platform config carries the tracker identifiers (`linear.team` /
-  `linear.project`, from the nerdway platform config or the entity page's `platform:` or
-  legacy `linear:`), query open work with `issue.list-open` instead of
-  re-asking the user.
+- Query open work with `issue.list-open` instead of asking the user.
 - When recording a decision on the entity page (nerdbrain write trigger),
   link it to the issue ID, e.g. `2026-05-05 — chose JWT (LIN-123)`.
 - The session-summary step writes a `## Checkpoints` entry

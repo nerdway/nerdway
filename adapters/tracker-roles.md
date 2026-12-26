@@ -8,13 +8,10 @@ to one tracker as below (**single-tracker mode**).
 
 ## Read the roles
 
-```bash
-node "<plugin root>/scripts/tracker-roles.ts" roles "$(git rev-parse --show-toplevel)"
-```
-
-stdout is `{"mode":"single"|"dual","human":"<id>","agent":"<id>"}`. Exit 3
-and 4 mean what they mean in `adapters/platform.md`. Each role uses its own
-adapter under `adapters/trackers/` and the identifier block of that platform.
+The `roles:` line of a skill's start-up output names them; on its own:
+`node "<plugin root>/scripts/tracker-roles.ts" roles "$(git rev-parse --show-toplevel)"`.
+`adapter-op.ts` prints for the human tracker, with `--role agent` for the
+agent tracker.
 
 ## People's text is never touched
 

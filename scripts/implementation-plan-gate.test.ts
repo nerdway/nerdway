@@ -48,14 +48,12 @@ test("issue-workflow writes in-progress after an implement command when the plan
 
 test("issue-workflow post-plan branches on the detected host", () => {
   const skill = `${compact("skills/issue-workflow/SKILL.md")} ${compact("skills/issue-workflow/planning.md")}`;
-  assert.match(skill, /adapters\/hosts/);
-  assert.match(skill, /host\.detect/);
-  assert.match(skill, /post-plan\.after-plan/);
+  assert.match(skill, /run `post-plan\.after-plan` for the host/);
   assert.match(skill, /SendToUser/);
   assert.match(skill, /AskUserQuestion/);
   assert.match(skill, /AskQuestion/);
   assert.match(skill, /after-plan\.md/);
-  assert.match(skill, /AIM does not read `hosts\/`/);
+  assert.match(skill, /On \*\*`nerdway:auto-issue-mode`\*\*, run no host operation/);
 });
 
 test("the after-plan menu writes in-progress only for an implement pick with a plan comment", () => {
@@ -87,7 +85,7 @@ test("a menu pick on Claude Code or Cursor is the executor choice, and dispatch 
 });
 
 test("auto-issue-mode does not read the hosts axis", () => {
-  const aim = read("skills/auto-issue-mode/SKILL.md");
+  const aim = read("skills/auto-issue-mode/SKILL.md").split("\n\n").filter((paragraph) => !paragraph.startsWith("**Start-up.**")).join("\n\n");
   assert.doesNotMatch(aim, /adapters\/hosts/);
   assert.doesNotMatch(aim, /host\.detect/);
   assert.doesNotMatch(aim, /post-plan\.after-plan/);

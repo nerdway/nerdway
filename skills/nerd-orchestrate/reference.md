@@ -5,9 +5,8 @@ runtime skill points here; follow the SKILL.md gates.
 
 ## Native ask
 
-Same spirit as grill and as `issue-workflow`'s host detect. First match
-wins: `SendToUser` → Grok Bot widget; `AskUserQuestion` → Claude Code;
-`AskQuestion` → Cursor. No native tool → numbered list in chat. "tak",
+The tool `user.ask --host <host>` prints for the host on the start-up
+output's `host:` line. No native tool → numbered list in chat. "tak",
 "yes" or "1" always picks option 1 (the recommendation). A synthetic skip
 (`Questions skipped by the user`, no other user text) is not an answer:
 re-ask as the numbered list; do not invent a choice.

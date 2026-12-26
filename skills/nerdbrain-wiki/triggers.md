@@ -1,9 +1,9 @@
 # Write triggers of the entity page
 
 When to write the project's entity page, `<WIKI>/entities/projects/<slug>.md`.
-`SKILL.md` of this skill is how; this file is when. Only with the wiki on
-(`enabled: true` from `resolve-vault.ts --json`) and a tier other than
-`none`: with the wiki off nothing here fires.
+`SKILL.md` of this skill is how; this file is when. Only with a tier
+other than `none` on the start-up output's `vault:` line: with the wiki off
+nothing here fires.
 
 ## Triggers
 

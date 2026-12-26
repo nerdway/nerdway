@@ -143,7 +143,7 @@ console.log(estimateText(estimateRun(caseNames(chosen.files), runShape(args.pass
 
 const agentVariable = agentSessionVariable(process.env);
 if (agentVariable !== undefined && !args.dryRun) {
-  const typed = process.argv.slice(2).map((arg) => (/^[\w./:=,@-]+$/.test(arg) ? arg : `"${arg}"`));
+  const typed = process.argv.slice(2).map((arg) => (/^[\w./:=,@-]+$/.test(arg) ? arg : `'${arg.replaceAll("'", "'\\''")}'`));
   console.error(`error: this is an agent session (${agentVariable} is set), and an agent never starts a paid run. A person can start it in their own terminal, at the estimated cost above:\n\n  ${["node scripts/run-evals.ts", ...typed].join(" ")}`);
   process.exit(2);
 }

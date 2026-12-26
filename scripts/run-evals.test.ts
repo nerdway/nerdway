@@ -172,9 +172,14 @@ test("in an agent session it starts nothing and prints the command for a person 
   assert.equal(status, 2);
   assert.match(stdout, /estimate: 6 session\(s\).*about \$1\.50/);
   assert.match(stderr, /CLAUDECODE is set/);
-  assert.match(stderr, /node scripts\/run-evals\.ts --skill alpha --case "alpha--\*" --runs 3/);
+  assert.match(stderr, /node scripts\/run-evals\.ts --skill alpha --case 'alpha--\*' --runs 3/);
   assert.doesNotMatch(stderr, /could not start claude/);
   assert.equal(existsSync(join(root, "eval-cases")), false);
+});
+
+test("the printed command keeps every argument literal in a shell", () => {
+  const { stderr } = runIn(pluginCopy(), ["--skill", "alpha", "--model", "$(touch x) `y` it's"], AGENT);
+  assert.ok(stderr.includes(`--model '$(touch x) \`y\` it'\\''s'`), stderr);
 });
 
 test("--dry-run still works in an agent session", () => {

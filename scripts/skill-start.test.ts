@@ -3,13 +3,14 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { stringify } from "./lib/yaml.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const cli = join(root, "scripts", "skill-start.ts");
+const WIKI = resolve("/");
 
 const GITHUB = { tracker: "github", vcs: "github", github: { owner: "acme", repo: "widgets", project: "1" }, pr: { base_branch: "develop" } };
 const LABELS = { strategy: "label", map: { backlog: "open", todo: "status::todo", "in-progress": "status::in-progress", "in-review": "status::in-review", done: "closed" } };
@@ -52,7 +53,7 @@ const adapter = (axis: string, name: string) => join(root, "adapters", axis, `${
 const extension = (when: string, body: string) => `---\nwhen: ${when}\n---\n\n${body}\n`;
 
 test("without extensions it prints exactly the four facts, the platform as one JSON object", () => {
-  const { base, lines } = project({ config: GITHUB, env: { NERDWAY_WIKI: "/" } });
+  const { base, lines } = project({ config: GITHUB, env: { NERDWAY_WIKI: WIKI } });
   const [platform, ...rest] = lines("--ask-tool", "AskUserQuestion");
   assert.deepEqual(JSON.parse(platform.replace(/^platform: /, "")), {
     tracker: "github",
@@ -61,7 +62,7 @@ test("without extensions it prints exactly the four facts, the platform as one J
     statuses: LABELS,
     adapters: { tracker: adapter("trackers", "github"), vcs: adapter("vcs", "github"), vault: adapter("vault", "file") },
   });
-  assert.deepEqual(rest, [`roles: single, tracker github${ISSUE_REPO}`, "host: claude-code", "vault: file, /, live"]);
+  assert.deepEqual(rest, [`roles: single, tracker github${ISSUE_REPO}`, "host: claude-code", `vault: file, ${WIKI}, live`]);
   assert.ok(base.length > 0);
 });
 
@@ -120,18 +121,18 @@ test("the ask tool names the host, else the environment does, else Claude Code i
 test("every vault state has its own line", () => {
   const vaultOf = (setup: Setup) => project(setup).lines().find((line) => line.startsWith("vault: "));
   assert.equal(vaultOf({}), "vault: none, wiki off");
-  assert.equal(vaultOf({ env: { NERDWAY_WIKI: "/", NERDWAY_MACHINE: "remote" } }), "vault: file, /, copy");
-  assert.equal(vaultOf({ env: { NERDWAY_WIKI: "/", NERDWAY_MACHINE: "remote", NERDWAY_WIKI_CONNECTOR: "notes" } }), 'vault: file, /, copy, writes through connector "notes" when it is connected');
+  assert.equal(vaultOf({ env: { NERDWAY_WIKI: WIKI, NERDWAY_MACHINE: "remote" } }), `vault: file, ${WIKI}, copy`);
+  assert.equal(vaultOf({ env: { NERDWAY_WIKI: WIKI, NERDWAY_MACHINE: "remote", NERDWAY_WIKI_CONNECTOR: "notes" } }), `vault: file, ${WIKI}, copy, writes through connector "notes" when it is connected`);
   assert.equal(vaultOf({ env: { NERDWAY_WIKI: "/no/such/dir", NERDWAY_WIKI_CONNECTOR: "notes" } }), 'vault: mcp if connector "notes" is connected, else none');
   assert.equal(vaultOf({ env: { NERDWAY_WIKI: "/no/such/dir" } }), `vault: no directory, probe for a connector as \`## Tier\` of ${adapter("vault", "mcp")} says`);
   assert.match(vaultOf({ defaults: { wiki: { enabled: "perhaps" } } }) ?? "", /^vault: none, invalid wiki config$/);
 });
 
 test("a chat host named by the ask tool makes the wiki directory a copy", () => {
-  const { lines } = project({ env: { NERDWAY_WIKI: "/", NERDWAY_MACHINE: "" } });
+  const { lines } = project({ env: { NERDWAY_WIKI: WIKI, NERDWAY_MACHINE: "" } });
   const vaultOf = (output: string[]) => output.find((line) => line.startsWith("vault: "));
-  assert.equal(vaultOf(lines("--ask-tool", "SendToUser")), "vault: file, /, copy");
-  assert.equal(vaultOf(lines("--ask-tool", "AskUserQuestion")), "vault: file, /, live");
+  assert.equal(vaultOf(lines("--ask-tool", "SendToUser")), `vault: file, ${WIKI}, copy`);
+  assert.equal(vaultOf(lines("--ask-tool", "AskUserQuestion")), `vault: file, ${WIKI}, live`);
 });
 
 test("the extensions of both slots follow the facts, and one that is switched off is left out", () => {

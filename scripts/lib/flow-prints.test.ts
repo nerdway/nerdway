@@ -70,6 +70,6 @@ test("the counted text is what the real command prints", () => {
 
 test("the counted start-up output names an example directory, never this machine", () => {
   const printed = flowPrints(root, budget.flows[0], budget.flows[0].files.map(read));
-  assert.ok(printed.includes(`${EXAMPLE_ROOT}/adapters/trackers/github.md`));
-  assert.ok(!printed.includes(root));
+  assert.ok(printed.includes(JSON.stringify(join(EXAMPLE_ROOT, "adapters", "trackers", "github.md"))));
+  assert.ok(!printed.includes(JSON.stringify(root).slice(1, -1)));
 });

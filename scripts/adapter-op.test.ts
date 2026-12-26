@@ -315,6 +315,68 @@ test("the Azure DevOps column recipes come with the board recipe they call", () 
   assert.match(result.text, /^Column write/m);
 });
 
+function unquotedPlaceholders(command: string, placeholder: RegExp): string[] {
+  const contexts: ("bare" | "single" | "double")[] = ["bare"];
+  const found: string[] = [];
+  for (let at = 0; at < command.length; at += 1) {
+    const context = contexts.at(-1);
+    const char = command[at];
+    if (context === "single") {
+      if (char === "'") contexts.pop();
+    } else if (char === "\\") at += 1;
+    else if (char === '"') {
+      if (context === "double") contexts.pop();
+      else contexts.push("double");
+    } else if (char === "$" && command[at + 1] === "(") {
+      contexts.push("bare");
+      at += 1;
+    } else if (context === "bare") {
+      if (char === "'") contexts.push("single");
+      else if (char === "(") contexts.push("bare");
+      else if (char === ")" && contexts.length > 1) contexts.pop();
+      const match = placeholder.exec(command.slice(at));
+      if (match?.index === 0) found.push(match[0]);
+    }
+  }
+  return found;
+}
+
+function commandsOf(source: string): string[] {
+  const fences = [...source.matchAll(/^```(?:bash|powershell)\n([\s\S]*?)^```$/gm)].map((match) => match[1]);
+  const spans = [...source.replace(/^```[\s\S]*?^```$/gm, "").matchAll(/`([^`]+)`/g)].map((match) => match[1].replaceAll("\\|", "|"));
+  return [...fences, ...spans.filter((span) => /^(?:gh|glab|linearis|acli|az|git|jq|node|--?[a-z])\b/.test(span))];
+}
+
+test("the quote scanner sees through nesting", () => {
+  const found = (command: string) => unquotedPlaceholders(command, /<P>/);
+  assert.deepEqual(found("tool --p <P>"), ["<P>"]);
+  assert.deepEqual(found("tool --p \"<P>\" '<P>' \"a \\\" <P>\""), []);
+  assert.deepEqual(found("x=\"$(tool <P>)\""), ["<P>"]);
+  assert.deepEqual(found("x=$(tool '<P>') <P>"), ["<P>"]);
+});
+
+test("every placeholder whose value may hold spaces is quoted in every adapter command", () => {
+  const names: Record<string, string> = {
+    "adapters/trackers/linear.md": "PROJECT",
+    "adapters/trackers/ado.md": "PROJECT|TEAM|BOARD|TYPE",
+    "adapters/trackers/jira.md": "TYPE",
+    "adapters/vcs/ado.md": "project",
+  };
+  const offenders: string[] = [];
+  for (const { where, source } of adapters().filter((adapter) => /trackers|vcs/.test(adapter.where))) {
+    const placeholder = new RegExp(`<(?:map\\.[a-z-]+${names[where] === undefined ? "" : `|${names[where]}`})>`);
+    for (const command of commandsOf(source)) {
+      for (const name of unquotedPlaceholders(command, placeholder)) offenders.push(`${where}: ${name} in ${command.slice(0, 80)}`);
+    }
+  }
+  assert.deepEqual(offenders, []);
+});
+
+test("Linear names the mapped states in its commands, with no placeholder of its own for them", () => {
+  const source = readFileSync(join(root, "adapters", "trackers", "linear.md"), "utf8");
+  assert.doesNotMatch(source, /<(?:active|open) states>|<backlog state>/);
+});
+
 test("no operation prints any text of its signature, so a skill reads as much as before", () => {
   const contract = JSON.parse(readFileSync(join(root, "workflow-graph.json"), "utf8")) as GraphContract;
   for (const { where, source } of adapters()) {

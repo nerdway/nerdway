@@ -3,25 +3,31 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { agentSessionVariable } from "./lib/agent-session.ts";
 import { toNativeCases } from "./lib/eval-cases.ts";
-import { claudeArgs, parseRunArgs, passthroughValue } from "./lib/eval-run.ts";
-import { AGGREGATE_FILE, BASELINE_FILE, buildBaseline, checkBaselineShape, compareToBaseline, parseAggregate, summarise, type Baseline } from "./lib/eval-usage.ts";
-import { findEvalsFiles, readEvalsFile, type SkillEvalsFile } from "./types/evals.ts";
+import { claudeArgs, parseRunArgs, passthroughValue, runShape, type RunArgs } from "./lib/eval-run.ts";
+import { caseNames, changedSkills, estimateRun, estimateText, selectCases } from "./lib/eval-select.ts";
+import { AGGREGATE_FILE, BASELINE_FILE, compareToBaseline, parseAggregate, recordRun, summarise, withoutVerdict, type Baseline } from "./lib/eval-usage.ts";
+import { checkBaselineFile, findEvalsFiles, readEvalsFile, type SkillEvalsFile } from "./types/evals.ts";
 
-const USAGE = `usage: node scripts/run-evals.ts [--skill <name>]... [--dry-run] [--keep-cases]
+const USAGE = `usage: node scripts/run-evals.ts [--skill <name>]... [--case <pattern>]... [--all] [--dry-run] [--keep-cases]
        [--record-baseline | --compare-baseline [--results <dir>]] [claude plugin eval options]
 
 Converts skills/*/evals/evals.json into claude plugin eval cases under eval-cases/<stamp>/,
-runs them against this plugin and writes the results to results/<stamp>/.
+runs them against this plugin and writes the results to results/<stamp>/. Without --skill, --case
+or --all it takes the skills whose files differ from main, uncommitted changes included.
+A run costs money and is started by a person: in an agent session only --dry-run and --results work.
   --skill <name>   run only this skill (repeatable, or comma-separated)
-  --dry-run        write the cases and print the command, run nothing
+  --case <pattern> run only the cases with this name, such as 'issue-close--merge-*' (repeatable)
+  --all            run every case of every skill
+  --dry-run        write the cases, print the estimated cost and the command, run nothing
   --keep-cases     keep eval-cases/<stamp>/ after the run
-  --record-baseline   after the run, write its medians per case and arm to evals-baseline.json
-                      (a partial run is refused)
-  --compare-baseline  after the run, print each case's change against evals-baseline.json
+  --record-baseline   after the run, write its medians per case and arm to evals-baseline.json,
+                      keeping every record the run did not cover (a partial run is refused)
+  --compare-baseline  after the run, print the change of each case it covered against evals-baseline.json
   --results <dir>     record or compare an existing results directory instead of running
-Every other option goes to claude plugin eval (--runs, --max-cost-usd, --no-publish,
---ablation, --model, --judge-model, --json, --output-dir, ...). Granting Bash or MCP
+Every other option goes to claude plugin eval (--runs, 1 by default, --ablation, none by default,
+--max-cost-usd, --no-publish, --model, --judge-model, --json, --output-dir, ...). Granting Bash or MCP
 tools, --mocks off, --allow-real-servers, --scaffold and --eval-dir are refused.`;
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -48,32 +54,35 @@ function useResults(resultsDir: string, record: boolean, model: string): boolean
     console.error(`error: cannot read ${relative(root, aggregatePath)}:\n  - ${parsed.errors.join("\n  - ")}`);
     return false;
   }
+  const shape = checkBaselineFile(root);
+  if (shape !== undefined && shape.length > 0) {
+    console.error(`error: ${BASELINE_FILE} is malformed:\n  - ${shape.join("\n  - ")}`);
+    return false;
+  }
   const baselinePath = join(root, BASELINE_FILE);
+  const existing = shape === undefined ? undefined : (JSON.parse(readFileSync(baselinePath, "utf8")) as Baseline);
+  const current = summarise(parsed.value);
+  const pluginVersion = parsed.value.pluginVersion ?? (JSON.parse(readFileSync(join(root, ".claude-plugin", "plugin.json"), "utf8")) as { version: string }).version;
+  const noVerdict = withoutVerdict(parsed.value).map((name) => `  ${name}: ran without a verdict (an error or skipped judges)`);
   if (record) {
-    const pluginVersion = (JSON.parse(readFileSync(join(root, ".claude-plugin", "plugin.json"), "utf8")) as { version: string }).version;
-    const baseline = buildBaseline(parsed.value, { pluginVersion, model, recordedAt: new Date().toISOString().slice(0, 10) });
+    const baseline = recordRun(existing, parsed.value, { pluginVersion, model, recordedAt: new Date().toISOString().slice(0, 10) });
     if (!baseline.ok) {
       console.error(`error: baseline not recorded: ${baseline.errors.join("; ")}`);
       return false;
     }
     writeFileSync(baselinePath, `${JSON.stringify(baseline.value, null, 2)}\n`);
-    console.log(`baseline: ${Object.keys(baseline.value.cases).length} case(s) written to ${BASELINE_FILE}`);
+    console.log(`baseline: ${Object.keys(current).length} case(s) of this run written to ${BASELINE_FILE}, which now holds ${Object.keys(baseline.value.cases).length}`);
+    for (const line of noVerdict) console.log(line);
     return true;
   }
-  if (!existsSync(baselinePath)) {
+  if (existing === undefined) {
     console.error(`error: no ${BASELINE_FILE} to compare with; record one first with --record-baseline`);
     return false;
   }
-  const raw: unknown = JSON.parse(readFileSync(baselinePath, "utf8"));
-  const shape = checkBaselineShape(raw);
-  if (shape.length > 0) {
-    console.error(`error: ${BASELINE_FILE} is malformed:\n  - ${shape.join("\n  - ")}`);
-    return false;
-  }
-  const baseline = raw as Baseline;
-  console.log(`compared with ${BASELINE_FILE} (plugin ${baseline.pluginVersion}, Claude Code ${baseline.claudeVersion}, ${baseline.recordedAt}):`);
+  console.log(`compared with ${BASELINE_FILE}:`);
   if (parsed.value.partial) console.log(`note: this run is partial (${parsed.value.partialReason ?? "no reason given"})`);
-  for (const line of compareToBaseline(baseline, summarise(parsed.value))) console.log(`  ${line}`);
+  for (const line of compareToBaseline(existing, current, pluginVersion)) console.log(`  ${line}`);
+  for (const line of noVerdict) console.log(line);
   return true;
 }
 
@@ -89,7 +98,22 @@ if (unknown.length > 0) {
   process.exit(2);
 }
 
-const selected = args.skills.length > 0 ? [...new Set(args.skills)] : [...available.keys()];
+function skillsToRun({ skills, cases, all }: RunArgs): string[] {
+  if (skills.length > 0) return [...new Set(skills)];
+  if (all || cases.length > 0) return [...available.keys()];
+  const changed = changedSkills(root);
+  if (!changed.ok) {
+    console.error(`error: ${changed.error}`);
+    process.exit(2);
+  }
+  return changed.value.filter((skill) => available.has(skill));
+}
+
+const selected = skillsToRun(args);
+if (selected.length === 0) {
+  console.log("no skill with evals differs from main; nothing to run (choose with --skill, --case or --all)");
+  process.exit(0);
+}
 const files: SkillEvalsFile[] = [];
 let invalid = false;
 for (const skill of selected) {
@@ -103,13 +127,35 @@ for (const skill of selected) {
   }
   files.push(file);
 }
+const baselineErrors = checkBaselineFile(root) ?? [];
+if (baselineErrors.length > 0) {
+  invalid = true;
+  console.error(`${BASELINE_FILE} validation failed:\n  - ${baselineErrors.join("\n  - ")}`);
+}
 if (invalid) process.exit(1);
+
+const chosen = selectCases(files, args.cases);
+if (chosen.unmatched.length > 0) {
+  console.error(`error: no case matches ${chosen.unmatched.join(", ")}`);
+  process.exit(2);
+}
+
+const baselinePath = join(root, BASELINE_FILE);
+const recorded = existsSync(baselinePath) ? (JSON.parse(readFileSync(baselinePath, "utf8")) as Baseline).cases : {};
+console.log(estimateText(estimateRun(caseNames(chosen.files), runShape(args.passthrough), recorded)));
+
+const agentVariable = agentSessionVariable(process.env);
+if (agentVariable !== undefined && !args.dryRun) {
+  const typed = process.argv.slice(2).map((arg) => (/^[\w./:=,@-]+$/.test(arg) ? arg : `'${arg.replaceAll("'", "'\\''")}'`));
+  console.error(`error: this is an agent session (${agentVariable} is set), and an agent never starts a paid run. A person can start it in their own terminal, at the estimated cost above:\n\n  ${["node scripts/run-evals.ts", ...typed].join(" ")}`);
+  process.exit(2);
+}
 
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 const evalDir = `eval-cases/${stamp}`;
 const outputDir = join(root, "results", stamp);
 let count = 0;
-for (const file of files) {
+for (const file of chosen.files) {
   for (const item of toNativeCases(file, { evalDir })) {
     const target = join(root, evalDir, item.path);
     mkdirSync(dirname(target), { recursive: true });
@@ -119,7 +165,7 @@ for (const file of files) {
 }
 
 const command = claudeArgs({ root, evalDir, outputDir, passthrough: args.passthrough });
-console.log(`${count} case(s) from ${files.map((file) => file.skill_name).join(", ")} written to ${evalDir}/`);
+console.log(`${count} case(s) from ${chosen.files.map((file) => file.skill_name).join(", ")} written to ${evalDir}/`);
 console.log(`claude ${command.join(" ")}`);
 
 if (args.dryRun) {

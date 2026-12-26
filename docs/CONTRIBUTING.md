@@ -37,11 +37,13 @@ node scripts/validate-platform-config.ts --print "$(git rev-parse --show-topleve
 node scripts/validate-platform-config.ts
 ```
 
-Check the evals of every skill that has them. The check reads `skills/*/evals/evals.json` and reports a missing or mistyped field, a `skill_name` that differs from the skill's directory and an `id` used twice; it runs no model:
+Check the evals of every skill that has them. The check reads `skills/*/evals/evals.json` and reports a missing or mistyped field, a `skill_name` that differs from the skill's directory, an `id` used twice, a case without a `reason`, and a number of cases that differs from `max_cases`; it runs no model:
 
 ```bash
 node scripts/validate-evals.ts
 ```
+
+A change to a skill includes a review of its cases, described in [Reviewing the eval cases of a skill](#reviewing-the-eval-cases-of-a-skill). That review runs no model.
 
 Check that every term of the `## Language` glossary in `CONTEXT.md` is used, as the same phrase in any letter case, in at least one tracked file outside `CONTEXT.md` and `docs/research/`. A term nothing else uses is dead vocabulary: use it where its concept is described, or drop it.
 
@@ -75,7 +77,7 @@ Check the descriptions of the skills the agent can start by itself. `description
 node scripts/validate-skill-descriptions.ts
 ```
 
-A new skill gets its entry in `skill-triggers.json` in the same pull request; a skill with `disable-model-invocation: true` gets none. To change a trigger phrase, edit the description and `skill-triggers.json` together, and say in the pull request why the old phrase may go. The check proves that the words are there, not that a model reacts to them: only the evals below show that.
+A new skill gets its entry in `skill-triggers.json` in the same pull request; a skill with `disable-model-invocation: true` gets none. To change a trigger phrase, edit the description and `skill-triggers.json` together, and say in the pull request why the old phrase may go. The check proves that the words are there, not that a model reacts to them.
 
 After editing a schema body in `workflow-graph.json`, regenerate the skill templates built from it. A test fails if one of them was edited by hand instead:
 
@@ -105,7 +107,7 @@ A check has exactly one of `handoff` and `fix`. A `fix` never runs a tracker, VC
 
 `mergeChecks` is the rule any later source of checks must pass: each entry is validated against the same contract, and an id already taken (by a core check or an earlier addition) is rejected and never overrides it.
 
-New built-in checks are proposed by pull request, with a unit test for the probe and an eval case in `skills/nerdway-setup/evals/evals.json`. Check the registry with:
+New built-in checks are proposed by pull request, with a unit test for the probe. A new check needs no eval case. Check the registry with:
 
 ```bash
 node --test scripts/lib/setup-checks.test.ts scripts/lib/setup-state.test.ts scripts/types/nerdway-setup.test.ts
@@ -113,42 +115,71 @@ node --test scripts/lib/setup-checks.test.ts scripts/lib/setup-state.test.ts scr
 
 **Extensions (forward-looking).** Extensions that add setup checks or config sections are planned and not implemented; their design is not final. When they exist, they and their configuration will live in the user's nerdway config directory (`<config dir>`), never in this repository or the nerdway skill folders. This repository holds only the core checks and the contract. Skill extensions, Markdown steps for skills, already exist and live there too, under `<config dir>/extensions/` ([ADR-0032](adr/0032-skill-extensions.md)). A new skill carries the same skill-extensions paragraph below its title as every other skill; `scripts/skill-extension-pointer.test.ts` checks it.
 
+## Reviewing the eval cases of a skill
+
+An eval case is a real Claude Code session with a judge, so each one costs money on every run. A case stays only when both of these hold:
+
+- A wrong decision there does harm (a merge, a write without consent, work without a plan), or the model gets it wrong without the plugin.
+- No free test can check it.
+
+One decision gets one case. Whoever changes a skill reads its cases in `skills/<name>/evals/evals.json` in the same pull request and removes those that lost their purpose: the decision is gone, a free test now checks it, or another case judges the same one. This review runs no model, and no pull request has to show an eval run.
+
+Each case carries a `reason`: one sentence that names the decision the case judges and why a free test cannot check it. `max_cases` at the top of the file is the ceiling for that skill and equals the number of cases, so removing a case also lowers it. Adding one means raising `max_cases` by hand and explaining it in the pull request. `node scripts/validate-evals.ts` fails when a reason is missing or the two numbers differ; whether a reason is a good one is for the review of the pull request.
+
+When a case is removed or renamed, delete its entry in `evals-baseline.json` by hand in the same change. When the prompt or an assertion of a case changes, give the case a new `id` and delete the old entry, because the old result no longer describes it. No test may require a particular case to exist, so a case can always be removed.
+
 ## Running the evals
 
-The checks above only look at the shape of the eval files. To see whether the skills actually behave as the cases say, run them through Claude Code's eval runner, `claude plugin eval`. It needs Claude Code 2.1.269 or newer with plugin evals enabled (an early-access feature), and it runs on your own login: every case is a real Claude Code session plus a few judge calls, billed to your plan or API account like any other session.
+A run shows whether the skills behave as the cases say. It is voluntary, and it is up to the maintainer whether and when to do one. Only a person starts it, never an agent, and no acceptance criterion may depend on it. CI does not run the evals, since they need a login and cost money.
+
+The evals run through Claude Code's eval runner, `claude plugin eval`. It needs Claude Code 2.1.269 or newer with plugin evals enabled (an early-access feature), and it runs on your own login: every case is a real Claude Code session plus a few judge calls, billed to your plan or API account like any other session.
 
 `evals.json` stays the only place the cases are written. `scripts/run-evals.ts` converts them into the runner's format in a temporary `eval-cases/<timestamp>/` directory, starts `claude plugin eval` on the repository root and deletes the directory afterwards. Each eval becomes one case: the prompt as written, one judge grader per assertion, one for the expected output, and a check that the skill was invoked. The sessions get only Read, Glob, Grep and Skill. With no shell and no MCP tools they cannot reach the tracker or the VCS host, so a case states its facts in the prompt and the graders judge the steps and the decision the answer describes. A judge sees only the final reply, never the prompt, so an assertion names what it checks ("the first question asks where the Export button goes") instead of pointing back at the prompt ("the question from the pasted notes"). A case whose skill needs an observation to go on, such as a logged value or the code of a function, states that observation in the prompt; without it, an agent that follows the skill correctly stops before the step the assertion checks.
 
-Run the evals of one skill, three runs per case (the runner's default), keeping the report local:
+See what a run would do and cost. `--dry-run` starts nothing and works everywhere, in an agent session too:
 
 ```bash
-node scripts/run-evals.ts --skill issue-close --no-publish
+node scripts/run-evals.ts --dry-run
 ```
 
-`--skill` can be repeated; without it every skill with an `evals.json` runs. Every other option goes to `claude plugin eval` unchanged, for example `--runs 1`, `--max-cost-usd 5`, `--case 'issue-close--merge-*'`, `--model`, `--judge-model` or `--json results.json`. Granting Bash or an MCP tool (`--allow-tools Bash`, `--allow-tools 'mcp__*'`), `--mocks off`, `--allow-real-servers`, `--scaffold` and `--eval-dir` are refused, because they would let a run reach real services or bypass the converter. `--dry-run` writes the cases and prints the command without running anything; `--keep-cases` keeps the converted cases after the run so you can read them.
+Without a selection the script takes only the skills whose files differ from `main`, uncommitted and new files included. When no skill with evals changed, it says so and starts nothing. To choose yourself:
 
-Mind the cost before a full run. By default every case runs three times with the plugin and three times without it, to measure what the plugin adds, and each judge grader votes three times on every run. With about 25 cases in the three core skills that is around 150 sessions. `--runs 1` and `--ablation none` (no run without the plugin) cut that to about 25.
+| Option | What runs |
+|---|---|
+| none | the skills whose files differ from `main` |
+| `--skill issue-close` | every case of that skill; repeat the option or separate names with commas |
+| `--case 'issue-close--merge-*'` | the cases whose name (`<skill>--<id>`) matches; `*` and `?` are wildcards, and the option can be repeated |
+| `--all` | every case of every skill |
 
-`--max-cost-usd` is checked between cases, not inside one: a case that starts below the ceiling runs to its end, so the total can pass the ceiling by the cost of one case. The case that crosses it keeps its session but skips its judge graders, so its score is not a verdict, and the cases after it do not run at all. The run then exits with code 2 and keeps the partial results. In the first recorded run (Claude Code 2.1.296, `--runs 1 --ablation none`) a case cost between $0.19 and $0.43, about $0.26 on average, so the 25 cases of the three core skills need about $6.50. Set the ceiling to the expected total plus one case, or run the skills in separate batches with `--skill` (or the missing cases with `--case`), rather than a ceiling below the total that ends the run early.
+Every case runs once, with the plugin only. `--runs 3` repeats each case and records the median, which evens out chance. `--ablation with-without` adds a run without the plugin for each one, to measure what the plugin adds, and doubles the number of sessions.
+
+Before it starts, and with `--dry-run`, the script prints the number of sessions and the estimated cost. The estimate adds up the costs recorded in `evals-baseline.json`; a case with no record counts as the average of the recorded ones, and the line says how many cases that is. All 66 cases, once and with the plugin, come to about $17 by the current records.
+
+**In an agent session the script refuses to start a run.** It recognises the session by a variable the host sets (`CLAUDECODE`, `CURSOR_AGENT`, `CODEX_THREAD_ID` and the others in `scripts/lib/agent-session.ts`), prints the command for a person to run with its estimated cost, and exits with code 2. No option turns this off. `--dry-run` and `--results` still work there. A host that sets none of these variables is not recognised, so there the rule that an agent never starts a run has no script behind it.
+
+Every other option goes to `claude plugin eval` unchanged, for example `--no-publish` to keep the report local, `--max-cost-usd 5`, `--model`, `--judge-model` or `--json results.json`. Granting Bash or an MCP tool (`--allow-tools Bash`, `--allow-tools 'mcp__*'`), `--mocks off`, `--allow-real-servers`, `--scaffold` and `--eval-dir` are refused, because they would let a run reach real services or bypass the converter. `--keep-cases` keeps the converted cases after the run so you can read them.
+
+`--max-cost-usd` is checked between cases, not inside one: a case that starts below the ceiling runs to its end, so the total can pass the ceiling by the cost of one case. The case that crosses it keeps its session but skips its judge graders, so its score is not a verdict, and the cases after it do not run at all. The run then exits with code 2 and keeps the partial results. Set the ceiling to the estimate plus one case, or run fewer cases, rather than a ceiling below the estimate that ends the run early.
 
 The first run in a directory asks whether you trust it; answer yes, or pass `--trust-plugin` when nobody can answer.
 
-Results go to `results/<timestamp>/`: `aggregate-result.json` with the score of every case, its cost, and the Claude Code version, and `report.html` with every grader's verdict and the judge's explanation. Both `results/` and `eval-cases/` are ignored by git. A case passes when its score reaches `--threshold` (1.0 by default), so the command exits 1 as soon as one case scores below it. Read the report rather than the exit code alone. CI does not run the evals, since they need a login and cost money.
+Results go to `results/<timestamp>/`: `aggregate-result.json` with the score of every case, its cost, and the Claude Code version, and `report.html` with every grader's verdict and the judge's explanation. Both `results/` and `eval-cases/` are ignored by git. A case passes when its score reaches `--threshold` (1.0 by default), so the command exits 1 as soon as one case scores below it. Read the report rather than the exit code alone.
 
 ### Recording and comparing a baseline
 
-A baseline keeps the result of one full run so a later change can show what it did to the score and the cost. `--record-baseline` reads the finished run's `aggregate-result.json`, keeps the median score, cost (session plus judge), turns and duration per case and arm (`with` the plugin, `without` it when the run had both), and writes them with the plugin version, the Claude Code version, the model and the date to `evals-baseline.json` at the repository root. A run whose results say `partial` (for example one stopped by `--max-cost-usd`) is refused, and a run that errored or skipped its paid graders is left out of the medians. Only `schemaVersion` 1 of the results file is read; any other version stops with an error, so a change in the runner cannot skew a baseline.
+The baseline, `evals-baseline.json` at the repository root, keeps earlier results so a later run can show what a change did to the score and the cost. It holds, per case and arm (`with` the plugin, `without` it when the run had both), the number of runs and the median score, cost (session plus judge), turns and duration.
 
-The baseline is recorded by a maintainer on a machine with a logged-in Claude Code CLI, never in CI, and committed:
+`--record-baseline` writes a finished run into it. Only the cases and arms that ran are replaced; every other record stays, so a run of one skill is enough to refresh that skill. Each recorded arm carries its own plugin version, Claude Code version, model and date. An older record without them takes the values at the top of the file.
 
 ```bash
-node scripts/run-evals.ts --runs 3 --no-publish --record-baseline
+node scripts/run-evals.ts --skill issue-close --runs 3 --no-publish --record-baseline
 ```
 
-`--compare-baseline` prints, per case and arm, the change in score, cost and turns against the committed file. It only prints: the exit code stays the one of the run. `--results <dir>` records or compares an existing results directory without starting a new run, for example when `--output-dir` or `--json` put the results elsewhere:
+A run whose results say `partial` (for example one stopped by `--max-cost-usd`) is refused, and a run that errored or skipped its paid graders is left out of the medians. A case left with no verdict at all is named after a recording or a comparison, and its old record stays. Only `schemaVersion` 1 of the results file is read; any other version stops with an error, so a change in the runner cannot skew a baseline. Recording follows a run, so it is as voluntary as the run itself: a maintainer does it on a machine with a logged-in Claude Code CLI, never in CI, and commits the file.
+
+`--compare-baseline` prints the change in score, cost and turns for each case and arm of the run, with the number of runs and the plugin version of both sides. Records of different ages can stand in one file, so read those two before the difference: one run against three says less than three against three. It only prints: the exit code stays the one of the run. `--results <dir>` records or compares an existing results directory without starting a new run, for example when `--output-dir` or `--json` put the results elsewhere:
 
 ```bash
-node scripts/run-evals.ts --skill issue-workflow --runs 3 --no-publish --compare-baseline
 node scripts/run-evals.ts --results results/<timestamp> --compare-baseline
 ```
 

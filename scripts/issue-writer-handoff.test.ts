@@ -22,18 +22,6 @@ test("issue-writer handoff formats the created issue as a clickable link and rep
   assert.equal(skill.includes(FORBIDDEN), false);
 });
 
-test("issue-writer has an eval that requires a clickable link and the captured ID in the type-it instruction", () => {
-  const file = JSON.parse(read("skills/issue-writer/evals/evals.json")) as {
-    evals: Array<{ id: string; expected_output: string; assertions: string[] }>;
-  };
-  const handoff = file.evals.find((evalCase) => evalCase.id === "handoff-repeats-created-id");
-  assert.ok(handoff, "evals.json has handoff-repeats-created-id");
-  const body = [handoff.expected_output, ...handoff.assertions].join("\n");
-  assert.match(body, /\[DEMO-501\]\(https:\/\/linear\.app\/example\/issue\/DEMO-501\/modal-faktury-aktywuje-basic\)/);
-  assert.match(body, /Wpisz DEMO-501/);
-  assert.equal(body.includes(FORBIDDEN), false);
-});
-
 test("no tracked plugin file uses the generic type-it phrase", () => {
   const files = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" })
     .split("\0")
@@ -89,20 +77,6 @@ test("issue-planner ships for Claude Code and Cursor without file-editing tools"
   for (const text of [claude, cursor]) {
     assert.match(text, /never `in-progress`/);
     assert.doesNotMatch(text, /\bgh issue\b|\blinearis\b|\bglab\b|\baz boards\b/);
-  }
-});
-
-test("issue-writer has eval cases for the post-create menu", () => {
-  const file = JSON.parse(read("skills/issue-writer/evals/evals.json")) as { evals: Array<{ id: string }> };
-  const ids = file.evals.map((evalCase) => evalCase.id);
-  for (const id of [
-    "post-create-menu-order",
-    "post-create-menu-polish-numbered",
-    "post-create-plan-in-subagent",
-    "post-create-plan-here",
-    "post-create-no-planner-agent",
-  ]) {
-    assert.ok(ids.includes(id), `evals.json has ${id}`);
   }
 });
 

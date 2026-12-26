@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
@@ -13,7 +13,7 @@ const SKILL = "skills/nerd-documentation-write/SKILL.md";
 const EVALS = "skills/nerd-documentation-write/evals/evals.json";
 const INVOCATION = "/nerdway:nerd-documentation-write";
 
-type EvalCase = { id: string; prompt: string; expected_output: string; assertions: string[] };
+type EvalCase = { id: string; prompt: string };
 
 function skill(): { fields: Record<string, unknown>; body: string } {
   return parseFrontmatter(read(SKILL));
@@ -31,14 +31,6 @@ function section(body: string, heading: string): string {
   const rest = body.slice(start + heading.length + 2);
   const next = rest.search(/\n## /);
   return compact(next === -1 ? rest : rest.slice(0, next));
-}
-
-function requiredCase(id: string): EvalCase {
-  assert.ok(existsSync(join(root, EVALS)), `${EVALS} exists`);
-  const cases: EvalCase[] = JSON.parse(read(EVALS)).evals;
-  const found = cases.find((evalCase) => evalCase.id === id);
-  assert.ok(found, `missing eval id ${id} in ${EVALS}`);
-  return found;
 }
 
 function lineStartingWith(path: string, start: string, after = ""): string {
@@ -77,18 +69,9 @@ test("the repository's documentation style comes before the rules", () => {
   assert.doesNotMatch(compact(body), /without exception/);
 });
 
-test("both eval cases call the skill by name", () => {
-  for (const id of ["repository-style-wins", "invoked-by-name-applies-rules"]) {
-    assert.ok(requiredCase(id).prompt.startsWith(INVOCATION), `${id} invokes the skill by name`);
-  }
-});
-
-test("repository-style-wins keeps the repository's convention and fills the gaps", () => {
-  const evalCase = requiredCase("repository-style-wins");
-  const text = [evalCase.expected_output, ...evalCase.assertions].join("\n");
-  assert.match(evalCase.prompt, /docs\/STYLE\.md/);
-  assert.match(text, /takes precedence|wins/);
-  assert.match(text, /DEMO-123/);
+test("every eval case calls the skill by name", () => {
+  const cases: EvalCase[] = JSON.parse(read(EVALS)).evals;
+  for (const { id, prompt } of cases) assert.ok(prompt.startsWith(INVOCATION), `${id} invokes the skill by name`);
 });
 
 test("the README row says when the skill applies and that the repository's style wins", () => {

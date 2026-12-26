@@ -1,10 +1,51 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { claudeArgs, parseRunArgs, passthroughValue } from "./eval-run.ts";
+import { claudeArgs, parseRunArgs, passthroughValue, runShape } from "./eval-run.ts";
 
-test("with no arguments every skill runs and nothing is passed through", () => {
-  assert.deepEqual(parseRunArgs([]), { skills: [], dryRun: false, keepCases: false, help: false, recordBaseline: false, compareBaseline: false, results: undefined, passthrough: [] });
+test("with no arguments nothing is selected by name, and a run is one session per case with the plugin only", () => {
+  assert.deepEqual(parseRunArgs([]), {
+    skills: [],
+    cases: [],
+    all: false,
+    dryRun: false,
+    keepCases: false,
+    help: false,
+    recordBaseline: false,
+    compareBaseline: false,
+    results: undefined,
+    passthrough: ["--runs", "1", "--ablation", "none"],
+  });
+});
+
+test("--runs and --ablation override the defaults, in either form", () => {
+  const parsed = parseRunArgs(["--runs", "3", "--ablation=with-without"]);
+  assert.deepEqual("passthrough" in parsed && parsed.passthrough, ["--runs", "3", "--ablation=with-without"]);
+});
+
+test("--runs without a positive whole number is an error, since the estimate multiplies by it", () => {
+  for (const argv of [["--runs", "0"], ["--runs", "many"], ["--runs=1.5"], ["--runs"]]) {
+    assert.deepEqual(parseRunArgs(argv), { error: "--runs needs a positive whole number" }, argv.join(" "));
+  }
+});
+
+test("--all selects the whole suite and is not combined with --skill", () => {
+  const parsed = parseRunArgs(["--all"]);
+  assert.equal("all" in parsed && parsed.all, true);
+  assert.deepEqual("passthrough" in parsed && parsed.passthrough, ["--runs", "1", "--ablation", "none"]);
+  assert.deepEqual(parseRunArgs(["--all", "--skill", "tdd"]), { error: "--all and --skill exclude each other" });
+});
+
+test("--case is kept for the runner's own filter and can repeat", () => {
+  const parsed = parseRunArgs(["--case", "issue-close--merge-*", "--case=tdd--plan-tdd-red-first"]);
+  assert.deepEqual("cases" in parsed && parsed.cases, ["issue-close--merge-*", "tdd--plan-tdd-red-first"]);
+  assert.deepEqual("passthrough" in parsed && parsed.passthrough, ["--runs", "1", "--ablation", "none"]);
+  assert.deepEqual(parseRunArgs(["--case"]), { error: "--case needs a case name or pattern" });
+});
+
+test("runShape reads the runs per case and the arms from the options", () => {
+  assert.deepEqual(runShape(["--runs", "1", "--ablation", "none"]), { runs: 1, arms: ["with"] });
+  assert.deepEqual(runShape(["--runs=3", "--ablation", "with-without"]), { runs: 3, arms: ["with", "without"] });
 });
 
 test("--skill filters the skills, repeated or comma-separated", () => {
@@ -16,13 +57,15 @@ test("the runner's own flags are not passed through, everything else is", () => 
   const parsed = parseRunArgs(["--runs", "1", "--dry-run", "--no-publish", "--keep-cases", "--max-cost-usd", "5"]);
   assert.deepEqual(parsed, {
     skills: [],
+    cases: [],
+    all: false,
     dryRun: true,
     keepCases: true,
     help: false,
     recordBaseline: false,
     compareBaseline: false,
     results: undefined,
-    passthrough: ["--runs", "1", "--no-publish", "--max-cost-usd", "5"],
+    passthrough: ["--runs", "1", "--no-publish", "--max-cost-usd", "5", "--ablation", "none"],
   });
 });
 
@@ -45,7 +88,7 @@ test("granting Bash or an MCP tool is refused", () => {
 
 test("other tool grants are passed through", () => {
   const parsed = parseRunArgs(["--allow-tools", "Write", "Edit", "--runs", "1"]);
-  assert.deepEqual("passthrough" in parsed && parsed.passthrough, ["--allow-tools", "Write", "Edit", "--runs", "1"]);
+  assert.deepEqual("passthrough" in parsed && parsed.passthrough, ["--allow-tools", "Write", "Edit", "--runs", "1", "--ablation", "none"]);
 });
 
 test("real MCP servers, scaffold scripts and a foreign eval dir are refused", () => {
@@ -79,7 +122,7 @@ test("--record-baseline, --compare-baseline and --results never reach claude", (
   assert.ok("passthrough" in parsed);
   assert.equal(parsed.compareBaseline, true);
   assert.equal(parsed.results, "results/s1");
-  assert.deepEqual(parsed.passthrough, ["--runs", "3", "--no-publish"]);
+  assert.deepEqual(parsed.passthrough, ["--runs", "3", "--no-publish", "--ablation", "none"]);
   const command = claudeArgs({ root: "/repo", evalDir: "e", outputDir: "/o", passthrough: parsed.passthrough });
   assert.ok(!command.some((arg) => /baseline|--results/.test(arg)));
 });

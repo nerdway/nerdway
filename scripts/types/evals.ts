@@ -4,6 +4,7 @@ import { BASELINE_FILE, checkBaselineShape } from "../lib/eval-usage.ts";
 
 export interface SkillEval {
   id: string;
+  reason: string;
   prompt: string;
   expected_output: string;
   files: string[];
@@ -12,6 +13,7 @@ export interface SkillEval {
 
 export interface SkillEvalsFile {
   skill_name: string;
+  max_cases: number;
   evals: SkillEval[];
 }
 
@@ -52,7 +54,19 @@ function validateEvalCase(raw: unknown, position: number, errors: string[]): str
   } else if (raw.assertions.length === 0) {
     errors.push(`${label} must have assertions`);
   }
+  if (typeof raw.reason !== "string" || !raw.reason.trim()) {
+    errors.push(`${label}: reason must be one sentence naming the decision the case judges and why a free test cannot check it`);
+  }
   return id !== undefined && id.trim() ? id : undefined;
+}
+
+function checkCeiling(maxCases: unknown, count: number): string[] {
+  if (!Number.isInteger(maxCases) || (maxCases as number) < 1) return ["max_cases must be a positive integer, the ceiling on the number of cases"];
+  if (count > (maxCases as number)) {
+    return [`${count} cases are above max_cases ${maxCases}: remove a case that lost its purpose, or raise max_cases by hand and explain it in the pull request`];
+  }
+  if (count > 0 && count < (maxCases as number)) return [`${count} ${count === 1 ? "case is" : "cases are"} below max_cases ${maxCases}: lower max_cases to ${count}`];
+  return [];
 }
 
 export function validateEvalsFile(data: unknown, skillDir?: string): string[] {
@@ -74,6 +88,7 @@ export function validateEvalsFile(data: unknown, skillDir?: string): string[] {
   if (data.evals.length === 0) {
     errors.push("evals must contain at least one case");
   }
+  errors.push(...checkCeiling(data.max_cases, data.evals.length));
 
   const seen = new Set<string>();
   const repeated = new Set<string>();

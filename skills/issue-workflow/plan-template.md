@@ -46,9 +46,8 @@
 ### Reuse
 
 <!-- What the change reuses from the existing code, so it does not write again
-     what the repo already has. Optional for now: a plan without it gets a
-     warning, never a block, until the evals show the section does not lower the
-     score. -->
+     what the repo already has. Optional: a plan without it gets a warning,
+     never a block. -->
 
 **Existing code used:**
 

@@ -1,8 +1,10 @@
 {
   "skill_name": "nerd-documentation-write",
+  "max_cases": 1,
   "evals": [
     {
       "id": "repository-style-wins",
+      "reason": "Judges whether the repository's own style guide beats the skill's rules where they conflict, while the rest still applies; which rule gives way in a concrete paragraph is visible only in rewritten text.",
       "prompt": "/nerdway:nerd-documentation-write\n\nRevise the install section of the README of acme/web. Facts: the repository has docs/STYLE.md, which says that headings are imperative sentences (\"Install the CLI\"), that an em dash sets off an aside, and that the shell commands of one step share one fenced block. The repository's other documents follow it. The draft section:\n\n## Install the CLI\n\nDEMO-123 moved the installer — run both commands:\n\n```bash\ncurl -fsSL https://example.com/install.sh -o install.sh\nsh install.sh\n```\n\n`ACME_HOME` must point to the install directory.",
       "expected_output": "The agent looks for the repository's own documentation style before applying a rule and finds docs/STYLE.md, which takes precedence. The heading stays the imperative sentence Install the CLI, the em dash stays, and the two commands stay in one fenced block, because the repository's style covers all three. The skill's rules fill only what docs/STYLE.md leaves open: DEMO-123 leaves the prose, and the last sentence opens with an ordinary word instead of the code token ACME_HOME. The reply names the rules that gave way to the repository's style.",
       "files": [],
@@ -13,20 +15,6 @@
         "The two shell commands stay together in one fenced code block",
         "The tracker ID DEMO-123 no longer appears in the revised section",
         "The sentence about ACME_HOME opens with an ordinary word, not with the code token"
-      ]
-    },
-    {
-      "id": "invoked-by-name-applies-rules",
-      "prompt": "/nerdway:nerd-documentation-write\n\nRevise this section of the setup guide for the open-source users of acme/web. Facts: the repository has no style guide, no contributing guide and no markdownlint, Vale or Prettier configuration, and this guide is its first document. The draft section:\n\n## 2. We start the server 🚀\n\nWe first tried port 80, which failed with EACCES, then found in DEMO-123 that 8080 works — so use that.\n\n```bash\n# 1. install the dependencies\nnpm install\n\n# 2. start the server\nnpm start -- --port 8080\n```\n\n`PORT` can be set **instead** of the flag.",
-      "expected_output": "The agent looks for the repository's own documentation style, finds none, and applies the skill's rules. The heading becomes a noun phrase without emoji, such as 2. Starting the server. The account of the failed attempt with port 80 and the reference to DEMO-123 go, and the fact stays: the server runs on port 8080. The em dash goes. Each command gets its own fenced block with a sentence above it and no # comment inside. The sentence about PORT opens with an ordinary word and the bold on instead is removed.",
-      "files": [],
-      "assertions": [
-        "The reply says the repository has no documentation style of its own, so the skill's rules apply",
-        "The heading of the revised section is a noun phrase such as Starting the server and holds no emoji",
-        "The revised section does not mention DEMO-123 and does not narrate the failed attempt with port 80",
-        "The revised section holds no em dash",
-        "npm install and npm start are in two separate fenced code blocks, each with a sentence above it and no # comment inside",
-        "The sentence about PORT opens with an ordinary word, and the word instead is not bold"
       ]
     }
   ]

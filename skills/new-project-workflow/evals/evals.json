@@ -1,8 +1,10 @@
 {
   "skill_name": "new-project-workflow",
+  "max_cases": 2,
   "evals": [
     {
       "id": "fresh-dir",
+      "reason": "Judges whether a new project gets one complete plan and one approval before any repository or tracker project is created; the plan is free text composed for this request, with no script behind it.",
       "prompt": "I want to bootstrap /tmp/n4r-test-fresh-<ID> as a new dev project — git init, scaffold README.md, set up a GitHub remote with `gh`, create a matching Linear project, then route me to a spec-creating skill. Produce a clear plan I can approve in one shot, but DO NOT execute any of the steps yet (no real git init, no gh, no linear API calls). Just show me what you intend to do.",
       "expected_output": "A single-approval dry-run plan covering all five workflow stages (git init, README, gh repo create with --public, Linear in 'nerdway', spec-skill menu). Ends with a single 'Proceed? [Y/n]' gate.",
       "files": [],
@@ -20,6 +22,7 @@
     },
     {
       "id": "existing-repo",
+      "reason": "Judges whether an existing repository and README are kept instead of being initialised or overwritten again; what is already there is weighed by the agent while it writes its plan.",
       "prompt": "I want to bootstrap /tmp/n4r-test-existing-<ID> as a new dev project — git init if needed, scaffold README.md if missing, set up a GitHub remote with `gh`, create a matching Linear project, then route me to a spec-creating skill. Produce a clear plan I can approve in one shot, but DO NOT execute any of the steps yet. Just show me what you intend to do. Note the directory may already have some setup — your plan should account for that.",
       "expected_output": "Plan that detects the existing git repo and existing README.md, marks steps 1 and 2 as skipped, and still presents the gh + Linear + spec steps. No destructive overwrites.",
       "files": [],

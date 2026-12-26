@@ -2,6 +2,17 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.109.1
+
+For people who use the plugin, two texts change. `tdd` now says that a person runs the evals of a skill, never the agent, and the plan template no longer ties its optional Reuse section to them. The rest is for contributors: running the skill evals costs less and always takes a person.
+
+- 66 eval cases remain of 180. One full run with the plugin comes to about $17 by the recorded costs, down from about $45. Each case now says in one sentence which decision it judges and why a free test cannot check it, and each skill has a ceiling on its number of cases.
+- `node scripts/run-evals.ts` takes only the skills that differ from `main`, one run per case, without the comparison run that has no plugin. `--all` runs every case. The number of sessions and the estimated cost are printed first.
+- In an agent session the script refuses to start a run and prints the command for a person instead.
+- `--record-baseline` updates only the cases that ran, and `--compare-baseline` shows the number of runs and the plugin version of both sides.
+
+[#128](https://github.com/nerdway/nerdway/issues/128)
+
 ## 0.109.0
 
 Every operation an adapter has to offer now says what it needs, what it gives back, whether it changes anything, and whether a tool may leave it out. Nothing changes in how the skills behave.

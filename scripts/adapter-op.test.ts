@@ -213,6 +213,14 @@ third body
   assert.ok(!missing.ok && /recipe 7 below, which this adapter does not define/.test(missing.error));
 });
 
+test("subagents.run of Hermes comes with its runtime notes", () => {
+  const adapter = parseAdapter(readFileSync(join(root, "adapters", "hosts", "hermes.md"), "utf8")) as NonNullable<ReturnType<typeof parseAdapter>>;
+  const result = resolveOperation(adapter, "subagents.run", { withCli: true, axis: "hosts" });
+  assert.ok(result.ok);
+  assert.match(result.text, /### Recipe 4: runtime notes/);
+  assert.match(result.text, /subagent API when available/);
+});
+
 test("the shared section follows the axis: ## CLI for trackers and VCS, ## Paths for the vault, none for hosts", () => {
   const hop = run("vault", "file", "graph.hop1");
   assert.equal(hop.status, 0, hop.stderr);

@@ -12,8 +12,7 @@ default) or `.nerdway/config.yml` in the repository (`repo`, chosen when that
 file exists). A key present in the project file
 replaces the default's key whole (`issue_gate` and `skill_extensions` merge
 entry by entry); missing keys come from defaults. This file
-is the one recipe every skill uses to read that store. A skill's own list of
-sources decides **when** the config is consulted; this file decides **how**.
+is the one recipe every skill uses to read that store.
 Background: ADR-0018.
 
 The config directory is `NERDWAY_CONFIG_DIR` when set, else
@@ -21,14 +20,10 @@ The config directory is `NERDWAY_CONFIG_DIR` when set, else
 `%APPDATA%\nerdway` on Windows. The slug is the same `resolveSlug` as the
 nerdbrain wiki (`.nerdbrain-slug` override, else the `origin` remote with
 aliases, else the directory name). The files hold identifiers, status
-bindings, optional PR/MR layout flags and the optional `wiki.path` vault
-directory; tokens stay in `gh` / `acli` / vault auth. `wiki.path` is any
-directory: `~` is expanded, and a relative path is resolved against the
-repository root in a repo-located project file (`.nerdway/config.yml`) and
-against the config directory everywhere else. Skills that need the vault call
-`node "<plugin root>/scripts/resolve-vault.ts" "$(git rev-parse --show-toplevel)"`
-rather than reading this key themselves. The platform-config writer does not
-inject `wiki.path`; absent, `resolveVault` uses `<config dir>/wiki`.
+bindings, optional PR/MR layout flags and the optional `wiki.path`: any
+directory, `~` expanded, a relative path resolved against the repository
+root in `.nerdway/config.yml` and against the config directory elsewhere,
+`<config dir>/wiki` when absent. Tokens stay in `gh` / `acli` / vault auth.
 
 ## Read the store, never the context
 
@@ -49,41 +44,44 @@ wins and the leftover is ignored until the section changes.
 
 ## The recipe
 
-`<plugin root>` is the root the calling skill already resolved for its
-adapter files: `${CLAUDE_PLUGIN_ROOT}`, or two directories up from the
-skill's base directory when that variable was not substituted.
+`<plugin root>` is `${CLAUDE_PLUGIN_ROOT}`, or two directories up from the
+skill's base directory when that variable was not substituted. Three scripts
+(Node ≥ 24) read the store, validate it and report the same states: the
+start-up command `skill-start.ts` prints the platform on its `platform:`
+line, `adapter-op.ts` picks the adapter by it, and
+`node "<plugin root>/scripts/validate-platform-config.ts" --print "$(git rev-parse --show-toplevel)"`
+prints the config alone.
 
-**1. Script (preferred, Node ≥ 24).** Run:
+| State | Exit code | What the skill does |
+|-------|-----------|---------------------|
+| JSON | `0` | use it as the platform |
+| `not configured` | `3` | run `/determine-platform`, or do what the skill says for this case |
+| `invalid` | `4` | stop and report the errors with "fix the platform config: run `/determine-platform`"; never use another source |
+| `needs a decision` | `5` | a leftover `## Platform` section could not be migrated: stop, ask the user (keep user config / take repo / merge), then run the printed `--resolve` command; never delete the section yourself |
 
-```bash
-node "<plugin root>/scripts/validate-platform-config.ts" --print "$(git rev-parse --show-toplevel)"
-```
+`skill-start.ts` prints the state and exits `0`.
 
-| Exit code | Meaning | What the skill does |
-|-----------|---------|---------------------|
-| `0` | stdout is the platform config as JSON, already validated | use it as the platform |
-| `3` | no user config for this repo | move on to the skill's next source |
-| `4` | the config exists but is broken; stderr lists why | stop and report the errors with "fix the platform config — run `/determine-platform`"; never fall through to another source |
-| `5` | a leftover `## Platform` section could not be migrated; stderr lists why | stop, ask the user (keep user config / take repo / merge), then run `node "<plugin root>/scripts/validate-platform-config.ts" --resolve keep-user\|take-repo\|merge "$(git rev-parse --show-toplevel)"`; never delete the section yourself |
+## By hand
 
-Any other exit code or failure → use the manual read below. That includes
-`1`, which comes from Node itself, not from the script (for example
-`ERR_UNKNOWN_FILE_EXTENSION` on Node older than 24), and a missing `node`.
-Outside a git repo there is no project slug from a worktree, so move on to
-the skill's next source.
+Without a shell, or when a script cannot run (no `node`, or a Node older
+than 24):
 
-**2. Manual read (fallback).** Resolve the config directory as above and the
-project slug the same way SessionStart does. Read
-the project file (`<repo>/.nerdway/config.yml` if it exists, else
-`<config dir>/<slug>/config.yml` if it exists), then `<config dir>/config.yml`.
-Each file is a YAML map of strings, booleans and nested maps. For every top-level key,
-the project file wins whole, except as above; keys missing there come from defaults. The
-merged object is the platform config. Its keys are listed in
-`determine-platform` (schema `PlatformConfig` in `workflow-graph.json`).
-
-No files → move on to the skill's next source. YAML that does not parse, or
-a map that is not a valid `PlatformConfig` → stop and report it, as for exit
-code `4`.
+1. **Config.** Resolve the config directory as above and the slug as
+   SessionStart does. Read the project file, then `<config dir>/config.yml`,
+   and merge them as above. No file → `not configured`; YAML that does not
+   parse or is no valid `PlatformConfig` (schema in `workflow-graph.json`) →
+   `invalid`.
+2. **Tracker and VCS.** Read `adapters/trackers/<tracker>.md` and
+   `adapters/vcs/<vcs>.md` at the plugin root; `agent_tracker` names the
+   agent tracker's file. No such file, or a `—` row → stop and report it;
+   never fall back to another platform.
+3. **Values.** The adapter's `## Issue ID` says what each placeholder stands
+   for. The strategy and map are the `statuses` block, else the adapter's
+   `## Statuses`. A value with a quote, backtick, `$`, `;`, backslash or line
+   break, or a leading `-`, goes into no command: stop and report its key.
+4. **Host.** `adapters/hosts/<host>.md`: the first of `grok-bot`, `hermes`,
+   `claude-code`, `cursor` whose `## Detection` fits, else `claude-code`.
+5. **Vault.** `## Tier` of `adapters/vault/mcp.md`.
 
 ## Base branch
 

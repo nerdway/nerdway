@@ -18,12 +18,9 @@ Core skills dispatch on five phases, never on a tracker's own state names:
 
 ## Resolving the strategy and map
 
-1. The `statuses` block of the platform config (the user-owned nerdway
-   store, read from disk as `adapters/platform.md` describes, else
-   `platform:` on the entity page), when present.
-2. Otherwise the tracker adapter's `## Statuses` default.
-
-Both hold the same shape:
+The `statuses` block of the platform config, else the tracker adapter's
+`## Statuses` default. The `platform:` line of a skill's start-up output
+(`skill-start.ts`) holds the result, in this shape:
 
 ```yaml
 strategy: native

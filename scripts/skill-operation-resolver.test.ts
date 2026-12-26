@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { readFrontmatter } from "./lib/yaml.ts";
+import { sectionBody } from "./types/workflow-graph.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const { adapters } = JSON.parse(readFileSync(join(root, "workflow-graph.json"), "utf8"));
@@ -54,4 +55,17 @@ test("a standalone skill does not depend on the plugin root", () => {
     assert.ok(skill);
     assert.doesNotMatch(skill.body, /adapter-op\.ts|CLAUDE_PLUGIN_ROOT/);
   }
+});
+
+test("a host without a shell has one recipe for choosing an adapter, By hand in platform.md", () => {
+  const byHand = (sectionBody(readFileSync(join(root, "adapters", "platform.md"), "utf8"), "By hand") ?? "").replace(/\s+/g, " ");
+  assert.match(byHand, /`adapters\/trackers\/<tracker>\.md`/);
+  assert.match(byHand, /`adapters\/vcs\/<vcs>\.md`/);
+  assert.match(byHand, /`agent_tracker`/);
+  assert.match(byHand, /never fall back to another platform/);
+  assert.match(byHand, /`statuses`[^.]*`## Statuses`/);
+  assert.match(byHand, /`## Issue ID`/);
+  assert.match(byHand, /goes into no command/);
+  assert.match(byHand, /`grok-bot`, `hermes`, `claude-code`, `cursor`/);
+  assert.match(byHand, /`## Tier` of `adapters\/vault\/mcp\.md`/);
 });

@@ -2,6 +2,20 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.110.0
+
+A skill no longer works out by itself which tracker, code host, wiki and agent host your project uses. One command tells it at the start, and a second one gives it each tracker or code host command ready to run, with your repository, project and status names filled in. Before, the agent read those rules in every skill and replaced the placeholders on its own, and could pick the wrong platform or a wrong value.
+
+- The platform is read only from the nerdway config. If a project has it only on its wiki page, run `/nerdway:determine-platform` there once; it reads the page and saves the platform to the config.
+- If you allowed `skill-extensions.ts load` in your agent's permissions, allow `skill-start.ts` and `adapter-op.ts` as well. Both only print text.
+- A config value that could change a command, such as one with a quote, `$(` or a line break, is left out of the printed command, with a note that names it. A config file inside a repository can be changed by a pull request, so its values are not trusted.
+- Only the way your project tracks statuses is printed, not all three. By our estimate `issue-workflow` reads about 15 percent less text for the same operations, before the files of a phase are added.
+- An agent without a shell follows one short recipe, *By hand* in `adapters/platform.md`, instead of rules spread over the skills.
+
+[Upgrading](docs/UPGRADING.md#01100-one-start-up-command-and-the-platform-only-from-the-config) has the steps. The reasons are in [ADR-0039](docs/adr/0039-one-resolver-and-one-start-up-command.md).
+
+[#120](https://github.com/nerdway/nerdway/issues/120)
+
 ## 0.109.1
 
 For people who use the plugin, two texts change. `tdd` now says that a person runs the evals of a skill, never the agent, and the plan template no longer ties its optional Reuse section to them. The rest is for contributors: running the skill evals costs less and always takes a person.

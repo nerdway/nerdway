@@ -125,6 +125,14 @@ export function summarise(run: ParsedRun): CaseSummaries {
   return result;
 }
 
+export function withoutVerdict(run: ParsedRun): string[] {
+  return run.cases.flatMap((item) =>
+    Object.entries(item.arms)
+      .filter(([, runs]) => !runs.some((figures) => figures.scored))
+      .map(([arm]) => `${item.name} [${arm}]`),
+  );
+}
+
 export interface BaselineMeta {
   pluginVersion: string;
   model: string;

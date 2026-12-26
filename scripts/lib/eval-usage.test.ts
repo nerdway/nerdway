@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { checkBaselineShape, compareToBaseline, median, parseAggregate, recordRun, summarise, type Baseline } from "./eval-usage.ts";
+import { checkBaselineShape, compareToBaseline, median, parseAggregate, recordRun, summarise, withoutVerdict, type Baseline } from "./eval-usage.ts";
 
 const fixturePath = join(dirname(fileURLToPath(import.meta.url)), "..", "fixtures", "eval-aggregate", "aggregate-result.json");
 const fixture = (): Record<string, any> => JSON.parse(readFileSync(fixturePath, "utf8"));
@@ -43,6 +43,7 @@ test("a run that skipped its paid graders has no verdict and is left out of the 
   const summary = summarise(parsed(fixture()));
   assert.equal(summary["issue-workflow--in-progress-gate-todo-no-repo-change"], undefined);
   assert.equal(summary["issue-close--merge-fails-stops"].with.runs, 1);
+  assert.deepEqual(withoutVerdict(parsed(fixture())), ["issue-workflow--in-progress-gate-todo-no-repo-change [with]"]);
 });
 
 test("medians per case and arm, with and without the plugin", () => {

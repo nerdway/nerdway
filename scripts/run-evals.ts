@@ -7,7 +7,7 @@ import { agentSessionVariable } from "./lib/agent-session.ts";
 import { toNativeCases } from "./lib/eval-cases.ts";
 import { claudeArgs, parseRunArgs, passthroughValue, runShape, type RunArgs } from "./lib/eval-run.ts";
 import { caseNames, changedSkills, estimateRun, estimateText, selectCases } from "./lib/eval-select.ts";
-import { AGGREGATE_FILE, BASELINE_FILE, compareToBaseline, parseAggregate, recordRun, summarise, type Baseline } from "./lib/eval-usage.ts";
+import { AGGREGATE_FILE, BASELINE_FILE, compareToBaseline, parseAggregate, recordRun, summarise, withoutVerdict, type Baseline } from "./lib/eval-usage.ts";
 import { checkBaselineFile, findEvalsFiles, readEvalsFile, type SkillEvalsFile } from "./types/evals.ts";
 
 const USAGE = `usage: node scripts/run-evals.ts [--skill <name>]... [--case <pattern>]... [--all] [--dry-run] [--keep-cases]
@@ -63,6 +63,7 @@ function useResults(resultsDir: string, record: boolean, model: string): boolean
   const existing = shape === undefined ? undefined : (JSON.parse(readFileSync(baselinePath, "utf8")) as Baseline);
   const current = summarise(parsed.value);
   const pluginVersion = parsed.value.pluginVersion ?? (JSON.parse(readFileSync(join(root, ".claude-plugin", "plugin.json"), "utf8")) as { version: string }).version;
+  const noVerdict = withoutVerdict(parsed.value).map((name) => `  ${name}: ran without a verdict (an error or skipped judges)`);
   if (record) {
     const baseline = recordRun(existing, parsed.value, { pluginVersion, model, recordedAt: new Date().toISOString().slice(0, 10) });
     if (!baseline.ok) {
@@ -71,6 +72,7 @@ function useResults(resultsDir: string, record: boolean, model: string): boolean
     }
     writeFileSync(baselinePath, `${JSON.stringify(baseline.value, null, 2)}\n`);
     console.log(`baseline: ${Object.keys(current).length} case(s) of this run written to ${BASELINE_FILE}, which now holds ${Object.keys(baseline.value.cases).length}`);
+    for (const line of noVerdict) console.log(line);
     return true;
   }
   if (existing === undefined) {
@@ -80,6 +82,7 @@ function useResults(resultsDir: string, record: boolean, model: string): boolean
   console.log(`compared with ${BASELINE_FILE}:`);
   if (parsed.value.partial) console.log(`note: this run is partial (${parsed.value.partialReason ?? "no reason given"})`);
   for (const line of compareToBaseline(existing, current, pluginVersion)) console.log(`  ${line}`);
+  for (const line of noVerdict) console.log(line);
   return true;
 }
 

@@ -175,7 +175,7 @@ The baseline, `evals-baseline.json` at the repository root, keeps earlier result
 node scripts/run-evals.ts --skill issue-close --runs 3 --no-publish --record-baseline
 ```
 
-A run whose results say `partial` (for example one stopped by `--max-cost-usd`) is refused, and a run that errored or skipped its paid graders is left out of the medians. Only `schemaVersion` 1 of the results file is read; any other version stops with an error, so a change in the runner cannot skew a baseline. Recording follows a run, so it is as voluntary as the run itself: a maintainer does it on a machine with a logged-in Claude Code CLI, never in CI, and commits the file.
+A run whose results say `partial` (for example one stopped by `--max-cost-usd`) is refused, and a run that errored or skipped its paid graders is left out of the medians. A case left with no verdict at all is named after a recording or a comparison, and its old record stays. Only `schemaVersion` 1 of the results file is read; any other version stops with an error, so a change in the runner cannot skew a baseline. Recording follows a run, so it is as voluntary as the run itself: a maintainer does it on a machine with a logged-in Claude Code CLI, never in CI, and commits the file.
 
 `--compare-baseline` prints the change in score, cost and turns for each case and arm of the run, with the number of runs and the plugin version of both sides. Records of different ages can stand in one file, so read those two before the difference: one run against three says less than three against three. It only prints: the exit code stays the one of the run. `--results <dir>` records or compares an existing results directory without starting a new run, for example when `--output-dir` or `--json` put the results elsewhere:
 

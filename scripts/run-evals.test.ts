@@ -198,12 +198,13 @@ test("a malformed baseline stops the run instead of giving a wrong estimate", ()
   assert.match(stderr, /evals-baseline\.json.*not valid JSON/s);
 });
 
-function resultsOf(root: string, partial: boolean): string {
+function resultsOf(root: string, partial: boolean, failedCase?: string): string {
   const run = { score: 0.75, turns: 4, costUsd: 0.3, judgeCostUsd: 0.05, durationSeconds: 20, error: null };
+  const failed = failedCase === undefined ? [] : [{ name: failedCase, runsPerCase: 1, arms: { with: [{ ...run, error: "timed out" }] } }];
   const dir = join(root, "results", "s1");
   mkdirSync(dir, { recursive: true });
   const suite = { plugins: [{ name: "nerdway", version: "9.9.8" }] };
-  writeFileSync(join(dir, "aggregate-result.json"), JSON.stringify({ schemaVersion: 1, claudeVersion: "2.2.0", partial, suite, cases: [{ name: "alpha--one", runsPerCase: 1, arms: { with: [run] } }] }));
+  writeFileSync(join(dir, "aggregate-result.json"), JSON.stringify({ schemaVersion: 1, claudeVersion: "2.2.0", partial, suite, cases: [{ name: "alpha--one", runsPerCase: 1, arms: { with: [run] } }, ...failed] }));
   return dir;
 }
 
@@ -235,4 +236,17 @@ test("--compare-baseline prints only the cases that ran, with the runs and the p
   assert.equal(status, 0);
   assert.match(stdout, /alpha--one \[with\]: score -0\.25 \(1 → 0\.75\).*3 run\(s\) on plugin 0\.89\.0 → 1 run\(s\) on plugin 9\.9\.8/);
   assert.doesNotMatch(stdout, /beta--one|without/);
+});
+
+test("a case that ran without a verdict is named, and its record stays", () => {
+  const root = pluginCopy();
+  const results = resultsOf(root, false, "beta--one");
+  const note = /beta--one \[with\]: ran without a verdict/;
+  const compared = runIn(root, ["--results", results, "--compare-baseline"]);
+  assert.equal(compared.status, 0);
+  assert.match(compared.stdout, note);
+  const recorded = runIn(root, ["--results", results, "--record-baseline"]);
+  assert.equal(recorded.status, 0);
+  assert.match(recorded.stdout, note);
+  assert.deepEqual(JSON.parse(readFileSync(join(root, "evals-baseline.json"), "utf8")).cases["beta--one"], BASELINE.cases["beta--one"]);
 });

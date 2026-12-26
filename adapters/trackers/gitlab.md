@@ -289,10 +289,9 @@ map:
 
 ## Status strategies
 
-GitLab issues carry no state field beyond opened/closed, so `native` is not
-supported. `<value>` is `map[<phase>]`; the value read back is looked up in
-the map, following the rules of `adapters/statuses.md`. The `comment` read is
-spelled out below the table.
+GitLab issues carry no state field beyond opened/closed. `<value>` is
+`map[<phase>]`; the value read back is looked up in the map, following the
+rules of `adapters/statuses.md`.
 
 | Strategy | Read | Write |
 |----------|------|-------|
@@ -300,7 +299,9 @@ spelled out below the table.
 | `label` | `glab issue view <n> -R <REPO> --output json` — `state` `closed` → value `closed`; `opened` → the mapped names among `labels`, none → `open` | `closed` → `glab issue close <n> -R <REPO>`; a label `<value>` (not `open`) missing from `label.list` → stop: "label `<value>` does not exist — run `/board-setup`"; otherwise `glab issue update <n> -R <REPO> --unlabel '<mapped label on the issue>'` once per other mapped label the read found, plus `--label '<value>'` unless `<value>` is `open` (skip the update when neither applies), then `glab issue reopen <n> -R <REPO>` when the read found `closed` |
 | `comment` | the notes recipe of `issue.read`, then the marker-author check below | `glab issue note <n> -R <REPO> --message "Status: <value>"` |
 
-Marker-author check for the `comment` read. Walk the notes newest first and
+### comment
+
+Marker-author check. Walk the notes newest first and
 keep those whose first line is `Status: <value>`; for each in turn run
 
 ```bash
@@ -312,7 +313,7 @@ lower level or an HTTP 404 (not a member) skips that marker; any other
 failure (401, 403) → stop, phase unknown — the caller cannot verify authors.
 No marker left → `backlog`.
 
-Under `comment` anyone who can see an issue can comment on it — on a public
+Anyone who can see an issue can comment on it — on a public
 project, any signed-in user — so a marker counts only when its author can
 push to the project, the rule of `adapters/statuses.md`. Developer is the
 lowest role with push access; Guest, Planner and Reporter can comment but not

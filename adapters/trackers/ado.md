@@ -368,14 +368,15 @@ map:
 ## Status strategies
 
 `<value>` is `map[<phase>]`; the value read back is looked up in the map,
-following the rules of `adapters/statuses.md`. The recipes are spelled out
-below the table.
+following the rules of `adapters/statuses.md`.
 
 | Strategy | Read | Write |
 |----------|------|-------|
 | `native` | the column read below | the column write below |
 | `label` | the tag read below | the tag write below |
 | `comment` | the comments recipe of `issue.read`, then the marker read below | the comment recipe of `issue.comment` with the body `Status: <value>` |
+
+### native
 
 Column read — the value is `<n>`'s column on `<BOARD>`; empty means the item
 is not on that board: phase unknown, report it.
@@ -401,6 +402,8 @@ az boards work-item update --organization <ORG> --id <n> --fields "$field=<value
 Then run the column read: a value other than `<value>` → stop and report
 "ADO kept `<n>` in column `<read value>`" — a process rule refused the move.
 Never retry with `--bypass-rules`.
+
+### label
 
 Tag read — `closed` when the state's category is `Completed`, otherwise the
 mapped tags the item carries, none → `open`:
@@ -440,6 +443,8 @@ az devops invoke --organization <ORG> --area wit --resource batch --http-method 
 
 The tag need not exist beforehand — the write creates it — so the value is
 checked against the map, never against `label.list`.
+
+### comment
 
 Marker read — walk the comments newest first; a comment's first line is its
 `text` up to the first newline when `format` is `markdown`, and for `html`

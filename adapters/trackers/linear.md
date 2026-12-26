@@ -162,8 +162,7 @@ map:
 
 ## Status strategies
 
-Linear has no open/closed flag separate from its states, so `label` is not
-supported. `<value>` is `map[<phase>]`; the value read back is looked up in
+Linear has no open/closed flag separate from its states. `<value>` is `map[<phase>]`; the value read back is looked up in
 the map.
 
 | Strategy | Read | Write |

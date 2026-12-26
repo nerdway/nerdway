@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { AXES, parseAdapter, resolveOperation } from "./lib/adapter-op.ts";
+import { supportedStrategies } from "./types/platform-config.ts";
 import { sectionBody, type GraphContract } from "./types/workflow-graph.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -218,6 +219,100 @@ test("the shared section follows the axis: ## CLI for trackers and VCS, ## Paths
   assert.equal(plan.status, 0, plan.stderr);
   assert.match(plan.stdout, /^### Recipe 2: `post-plan\.after-plan`$/m);
   assert.doesNotMatch(plan.stdout, /^## /m);
+});
+
+const STRATEGIES = `## Operations
+
+| Operation | Command | Notes |
+|-----------|---------|-------|
+| \`issue.read-status\` | the read recipe of the resolved strategy in \`## Status strategies\` | |
+
+Board recipe:
+
+\`\`\`bash
+tool board
+\`\`\`
+
+Notes recipe:
+
+\`\`\`bash
+tool notes
+\`\`\`
+
+## Status strategies
+
+What every strategy shares.
+
+| Strategy | Read | Write |
+|----------|------|-------|
+| \`native\` | the column read below | the column write below |
+| \`label\` | — | — |
+| \`comment\` | the notes recipe of \`issue.read\` | \`tool comment\` |
+
+### native
+
+Column read: \`$(<board recipe>)\`
+
+### comment
+
+Only members count.
+
+## Bugs
+`;
+
+test("one strategy prints its row, its own subsection and the recipes those two point to", () => {
+  const adapter = parseAdapter(STRATEGIES) as NonNullable<ReturnType<typeof parseAdapter>>;
+  const native = resolveOperation(adapter, "issue.read-status", { withCli: false, strategy: "native" });
+  assert.ok(native.ok, JSON.stringify(native));
+  assert.match(native.text, /## Status strategies\n\nWhat every strategy shares\.\n\n\| Strategy \| Read \| Write \|\n\|[-|]+\|\n\| `native`/);
+  assert.match(native.text, /Column read:/);
+  assert.match(native.text, /tool board/);
+  assert.doesNotMatch(native.text, /`label`|`comment`|tool notes|Only members count|^### /m);
+  const comment = resolveOperation(adapter, "issue.read-status", { withCli: false, strategy: "comment" });
+  assert.ok(comment.ok);
+  assert.match(comment.text, /tool notes[\s\S]*Only members count/);
+  assert.doesNotMatch(comment.text, /`native`|Column read|tool board/);
+  const whole = resolveOperation(adapter, "issue.read-status", { withCli: false });
+  assert.ok(whole.ok);
+  assert.match(whole.text, /Column read:[\s\S]*Only members count/);
+  assert.match(whole.text, /tool board/);
+  const unsupported = resolveOperation(adapter, "issue.read-status", { withCli: false, strategy: "label" });
+  assert.ok(!unsupported.ok && /strategy label is not supported by this adapter/.test(unsupported.error));
+});
+
+test("every tracker prints the read and write of one supported strategy and nothing of the others", () => {
+  for (const file of readdirSync(join(root, "adapters", "trackers"))) {
+    const source = readFileSync(join(root, "adapters", "trackers", file), "utf8");
+    const adapter = parseAdapter(source) as NonNullable<ReturnType<typeof parseAdapter>>;
+    const table = sectionBody(source, "Status strategies") ?? "";
+    const subsections = new Map([...table.matchAll(/^### (.+)\n([\s\S]*?)(?=^### |(?![\s\S]))/gm)].map((match) => [match[1], match[2].trim()]));
+    const supported = supportedStrategies(source);
+    assert.ok([...subsections.keys()].every((name) => supported.includes(name)), `${file}: a subsection per supported strategy only`);
+    for (const strategy of supported) {
+      for (const op of ["issue.read-status", "issue.set-status"]) {
+        const result = resolveOperation(adapter, op, { withCli: false, strategy });
+        assert.ok(result.ok, `${file} ${op} ${strategy}`);
+        for (const other of ["native", "label", "comment"].filter((name) => name !== strategy)) {
+          assert.ok(!result.text.includes(`| \`${other}\` |`), `${file} ${op} under ${strategy} prints the row of ${other}`);
+          const body = subsections.get(other);
+          if (body !== undefined) assert.ok(!result.text.includes(body), `${file} ${op} under ${strategy} prints the recipe of ${other}`);
+        }
+        const own = subsections.get(strategy);
+        if (own !== undefined) assert.ok(result.text.includes(own), `${file} ${op} lacks the recipe of ${strategy}`);
+        for (const pointer of (table.split("\n").find((line) => line.startsWith(`| \`${strategy}\``)) ?? "").matchAll(/\bthe ([a-z- ]+) below\b/gi)) {
+          assert.ok(own !== undefined && own.toLowerCase().includes(pointer[1].toLowerCase()), `${file} ${strategy}: "${pointer[1]}" is not in its subsection`);
+        }
+      }
+    }
+  }
+});
+
+test("the Azure DevOps column recipes come with the board recipe they call", () => {
+  const source = readFileSync(join(root, "adapters", "trackers", "ado.md"), "utf8");
+  const result = resolveOperation(parseAdapter(source) as NonNullable<ReturnType<typeof parseAdapter>>, "issue.set-status", { withCli: false, strategy: "native" });
+  assert.ok(result.ok);
+  assert.match(result.text, /^Board recipe/m);
+  assert.match(result.text, /^Column write/m);
 });
 
 test("no operation prints any text of its signature, so a skill reads as much as before", () => {

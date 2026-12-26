@@ -345,9 +345,8 @@ map:
 
 ## Status strategies
 
-Jira work items have no open/closed flag separate from their statuses, so
-`label` is not supported. `<value>` is `map[<phase>]`; the value read back
-is looked up in the map.
+Jira work items have no open/closed flag separate from their statuses.
+`<value>` is `map[<phase>]`; the value read back is looked up in the map.
 
 | Strategy | Read | Write |
 |----------|------|-------|
@@ -355,9 +354,11 @@ is looked up in the map.
 | `label` | — | — |
 | `comment` | `acli jira workitem comment list --key <ID> --json` — sort by created time, take the newest body whose first line is `Status: <value>` | `acli jira workitem comment create --key <ID> --body "Status: <value>"` |
 
-Under `comment` any author counts: on a typical Jira Software project only
+### comment
+
+Any author counts: on a typical Jira Software project only
 members can comment. A project that lets outsiders comment should use
-`native` instead — the outsider rule of `adapters/statuses.md`.
+native statuses instead — the outsider rule of `adapters/statuses.md`.
 
 Comment-marker read (newest first). A comment body's first line is `body`
 or `body.body` up to the first newline; none → `backlog`:

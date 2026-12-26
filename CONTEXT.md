@@ -63,7 +63,8 @@ _Avoid_: notes folder, Obsidian database
 
 **Wiki off**:
 The state of a user who has not turned the wiki on, the default on a bare
-machine: `resolve-vault.ts --json` prints `enabled: false`. Env
+machine: the start-up output reads `vault: none, wiki off`, and
+`resolve-vault.ts --json` prints `enabled: false`. Env
 `NERDWAY_WIKI`, `NERDBRAIN_VAULT` or `NERDWAY_WIKI_CONNECTOR`, a recorded
 `wiki.enabled: true`, `wiki.path`, `wiki.connector` or an existing
 `<config dir>/wiki` turns it on; a recorded `wiki.enabled: false` keeps it
@@ -332,13 +333,20 @@ A git repository of Markdown files a user installs with
 `scripts/skill-extensions.ts install` into
 `<config dir>/extensions/<extension-name>/`, laid out as
 `<skill-name>/<before|after>/<file>.md`. Each file has a `when` sentence in
-its frontmatter. Every skill loads its own `before` files at its start and
-`after` files at its end, applies those whose `when` the agent judges to fit,
-names each one it applies, and lets it take precedence over its own text,
-gates included. On by default; `skill_extensions: { <name>: false }` switches
-it off, merged entry by entry across the defaults and project config. It
-reaches only what skills instruct, never hooks.
+its frontmatter. Every skill gets its own `before` and `after` files in its
+start-up output, applies those whose `when` the agent judges to fit, names each
+one it applies, and lets it take precedence over its own text, gates included.
+On by default; `skill_extensions: { <name>: false }` switches it off, merged
+entry by entry across the defaults and project config. It reaches only what
+skills instruct, never hooks.
 _Avoid_: plugin, add-on, extension section (that one is config)
+
+**Start-up output**:
+What `scripts/skill-start.ts <skill>` prints before a skill's first step, one
+line each: `platform:` (the object the workflow islands take, or why there is
+none), `roles:`, `host:` and `vault:`, then the skill's extensions. A skill
+takes these facts from it and looks none of them up itself.
+_Avoid_: context, session start (that is the hook)
 
 **Setup check**:
 One entry of the `nerdway-setup` check registry (`skills/nerdway-setup/checks.json`):
@@ -370,14 +378,15 @@ host (`github`, `gitlab`, `ado`) plus the identifiers each needs — schema
 `PlatformConfig`. Lives in the user-owned nerdway store (`<config dir>/config.yml`
 defaults merged with the project file at its project-config location, by default
 `<config dir>/<project-slug>/config.yml`), mirrored as
-`platform:` on the entity page, and is established by `determine-platform`; a
-legacy `linear:` block on an entity page is read as its alias. An optional
+`platform:` on the entity page, and is established by `determine-platform`,
+which alone still reads the entity page, a legacy `linear:` block there as its
+alias, and saves what it finds to the store. An optional
 `statuses` block binds the canonical phases to the tracker. An optional
 `pr.collapse_details` boolean (default true) chooses the collapsed or flat
 readiness description layout. Optional `wiki.path` is the vault directory
-(`resolveVault`). Skills read it from
-disk through `adapters/platform.md`, never from a leftover `## Platform` section
-or a `CLAUDE.md` in context. See ADR-0018, ADR-0020, ADR-0021 and ADR-0023.
+(`resolveVault`). Skills get it
+from the start-up output and through `adapter-op.ts`, both read from disk,
+never from a leftover `## Platform` section or a `CLAUDE.md` in context. See ADR-0018, ADR-0020, ADR-0021 and ADR-0023.
 _Avoid_: platform settings, integration (both hide that it is one YAML object in two places)
 
 **Port**:
@@ -394,13 +403,14 @@ host: one markdown file per value per axis — `adapters/trackers/<name>.md`,
 `adapters/vcs/<name>.md`, `adapters/vault/<tier>.md` or
 `adapters/hosts/<id>.md` — holding its recipes under the sections its axis requires. The tracker and VCS axes are
 selected by the platform config, the vault axis by the tier, the hosts axis
-by a runtime detect; read by core skills through `${CLAUDE_PLUGIN_ROOT}`,
-and by island agents through the absolute path the calling skill passes in
-`args.platform.adapters` (`tracker`, `vcs`, `vault`). A missing adapter
+by a runtime detect. `adapter-op.ts` picks it for a core skill and prints one
+operation of it with the config's values filled in; island agents read it
+through the absolute path the calling skill passes in `args.platform.adapters`
+(`tracker`, `vcs`, `vault`). A missing adapter
 stops the skill and becomes a gap in an island; it never falls back to
 another platform or transport. `auto-issue-mode` does not read the hosts
-axis. `nerd-orchestrate` reads `host.detect` for AIM dispatch and does
-not run `post-plan.after-plan`.
+axis. `nerd-orchestrate` takes the host from the start-up output for AIM
+dispatch and does not run `post-plan.after-plan`.
 _Avoid_: driver, plugin (both suggest executable code)
 
 **Operation ID**:

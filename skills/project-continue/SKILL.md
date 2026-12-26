@@ -10,11 +10,13 @@ description: >-
 
 # Project continue: project checkpoints
 
-**Skill extensions.** Before the first step run
-`node <base>/../../scripts/skill-extensions.ts load project-continue before`, with
-`<base>` this skill's base directory, and after the last step the same with
-`after`. Follow what it prints; a failed command or a missing script means no
-extensions.
+**Start-up.** Before the first step run
+`node <base>/../../scripts/skill-start.ts project-continue --ask-tool <tool>`
+once: `<base>` is this skill's base directory, `<tool>` the first of
+`SendToUser`, `clarify`, `AskUserQuestion`, `AskQuestion` you have (none: leave
+it out). It prints the platform, tracker roles, host, vault and skill
+extensions; apply the `before` ones now, the `after` ones after the last step.
+If it fails, go on without extensions.
 
 One conversational pass: **read → verify → report → (ask) → write**. The
 checkpoint lives on the entity page, so this skill works offline against the
@@ -26,25 +28,21 @@ through ad-hoc file surgery.
 
 ## Platform and adapters
 
-Tracker commands live in an adapter file at the plugin root, never in this
-skill. This skill only reads, through seven operations of the tracker adapter:
+This skill only reads the tracker, through seven operations:
 `issue.read-status` (status of the checkpointed issue), `issue.read` and
 `issue.read-branch` (the comments and branch name of a `done` issue, Step 3),
-`issue.list-open`
-(every open issue of the project, Backlog included), `issue.read-relations`
-(parent, siblings and links behind the suggested next step),
-`issue.resolve-from-branch` (the issue of the checked-out branch, Step 5) and
-`issue.url` (the link of the hinted issue):
+`issue.list-open` (every open issue of the project, Backlog included),
+`issue.read-relations` (parent, siblings and links behind the suggested next
+step), `issue.resolve-from-branch` (the issue of the checked-out branch, Step
+5) and `issue.url` (the link of the hinted issue).
 
-```
-${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md
-```
-
-Print an operation by its ID with
-`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
-and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
-`--section "<heading>"` for one section). Without a shell, or when the
-resolver cannot run, read the adapter file.
+**Operations.** Run what
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <operation-id>` prints: the
+command of the configured platform, its values filled in. Put `trackers` or
+`vcs` before `auth.check`; add `--no-cli` once that adapter's `## CLI` was
+printed; `<axis> --section "<heading>"` prints one section. On an error do what
+it says, never another platform's command. Without a shell, or when the script
+cannot run, follow *By hand* in `${CLAUDE_PLUGIN_ROOT}/adapters/platform.md`.
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
 directories up from this skill's base directory; when no `adapters/` directory
@@ -52,19 +50,10 @@ is there, stop with `nerdway plugin root not found: this skill needs the
 nerdway plugin install (README, Install)` and improvise no tracker or VCS
 command.
 
-Take `<tracker>` and its identifiers (for Linear: team key and project UUID;
-for GitHub Issues: `github.owner`/`github.repo`; for GitLab Issues:
-`gitlab.group`/`gitlab.project`; for Azure DevOps Boards: `ado.org`/`ado.project`
-with `ado.team`/`ado.board`; for Jira Cloud: `jira.site`/`jira.project`)
-from the nerdway platform config (read from disk as
-`${CLAUDE_PLUGIN_ROOT}/adapters/platform.md` describes, never from context), else
-from the entity page frontmatter `platform:` — a legacy `linear:` block there means
-`tracker: linear` with that `team` and `project`. With neither, or with no
-adapter file for the value, report the tracker checks as "tracker unknown —
-run `/determine-platform`" and carry on with git alone.
+With no platform configured, or an invalid config, report the tracker checks
+as "tracker unknown — run `/determine-platform`" and carry on with git alone.
 
-Take the status strategy and map from the platform's `statuses` block, else
-the tracker adapter's `## Statuses` default;
+`issue.read-status` prints the status map;
 `${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md` defines how a value maps to one
 of the canonical phases (`backlog`, `todo`, `in-progress`, `in-review`,
 `done`) and defines *Clickable links* for all reports.
@@ -85,16 +74,10 @@ Each proven in this repo with the exit codes relied on below:
 
 ## Step 1 — Locate the checkpoint
 
-The SessionStart inject names the project (`slug:`) and the vault tier. Build
-the page path from the slug and **read the section from disk** — the hook
-injects a whitelist of sections and `## Checkpoints` is lazy, so it is never
-in the inject and may even be cut by the byte budget:
-
-Resolve `<WIKI>` once:
-
-```bash
-node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-vault.ts" "$(git rev-parse --show-toplevel)"
-```
+The SessionStart inject names the project (`slug:`), and the start-up
+output's `vault:` line holds `<WIKI>` and the tier. **Read the section from
+disk** — the hook injects a whitelist of sections and `## Checkpoints` is
+lazy, so it is never in the inject and may even be cut by the byte budget:
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/wiki-section.ts" "<WIKI>/entities/projects/<slug>.md" "Checkpoints"
@@ -105,11 +88,8 @@ read. Without a shell, when the script cannot run, or when exit 1 names an
 open code fence, read the file and take the lines after the line that is
 exactly `## Checkpoints` up to the next `## ` line.
 
-When that directory is absent and a vault connector is connected (tier
-`mcp`, probed as `nerdway:nerdbrain-wiki` says), read the section instead
-with `page.read-section` of `<H1>::Checkpoints` from
-`${CLAUDE_PLUGIN_ROOT}/adapters/vault/mcp.md`; every write below goes through
-the same adapter.
+On tier `mcp` (probed as `nerdway:nerdbrain-wiki` says) read the section
+instead with `page.read-section` of `<H1>::Checkpoints`.
 
 Take the first bullet under `## Checkpoints` (entries are newest first) and
 split it on the format defined in `nerdbrain-wiki`:
@@ -235,7 +215,7 @@ the "next" line before writing if they want to.
 **A done issue without a trace of work**: the question after the report also
 offers, as its own numbered option, to draft a bug for each such issue with
 `nerdway:issue-writer` (the incident, the issue link, a `related` relation
-through `issue.relate`, the marking from the tracker adapter's `## Bugs`).
+through `issue.relate`, the marking from `trackers --section "Bugs"`).
 The skill never offers a comment on the faulty issue in its place, nor a
 change of its phase. On yes, invoke `issue-writer` through the `Skill` tool;
 its own approval gate decides what gets created.

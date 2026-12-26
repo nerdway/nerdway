@@ -1,9 +1,9 @@
 # Issue workflow: after the plan
 
-Read by recipe 2 (`post-plan.after-plan`) of `adapters/hosts/<host>.md`, once
-the `## Implementation plan` comment is on the tracker and the phase is
-`todo`. The shared core of `SKILL.md` still applies; `${CLAUDE_PLUGIN_ROOT}`
-is the plugin root resolved there.
+Read when the host's `post-plan.after-plan` runs, once the
+`## Implementation plan` comment is on the tracker and the phase is `todo`.
+The shared core of `SKILL.md` still applies; `${CLAUDE_PLUGIN_ROOT}` is the
+plugin root resolved there.
 
 ## The question
 
@@ -42,9 +42,8 @@ the record of that choice, never before the pick.
    step 4 when the checkout is not on the base branch: a subagent cannot ask.
 2. **Dispatch one `general-purpose` agent** (`generalPurpose` on Cursor) and
    leave the checkout alone while it runs. Its prompt carries the issue ID and
-   URL; the resolved platform block (adapter paths, status strategy and map);
-   the tracker roles and, in dual tracker mode, the agent issue's ID and URL
-   and its adapter path; the plugin root, the repo root and the settled
+   URL; the `platform` object; the tracker roles and, in dual tracker mode, the
+   agent issue's ID and URL; the plugin root, the repo root and the settled
    branch; that the user picked where to implement; the text of the
    `issue-workflow` skill extensions this session applied, verbatim; the
    report shape below; and these instructions:

@@ -9,31 +9,26 @@ description: >-
 
 # Issue writer
 
-**Skill extensions.** Before the first step run
-`node <base>/../../scripts/skill-extensions.ts load issue-writer before`, with
-`<base>` this skill's base directory, and after the last step the same with
-`after`. Follow what it prints; a failed command or a missing script means no
-extensions.
+**Start-up.** Before the first step run
+`node <base>/../../scripts/skill-start.ts issue-writer --ask-tool <tool>` once:
+`<base>` is this skill's base directory, `<tool>` the first of `SendToUser`,
+`clarify`, `AskUserQuestion`, `AskQuestion` you have (none: leave it out). It
+prints the platform, tracker roles, host, vault and skill extensions; apply the
+`before` ones now, the `after` ones after the last step. If it fails, go on
+without extensions.
 
 Create well-formed tracker issues whose goals are specified clearly enough that
 `nerdway:issue-workflow` can plan implementation directly from them.
 
 ## Platform and adapters
 
-Tracker commands live in an adapter file at the plugin root, never in this
-skill. The adapter's `## CLI` section carries the command gotchas (multi-line bodies,
-metadata flags), `## URL` the recipe behind `issue.url`, and `## Statuses` the
-state names:
-
-```
-${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md
-```
-
-Print an operation by its ID with
-`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
-and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
-`--section "<heading>"` for one section). Without a shell, or when the
-resolver cannot run, read the adapter file.
+**Operations.** Run what
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <operation-id>` prints: the
+command of the configured platform, its values filled in. Put `trackers` or
+`vcs` before `auth.check`; add `--no-cli` once that adapter's `## CLI` was
+printed; `<axis> --section "<heading>"` prints one section. On an error do what
+it says, never another platform's command. Without a shell, or when the script
+cannot run, follow *By hand* in `${CLAUDE_PLUGIN_ROOT}/adapters/platform.md`.
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
 directories up from this skill's base directory; when no `adapters/` directory
@@ -72,8 +67,7 @@ state of this directory:
 node "${CLAUDE_PLUGIN_ROOT}/scripts/setup-state.ts" --preflight --caller issue-writer "$(pwd)"
 ```
 
-- `status: ready` → show at most one line and go on; the platform source
-  below is the project config at `projectConfig.path`.
+- `status: ready` → show at most one line and go on.
 - `status: incomplete` or `undetermined` → invoke `nerdway:nerdway-setup` in
   preflight mode for this caller. It asks only what it must and hands back
   `configured-now` or `incomplete`. Then continue below. When it is still
@@ -81,19 +75,9 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/setup-state.ts" --preflight --caller issue-w
 - The script fails to run (an old Node, a missing file) → skip preflight and
   continue below.
 
-**Platform.** Take the tracker and its identifiers from the first source
-that has them:
-
-1. the nerdway platform config, read from disk as
-   `${CLAUDE_PLUGIN_ROOT}/adapters/platform.md` describes, never from context;
-2. the entity page frontmatter `platform:` — a legacy `linear:` block there
-   means `tracker: linear` with that `team` and `project`;
-3. neither → **invoke `nerdway:determine-platform`** and take the platform
-   from its output.
-
-No adapter file for the tracker → stop and report: "adapter
-`trackers/<tracker>` is not available yet in this plugin version" — never
-fall back to another tracker.
+**Platform.** It is on the start-up output's `platform:` line.
+`not configured` → **invoke `nerdway:determine-platform`** and take the
+platform from its output.
 
 **Then the target.** Use the config's identifiers (for Linear: `team` key and
 `project`). When the config names none, list options (`team.list`,
@@ -101,17 +85,16 @@ fall back to another tracker.
 `team.check`. Show the resolved `team` + `project` and get a quick
 confirmation **before writing**.
 
-When the adapter lists `team.*` and `project.*` as `—` (GitHub Issues,
-GitLab Issues), the repo is the container: take it from the config's `github`
-block (`owner/repo`) or `gitlab` block (`group/project`), skip the team and
-project questions, and confirm the repo instead.
+On GitHub Issues and GitLab Issues the repo is the container: take it from the
+config's `github` block (`owner/repo`) or `gitlab` block (`group/project`),
+skip the team and project questions, and confirm the repo instead.
 
 On Jira Cloud (`tracker: jira`) the Jira project is the container: take
 `jira.site` and `jira.project` from the config, skip the team question, and
 confirm the project key. When the block names no project, `project.list` and
-ask. Resolve `--type` from `jira.issueType` when set, otherwise the adapter's
-type-discovery recipe (project view JSON, or the create error listing allowed
-types) — never assume the English names `Task` or `Bug`.
+ask. Resolve `--type` from `jira.issueType` when set, otherwise the
+type-discovery recipe `issue.create` prints (project view JSON, or the create
+error listing allowed types) — never assume the English names `Task` or `Bug`.
 
 On Azure DevOps Boards (`tracker: ado`) the project is the container and the
 issue is a work item of type `ado.workItemType`, created on `ado.team`'s board:
@@ -120,14 +103,15 @@ block has no `workItemType`, stop and run `nerdway:bind-statuses` first — it
 picks the team, board and type — never guess a type. Sub-issues are the same
 type with a parent link, so they land on the same board.
 
-**Missing tracker CLI.** The adapter's `## CLI` names the binary (`linearis`,
-`gh`, `glab`, or `az`). After the tracker is known, probe just that tool:
+**Missing tracker CLI.** `trackers --section "CLI"` names the binary
+(`linearis`, `gh`, `glab`, `acli` or `az`). After the tracker is known, probe
+just that tool:
 
 ```
 node ${CLAUDE_PLUGIN_ROOT}/scripts/bootstrap-clis.ts --check --only <id>
 ```
 
-The plugin root resolves as for the adapter path above. Exit 0 → continue.
+Exit 0 → continue.
 `MISSING` or `OUTDATED` → say that this tracker needs that CLI and ask
 **yes/no** to install it. That is the whole ask; do not mention
 `/bootstrap-clis` or send the user into a full bootstrap. Yes → run the same
@@ -227,7 +211,7 @@ elsewhere".
 ### 5. Create on the tracker (always in the backlog phase)
 
 New issues start in the **`backlog`** phase — run `issue.create` with the
-title, the resolved container and the approved body file; the adapter's notes
+title, the resolved container and the approved body file; its notes
 say how the backlog phase is written (on Linear the state is passed
 explicitly so the team's default cannot override it).
 
@@ -242,14 +226,13 @@ with the new stage as the blocked issue and the stage before it as the
 blocker.
 
 Add labels, priority or estimate only when the user specified them — don't
-invent metadata; the adapter's `## CLI` section lists the flags and their
-quirks.
+invent metadata; the `## CLI` section lists the flags and their quirks.
 
 **A bug report.** When the input is an incident handed over by another skill
 (an issue found in the wrong phase, the rule *A done issue without a trace of
 work* in `${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md`), the bug marking and
-the relation count as specified. The draft names both: the marking from the
-tracker adapter's `## Bugs`, and a `related` relation to the faulty issue.
+the relation count as specified. The draft names both: the marking from
+`trackers --section "Bugs"`, and a `related` relation to the faulty issue.
 The body describes the incident (what was found, how, the clickable faulty
 issue link (`[<ID>](<url>)` from `issue.url`), its phase, the expected state); the unfinished work goes into the same
 body or into child issues proposed under step 3. After approval, run

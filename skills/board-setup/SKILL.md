@@ -9,11 +9,13 @@ description: >-
 
 # Board setup
 
-**Skill extensions.** Before the first step run
-`node <base>/../../scripts/skill-extensions.ts load board-setup before`, with
-`<base>` this skill's base directory, and after the last step the same with
-`after`. Follow what it prints; a failed command or a missing script means no
-extensions.
+**Start-up.** Before the first step run
+`node <base>/../../scripts/skill-start.ts board-setup --ask-tool <tool>` once:
+`<base>` is this skill's base directory, `<tool>` the first of `SendToUser`,
+`clarify`, `AskUserQuestion`, `AskQuestion` you have (none: leave it out). It
+prints the platform, tracker roles, host, vault and skill extensions; apply the
+`before` ones now, the `after` ones after the last step. If it fails, go on
+without extensions.
 
 One pass: **read platform → `board.rights` → pick the highest level the
 rights allow → list what exists → propose the exact missing items in one
@@ -29,16 +31,13 @@ chat-approval gate (`no-tracker-label-without-consent`).
 
 ## Adapters
 
-```
-${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md
-${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md
-```
-
-Print an operation by its ID with
-`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
-and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
-`--section "<heading>"` for one section). Without a shell, or when the
-resolver cannot run, read the adapter file.
+**Operations.** Fill in and run what
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <axis> <adapter> <operation-id>`
+prints: the command of the adapter you name, whatever the config says. Add
+`--no-cli` once that adapter's `## CLI` was printed;
+`<axis> <adapter> --section "<heading>"` prints one section. Without a shell, or
+when the script cannot run, follow *By hand* in
+`${CLAUDE_PLUGIN_ROOT}/adapters/platform.md`.
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
 directories up from this skill's base directory; when no `adapters/` directory
@@ -65,15 +64,12 @@ this skill asks. `comment` is always available. A 403 on write calls
 
 ## Step 1 — Read the platform
 
-Take the platform from the caller when one was passed, else read it exactly
-as `determine-platform` Step 1 does: the user nerdway config, read from disk
-as `${CLAUDE_PLUGIN_ROOT}/adapters/platform.md` describes, else `platform:`
-on the entity page.
+Take the platform from the caller when one was passed, else from the
+`platform:` line of the start-up output.
 
-- No platform → stop: "no platform configured — run `/determine-platform`".
+- `not configured` → stop: "no platform configured — run
+  `/determine-platform`"; `invalid` → stop with its errors.
 - `tracker: none` → stop: "no tracker, nothing to set up".
-- No adapter file for the tracker → stop: "adapter `trackers/<tracker>` is
-  not available yet in this plugin version".
 
 Note the current `statuses` block, if any, and the adapter's `## Statuses`
 default and `## Status strategies` table (a strategy whose read and write
@@ -227,7 +223,7 @@ create statuses, columns or labels. When it stops, carry on: without a
 Print the detected level and reason, what was created (or that nothing
 was), the full platform YAML `bind-statuses` returned, and where it was
 written. A calling skill takes the statuses from this output, or reads
-the store again as `${CLAUDE_PLUGIN_ROOT}/adapters/platform.md` describes.
+runs its start-up command again.
 
 ## Boundaries
 

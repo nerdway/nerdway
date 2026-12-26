@@ -108,15 +108,20 @@ const ADO_SHELL_KEYS = ["team", "board", "workItemType"];
 const JIRA_REQUIRED_KEYS: readonly string[] = ["site", "project"];
 const JIRA_OPTIONAL_KEYS: readonly string[] = ["issueType"];
 
-function defaultStrategy(adapterSource: string | undefined): unknown {
+export interface StatusBlock {
+  strategy: string;
+  map: Record<string, string>;
+}
+
+export function adapterStatuses(adapterSource: string | undefined): StatusBlock | undefined {
   if (adapterSource === undefined) return undefined;
   const block = onlyYamlBlock(sectionBody(normalizeNewlines(adapterSource), "Statuses") ?? "", "## Statuses");
-  return block.yaml === undefined ? undefined : parseConfig(block.yaml).value?.strategy;
+  return block.yaml === undefined ? undefined : (parseConfig(block.yaml).value as StatusBlock | undefined);
 }
 
 function validateAdoBlock(raw: Record<string, unknown>, trackerAdapter: string | undefined): string[] {
   const ado = isRecord(raw.ado) ? raw.ado : {};
-  const strategy = raw.statuses === undefined ? defaultStrategy(trackerAdapter) : isRecord(raw.statuses) ? raw.statuses.strategy : undefined;
+  const strategy = raw.statuses === undefined ? adapterStatuses(trackerAdapter)?.strategy : isRecord(raw.statuses) ? raw.statuses.strategy : undefined;
   const errors: string[] = [];
   for (const key of ADO_SHELL_KEYS) {
     const value = ado[key];
@@ -154,7 +159,7 @@ function validateJiraBlock(raw: Record<string, unknown>): string[] {
 
 function validateGithubBlock(raw: Record<string, unknown>, trackerAdapter: string | undefined): string[] {
   const github = isRecord(raw.github) ? raw.github : {};
-  const strategy = raw.statuses === undefined ? defaultStrategy(trackerAdapter) : isRecord(raw.statuses) ? raw.statuses.strategy : undefined;
+  const strategy = raw.statuses === undefined ? adapterStatuses(trackerAdapter)?.strategy : isRecord(raw.statuses) ? raw.statuses.strategy : undefined;
   const project = github.project;
   const errors: string[] = [];
   if (strategy === "native" && (typeof project !== "string" || project.length === 0)) {

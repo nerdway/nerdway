@@ -1,12 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { execFile, spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { availableParallelism, tmpdir } from "node:os";
+import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { AXES, parseAdapter, resolveOperation } from "./lib/adapter-op.ts";
-import { supportedStrategies } from "./types/platform-config.ts";
+import { renderOperation, resolveTarget } from "./lib/adapter-target.ts";
+import { trackerAdapterSources } from "./lib/platform-read.ts";
+import { stringify } from "./lib/yaml.ts";
+import { adapterStatuses, supportedStrategies } from "./types/platform-config.ts";
 import { sectionBody, type GraphContract } from "./types/workflow-graph.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -399,4 +403,229 @@ test("--section prints one section of the adapter, and exits 1 for a heading it 
   assert.doesNotMatch(ok.stdout, /## Operations/);
   assert.equal(run("trackers", "github", "--section", "Nope").status, 1);
   assert.equal(run("trackers", "github", "--section").status, 2);
+});
+
+const EXAMPLES: Record<string, Record<string, unknown>> = {
+  linear: { tracker: "linear", vcs: "github", linear: { team: "DEMO", project: "Web shop" }, github: { owner: "acme", repo: "widgets" } },
+  github: { tracker: "github", vcs: "github", github: { owner: "acme", repo: "widgets", project: "1" } },
+  gitlab: { tracker: "gitlab", vcs: "gitlab", gitlab: { group: "acme/team", project: "widgets" } },
+  ado: { tracker: "ado", vcs: "ado", ado: { org: "acme", project: "Web shop", team: "Core team", board: "Stories", workItemType: "User Story" } },
+  jira: { tracker: "jira", vcs: "github", jira: { site: "acme.atlassian.net", project: "DEMO", issueType: "Task" }, github: { owner: "acme", repo: "widgets" } },
+};
+
+const contract = JSON.parse(readFileSync(join(root, "workflow-graph.json"), "utf8")) as GraphContract;
+const operationsOf = (axis: string) => (contract.adapters?.[axis]?.operations ?? []).map((operation) => operation.id);
+
+function projectWith(config: Record<string, unknown> | undefined, remote?: string): { dir: string; env: NodeJS.ProcessEnv } {
+  const base = mkdtempSync(join(tmpdir(), "adapter-op-"));
+  const dir = join(base, "repo");
+  mkdirSync(join(dir, ".nerdway"), { recursive: true });
+  spawnSync("git", ["init", "-q", dir]);
+  if (remote !== undefined) spawnSync("git", ["-C", dir, "remote", "add", "origin", remote]);
+  if (config !== undefined) writeFileSync(join(dir, ".nerdway", "config.yml"), stringify(config));
+  const env: NodeJS.ProcessEnv = { PATH: process.env.PATH, HOME: base, NERDWAY_CONFIG_DIR: join(base, "config") };
+  return { dir, env };
+}
+
+interface CliResult {
+  args: string[];
+  status: number;
+  stdout: string;
+  stderr: string;
+}
+
+async function runAll(calls: string[][], options: { cwd: string; env: NodeJS.ProcessEnv }): Promise<CliResult[]> {
+  const results: CliResult[] = [];
+  const waiting = [...calls];
+  const worker = async (): Promise<void> => {
+    for (let args = waiting.shift(); args !== undefined; args = waiting.shift()) {
+      const call = args;
+      results.push(
+        await new Promise((resolve) => {
+          execFile(process.execPath, [cli, ...call], { ...options, encoding: "utf8" }, (error, stdout, stderr) => {
+            resolve({ args: call, status: error === null ? 0 : Number(error.code), stdout, stderr });
+          });
+        }),
+      );
+    }
+  };
+  await Promise.all(Array.from({ length: availableParallelism() }, worker));
+  return results;
+}
+
+const inProject = (project: { dir: string; env: NodeJS.ProcessEnv }, ...args: string[]) =>
+  spawnSync(process.execPath, [cli, ...args], { encoding: "utf8", cwd: project.dir, env: project.env });
+
+test("every declared operation resolves by its ID alone on each platform, and the resolver runs none of them", async () => {
+  const stubs = mkdtempSync(join(tmpdir(), "adapter-op-stubs-"));
+  const ran = join(stubs, "ran");
+  for (const name of ["gh", "glab", "linearis", "acli", "az"]) {
+    writeFileSync(join(stubs, name), `#!/bin/sh\necho ${name} >> "${ran}"\n`);
+    chmodSync(join(stubs, name), 0o755);
+  }
+  const vcsPrinted = new Set<unknown>();
+  for (const [name, config] of Object.entries(EXAMPLES)) {
+    const project = projectWith(config);
+    const env = { ...project.env, PATH: `${stubs}${delimiter}${process.env.PATH}`, NERDWAY_WIKI: project.dir };
+    const once = name === "github" ? [...operationsOf("vault"), ...operationsOf("hosts")] : [];
+    const calls = [
+      ...operationsOf("trackers").map((op) => (op === "auth.check" ? ["trackers", op] : [op])),
+      ...(vcsPrinted.has(config.vcs) ? [] : operationsOf("vcs")).map((op) => (op === "auth.check" ? ["vcs", op] : [op])),
+      ...once.map((op) => [op]),
+    ];
+    vcsPrinted.add(config.vcs);
+    for (const { args, status, stdout, stderr } of await runAll(calls, { cwd: project.dir, env })) {
+      const op = args[args.length - 1];
+      const axis = args.length === 2 ? args[0] : (AXES.find((candidate) => operationsOf(candidate).includes(op)) as string);
+      const adapter = { trackers: config.tracker, vcs: config.vcs, vault: "file", hosts: "claude-code" }[axis] as string;
+      const row = parseAdapter(readFileSync(join(root, "adapters", axis, `${adapter}.md`), "utf8"))?.rows.get(op);
+      if (row?.command === "—") {
+        assert.equal(status, 1, `${name} ${op}`);
+        assert.match(stderr, /not supported by this adapter/, `${name} ${op}`);
+        continue;
+      }
+      assert.equal(status, 0, `${name} ${op}: ${stderr}`);
+      assert.ok(stdout.startsWith(`<!-- adapters/${axis}/${adapter}.md · ${op} -->\n`), `${name} ${op}: ${stdout.split("\n")[0]}`);
+      assert.doesNotMatch(stdout, /^Not filled/m, `${name} ${op}`);
+    }
+  }
+  assert.ok(!existsSync(ran), "an operation was run while it was printed");
+});
+
+const FILLED: Record<string, RegExp> = {
+  linear: /<(?:KEY|PROJECT|map\.[a-z-]+)>/,
+  github: /<(?:CODE_REPO|REPO|github\.owner|github\.project|map\.[a-z-]+)>/,
+  gitlab: /<(?:HOST|CODE_PROJECT|CODE_ENC|PROJECT|REPO|ENC|map\.[a-z-]+)>/,
+  ado: /<(?:ORG|PROJECT|TEAM|BOARD|TYPE|map\.[a-z-]+)>/,
+  jira: /<(?:SITE|PROJECT|TYPE|map\.[a-z-]+)>/,
+};
+
+test("under each strategy a tracker supports, no config placeholder is left and no other strategy is printed", () => {
+  const sources = trackerAdapterSources(root);
+  for (const [name, config] of Object.entries(EXAMPLES)) {
+    const source = sources.get(name) as string;
+    const defaults = adapterStatuses(source);
+    for (const strategy of supportedStrategies(source)) {
+      const map = strategy === "label" ? { ...defaults?.map, done: "closed", backlog: "status::backlog" } : { backlog: "Icebox", todo: "Ready to do", "in-progress": "Doing", "in-review": "Checking", done: "Shipped" };
+      const resolved = resolveTarget({ axis: "trackers", config: { ...config, statuses: { strategy, map } }, sources });
+      assert.ok(resolved.ok);
+      for (const op of operationsOf("trackers")) {
+        const where = `${name} ${strategy} ${op}`;
+        const result = renderOperation(source, resolved.target, op, { withCli: true });
+        if (!result.ok) {
+          assert.match(result.error, /not supported by this adapter/, where);
+          continue;
+        }
+        assert.doesNotMatch(result.text, FILLED[name], where);
+        for (const other of ["native", "label", "comment"].filter((candidate) => candidate !== strategy)) {
+          assert.ok(!result.text.includes(`| \`${other}\` |`), `${where} prints the row of ${other}`);
+        }
+        if (/set-status|read-status/.test(op)) assert.ok(result.text.startsWith(`Status strategy \`${strategy}\`: backlog \``), where);
+      }
+    }
+  }
+});
+
+test("auth.check alone exits 2 and names both calls", () => {
+  const failed = inProject(projectWith(EXAMPLES.github), "auth.check");
+  assert.equal(failed.status, 2);
+  assert.match(failed.stderr, /trackers auth\.check/);
+  assert.match(failed.stderr, /vcs auth\.check/);
+});
+
+test("--role, --issue-repo and --section work on the configured tracker", () => {
+  const project = projectWith({ ...EXAMPLES.github, agent_tracker: "linear", linear: { team: "DEMO", project: "Agent log" } });
+  const agent = inProject(project, "issue.create", "--role", "agent", "--no-cli");
+  assert.match(agent.stdout, /^<!-- adapters\/trackers\/linear\.md · issue\.create -->/);
+  assert.match(agent.stdout, /--team DEMO/);
+  const elsewhere = inProject(project, "issue.read", "--issue-repo", "acme/docs", "--no-cli");
+  assert.match(elsewhere.stdout, /-R acme\/docs/);
+  assert.doesNotMatch(elsewhere.stdout, /acme\/widgets/);
+  const branch = inProject(project, "issue.create-branch", "--issue-repo", "acme/docs", "--no-cli");
+  assert.match(branch.stdout, /-R acme\/docs --branch-repo acme\/widgets/);
+  const section = inProject(project, "trackers", "--section", "Children on close");
+  assert.equal(section.status, 0, section.stderr);
+  assert.match(section.stdout, /^<!-- adapters\/trackers\/github\.md · ## Children on close -->\n## Children on close\n/);
+  assert.match(inProject(project, "vcs", "--section", "CLI").stdout, /^<!-- adapters\/vcs\/github\.md · ## CLI -->/);
+});
+
+test("GitLab takes its host from the origin remote", () => {
+  const selfHosted = inProject(projectWith(EXAMPLES.gitlab, "git@gitlab.example.test:acme/team/widgets.git"), "issue.read", "--no-cli");
+  assert.match(selfHosted.stdout, /gitlab\.example\.test/);
+  assert.match(inProject(projectWith(EXAMPLES.gitlab), "issue.read", "--no-cli").stdout, /gitlab\.com/);
+});
+
+test("--host and --tier name the host and vault adapter", () => {
+  const project = projectWith(undefined);
+  assert.match(inProject(project, "user.ask", "--host", "hermes").stdout, /^<!-- adapters\/hosts\/hermes\.md/);
+  assert.match(inProject({ ...project, env: { ...project.env, HERMES_AGENT: "1" } }, "user.ask").stdout, /^<!-- adapters\/hosts\/hermes\.md/);
+  const withWiki = { ...project, env: { ...project.env, NERDWAY_WIKI: project.dir } };
+  assert.match(inProject(withWiki, "page.read").stdout, /^<!-- adapters\/vault\/file\.md/);
+  assert.match(inProject(withWiki, "page.read", "--tier", "mcp").stdout, /^<!-- adapters\/vault\/mcp\.md/);
+  const gone = { ...project, env: { ...project.env, NERDWAY_WIKI: join(project.dir, "gone") } };
+  assert.match(inProject(gone, "page.read").stdout, /^<!-- adapters\/vault\/mcp\.md/);
+  const off = inProject(project, "page.read");
+  assert.equal(off.status, 1);
+  assert.match(off.stderr, /the wiki is off/);
+});
+
+test("each config state has its own exit code and says what to run", () => {
+  const cases: [Record<string, unknown> | undefined, number, RegExp][] = [
+    [undefined, 3, /no platform configured: run `\/determine-platform`/],
+    [{ tracker: "nope", vcs: "github" }, 4, /`\/determine-platform`\n  - tracker nope is not one of/],
+    [{ tracker: "none", vcs: "github" }, 1, /tracker: none/],
+  ];
+  for (const [config, status, message] of cases) {
+    const failed = inProject(projectWith(config), "issue.read");
+    assert.equal(failed.status, status, failed.stderr);
+    assert.match(failed.stderr, message);
+    assert.equal(failed.stdout, "");
+  }
+  const leftover = projectWith(undefined);
+  writeFileSync(join(leftover.dir, "CLAUDE.md"), "## Platform\n\n```yaml\ntracker: nope\nvcs: github\n```\n");
+  const undecided = inProject(leftover, "issue.read");
+  assert.equal(undecided.status, 5, undecided.stderr);
+  assert.match(undecided.stderr, /--resolve/);
+});
+
+test("wrong arguments exit 2", () => {
+  const project = projectWith(EXAMPLES.github);
+  for (const args of [
+    [],
+    ["issue.read", "--role", "boss"],
+    ["issue.read", "--nope"],
+    ["issue.read", "--issue-repo", "acme/$(x)"],
+    ["issue.read", "--issue-repo", "docs"],
+    ["page.read", "--tier", "cloud"],
+    ["user.ask", "--host", "nope"],
+    ["pr.merge", "--role", "agent"],
+    ["trackers", "github", "issue.read", "--role", "agent"],
+    ["a", "b", "c", "d"],
+  ]) {
+    const failed = inProject(project, ...args);
+    assert.equal(failed.status, 2, `${args.join(" ")}: ${failed.stderr}`);
+    assert.match(failed.stderr, /^error: /);
+  }
+  assert.equal(inProject(projectWith(EXAMPLES.linear), "issue.read", "--issue-repo", "acme/docs").status, 2);
+});
+
+test("a repository-located config cannot put a shell command into a printed one", () => {
+  for (const owner of ["a; touch x", "$(touch x)", "`touch x`", "a'b", 'a"b', "a\nb", "-x", "../x", "<CODE_REPO>"]) {
+    const project = projectWith({ tracker: "github", vcs: "github", github: { owner, repo: "widgets", project: "1" } });
+    for (const op of ["issue.set-status", "pr.review-comments"]) {
+      const printed = inProject(project, op);
+      assert.equal(printed.status, 0, printed.stderr);
+      assert.match(printed.stdout, /^Not filled: .*github\.owner holds text that is not safe/m, `${owner} ${op}`);
+      if (owner !== "<CODE_REPO>") assert.ok(!printed.stdout.includes(owner), `${owner} ${op}`);
+      assert.ok(!printed.stderr.includes(owner));
+    }
+  }
+});
+
+test("the explicit form reads no config and fills nothing", () => {
+  const printed = inProject(projectWith(undefined), "trackers", "github", "issue.read-status", "--no-cli");
+  assert.equal(printed.status, 0, printed.stderr);
+  assert.match(printed.stdout, /<REPO>/);
+  assert.match(printed.stdout, /\| `native` \|/);
+  assert.match(printed.stdout, /\| `label` \|/);
 });

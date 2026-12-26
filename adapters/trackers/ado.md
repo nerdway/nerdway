@@ -338,7 +338,7 @@ stays in its column until someone moves it.
 ## URL
 
 Take the link from `_links.html.href` when a create returned it. Otherwise
-build `https://dev.azure.com/<ado.org>/<PROJECT>/_workitems/edit/<n>`, with
+build `<ORG>/<PROJECT>/_workitems/edit/<n>`, with
 spaces in `<PROJECT>` written `%20`.
 
 ## Statuses

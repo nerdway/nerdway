@@ -10,7 +10,8 @@ the config's `gitlab` block and the checkout:
 - `<PROJECT>` — the project holding the issue: `<CODE_PROJECT>` for `#123`,
   the named one for `group/project#123` (see `## Issue ID`).
 - `<REPO>` — `<HOST>/<PROJECT>`, the value of every `-R`.
-- `<ENC>` — `<PROJECT>` with every `/` written `%2F`, for `glab api` paths.
+- `<ENC>`, `<CODE_ENC>` — `<PROJECT>` and `<CODE_PROJECT>` with every `/`
+  written `%2F`, for `glab api` paths.
 - `<n>` — the issue number (IID) without `#`.
 
 The project is the container, so `team.*` and `project.*` are `—`. Epics
@@ -213,19 +214,18 @@ labels only. Several boards → ask which one.
 Active-list recipe for `issue.list-active` under `label`:
 
 ```bash
-glab api --hostname <HOST> "projects/<ENC>/issues?state=opened&per_page=100" --paginate \
+glab api --hostname <HOST> "projects/<CODE_ENC>/issues?state=opened&per_page=100" --paginate \
   | jq '[.[] | select(any(.labels[]; . == "<map.todo>" or . == "<map.in-progress>" or . == "<map.in-review>")) | {iid, title, labels, web_url}]'
 ```
 
 Under `comment` drop the `select`, then keep the issues whose phase
-(`issue.read-status`) is `todo`, `in-progress` or `in-review`. `<ENC>` here
-is `<CODE_PROJECT>` encoded.
+(`issue.read-status`) is `todo`, `in-progress` or `in-review`.
 
 Open-list recipe for `issue.list-open` under `label` — the same call without
 the label `select`, in tracker order:
 
 ```bash
-glab api --hostname <HOST> "projects/<ENC>/issues?state=opened&per_page=100" --paginate \
+glab api --hostname <HOST> "projects/<CODE_ENC>/issues?state=opened&per_page=100" --paginate \
   | jq '[.[] | {iid, title, labels, web_url}]'
 ```
 
@@ -240,7 +240,7 @@ Done-list recipe for `issue.list-done` under `label`, where a closed issue
 is `done`:
 
 ```bash
-glab api --hostname <HOST> "projects/<ENC>/issues?state=closed&updated_after=<SINCE>T00:00:00Z&per_page=100" --paginate \
+glab api --hostname <HOST> "projects/<CODE_ENC>/issues?state=closed&updated_after=<SINCE>T00:00:00Z&per_page=100" --paginate \
   | jq '[.[] | {iid, title, web_url}]'
 ```
 

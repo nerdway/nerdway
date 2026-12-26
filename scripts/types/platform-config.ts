@@ -15,7 +15,7 @@ export interface PlatformYaml {
 
 const RESERVED = { open: "backlog", closed: "done" } as const;
 
-const SHELL_UNSAFE = /['"`$\\\n]/;
+export const SHELL_UNSAFE = /['"`$\\\n]/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

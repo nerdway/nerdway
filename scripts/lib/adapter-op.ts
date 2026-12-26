@@ -1,7 +1,8 @@
 // Resolves one operation of one adapter to the text a skill needs to run it:
 // the Operations row, the recipes below the table the row points to (followed
 // transitively), and the sections it names (`## URL`, `## Status strategies`),
-// plus the shared `## CLI` section unless the caller already has it.
+// plus the section its axis shares (`## CLI`, `## Paths`) unless the caller
+// already has it.
 // It only prints; nothing here runs an operation.
 
 import { sectionBody, tableRows, UNSUPPORTED } from "../types/workflow-graph.ts";
@@ -10,7 +11,7 @@ export const AXES = ["trackers", "vcs", "vault", "hosts"] as const;
 export type Axis = (typeof AXES)[number];
 
 export interface RecipeBlock {
-  /** Lower-case name such as "branch-name recipe" or "default-states probe"; "" for a bare "`op`:" block. */
+  /** Lower-case name such as "branch-name recipe", "recipe 5" or "default-states probe"; "" for a bare "`op`:" block. */
   name: string;
   ops: string[];
   text: string;
@@ -26,7 +27,9 @@ export interface ParsedAdapter {
 export type Resolution = { ok: true; text: string; sections: string[] } | { ok: false; error: string };
 
 const OP_ID = /`([a-z]+\.[a-z][a-z.-]*)`/g;
-const BLOCK_START = /^(?:([A-Z][A-Za-z-]*(?: [a-z][a-z-]*)?) (recipe|probe)(?: for |:| —| \()|`[a-z]+\.[a-z][a-z.-]*`(?: \/ `[a-z]+\.[a-z][a-z.-]*`)*:\s*$)/;
+const SHARED_SECTION: Record<Axis, string | undefined> = { trackers: "CLI", vcs: "CLI", vault: "Paths", hosts: undefined };
+const NUMBERED_BLOCK = /^### (Recipe \d+):/;
+const BLOCK_START = /^(?:### |([A-Z][A-Za-z-]*(?: [a-z][a-z-]*)?) (recipe|probe)(?: for |:| —| \()|`[a-z]+\.[a-z][a-z.-]*`(?: \/ `[a-z]+\.[a-z][a-z.-]*`)*:\s*$)/;
 
 export function parseAdapter(source: string): ParsedAdapter | undefined {
   const operations = sectionBody(source, "Operations");
@@ -66,23 +69,32 @@ function toBlock(lines: string[]): RecipeBlock {
   const firstParagraph = text.split(/\n\s*\n|\n```/)[0];
   const match = firstParagraph.match(/^([A-Z][A-Za-z-]*(?: [a-z][a-z-]*)?) (recipe|probe)\b/);
   const ops = [...firstParagraph.matchAll(OP_ID)].map((found) => found[1]);
-  return { name: match === null ? "" : `${match[1]} ${match[2]}`.toLowerCase(), ops: [...new Set(ops)], text };
+  const name = NUMBERED_BLOCK.exec(firstParagraph)?.[1] ?? (match === null ? "" : `${match[1]} ${match[2]}`);
+  return { name: name.toLowerCase(), ops: [...new Set(ops)], text };
 }
 
 const NAMED_POINTER = /\b(?:the |that )?([A-Za-z][A-Za-z-]*(?: [a-z][a-z-]*)?) (recipe|probe)( below)?/g;
+const NUMBERED_POINTER = /\b(recipe \d+) below\b/g;
 const SELF_POINTER = /\b(?:the|that) (?:loop|recipe|block|probe) below\b|\bthat block\b/;
 const SECTION_POINTER = /`## ([A-Za-z][A-Za-z ]*)`/g;
 
 /** Each "<name> recipe" / "<name> probe" mention, with its one- and two-word candidate block names. */
 function namedPointers(text: string): { candidates: string[]; below: boolean }[] {
-  return [...text.matchAll(NAMED_POINTER)].map((match) => {
+  const numbered = [...text.matchAll(NUMBERED_POINTER)].map((match) => ({ candidates: [match[1]], below: true }));
+  const named = [...text.matchAll(NAMED_POINTER)].map((match) => {
     const words = match[1].toLowerCase().split(" ");
     const candidates = [words.join(" "), words[words.length - 1]].map((name) => `${name} ${match[2]}`);
     return { candidates: [...new Set(candidates)], below: match[3] !== undefined };
   });
+  return [...numbered, ...named];
 }
 
-export function resolveOperation(adapter: ParsedAdapter, op: string, options: { withCli: boolean }): Resolution {
+export interface ResolveOptions {
+  withCli: boolean;
+  axis?: Axis;
+}
+
+export function resolveOperation(adapter: ParsedAdapter, op: string, options: ResolveOptions): Resolution {
   const row = adapter.rows.get(op);
   if (row === undefined) return { ok: false, error: `unknown operation ${op}; known: ${[...adapter.rows.keys()].join(", ")}` };
   if (row.command === UNSUPPORTED || row.command === "") return { ok: false, error: `${op} is not supported by this adapter (—): ${row.notes}` };
@@ -120,13 +132,16 @@ export function resolveOperation(adapter: ParsedAdapter, op: string, options: { 
   for (const text of [row.command, row.notes, ...included.map((block) => block.text)]) {
     for (const match of text.matchAll(SECTION_POINTER)) if (headings.has(match[1].trim())) sections.add(match[1].trim());
   }
-  if (options.withCli) sections.add("CLI");
-  else sections.delete("CLI");
+  const shared = SHARED_SECTION[options.axis ?? "trackers"];
+  if (shared !== undefined) {
+    if (options.withCli) sections.add(shared);
+    else sections.delete(shared);
+  }
   sections.delete("Operations");
   const parts = [`${adapter.header}\n${row.raw}`, ...included.map((block) => block.text)];
   const sectionList: string[] = [];
-  for (const heading of ["CLI", ...[...sections].filter((heading) => heading !== "CLI").sort()]) {
-    if (!sections.has(heading)) continue;
+  const ordered = [...sections].sort();
+  for (const heading of [...ordered.filter((name) => name === shared), ...ordered.filter((name) => name !== shared)]) {
     const body = sectionBody(adapter.source, heading);
     if (body === undefined) return { ok: false, error: `${op} points to \`## ${heading}\`, which this adapter does not have` };
     parts.push(`## ${heading}\n${body.trimEnd()}`);

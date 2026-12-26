@@ -177,6 +177,49 @@ test("resolving one operation reads far less than the whole adapter", () => {
   assert.ok(result.text.length * 3 < source.length, `${result.text.length} vs ${source.length}`);
 });
 
+test("a numbered recipe is printed from its heading to the next one", () => {
+  const numbered = parseAdapter(`## Operations
+
+| Operation | Recipe | Notes |
+|-----------|--------|-------|
+| \`graph.links\` | recipe 2 below | |
+
+### Recipe 1: \`vault.search\`
+
+first body
+
+### Recipe 2: \`graph.links\`
+
+second body
+
+### Recipe 3: \`graph.hop1\`
+
+third body
+`) as NonNullable<ReturnType<typeof parseAdapter>>;
+  const result = resolveOperation(numbered, "graph.links", { withCli: false });
+  assert.ok(result.ok);
+  assert.match(result.text, /### Recipe 2: `graph\.links`\n\nsecond body/);
+  assert.doesNotMatch(result.text, /first body|third body/);
+  const missing = resolveOperation(
+    parseAdapter("## Operations\n\n| Operation | Recipe | Notes |\n|---|---|---|\n| `graph.links` | recipe 7 below | |\n") as NonNullable<ReturnType<typeof parseAdapter>>,
+    "graph.links",
+    { withCli: false },
+  );
+  assert.ok(!missing.ok && /recipe 7 below, which this adapter does not define/.test(missing.error));
+});
+
+test("the shared section follows the axis: ## CLI for trackers and VCS, ## Paths for the vault, none for hosts", () => {
+  const hop = run("vault", "file", "graph.hop1");
+  assert.equal(hop.status, 0, hop.stderr);
+  assert.match(hop.stdout, /^### Recipe 4: `graph\.hop1`$/m);
+  assert.match(hop.stdout, /^## Paths$/m);
+  assert.doesNotMatch(run("--no-cli", "vault", "file", "graph.hop1").stdout, /^## Paths$/m);
+  const plan = run("hosts", "claude-code", "post-plan.after-plan");
+  assert.equal(plan.status, 0, plan.stderr);
+  assert.match(plan.stdout, /^### Recipe 2: `post-plan\.after-plan`$/m);
+  assert.doesNotMatch(plan.stdout, /^## /m);
+});
+
 test("no operation prints any text of its signature, so a skill reads as much as before", () => {
   const contract = JSON.parse(readFileSync(join(root, "workflow-graph.json"), "utf8")) as GraphContract;
   for (const { where, source } of adapters()) {

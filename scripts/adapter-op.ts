@@ -9,11 +9,12 @@ const USAGE = `usage: node scripts/adapter-op.ts [--no-cli] <axis> <adapter> <op
        node scripts/adapter-op.ts <axis> <adapter> --section "<heading>"
 
 Prints what a skill needs to run one adapter operation: the Operations row, the recipes
-below the table it points to, the sections it names, and the adapter's ## CLI section.
+below the table it points to, the sections it names, and the section the axis shares
+(## CLI of a tracker or VCS adapter, ## Paths of a vault adapter).
 It never runs the operation.
   <axis>      ${AXES.join(", ")}
   <adapter>   the adapter file name without .md, e.g. github, linear, gitlab, jira, ado
-  --no-cli    leave out ## CLI, when it was already printed in this session
+  --no-cli    leave out that shared section, when it was already printed in this session
   --section   print one section of the adapter, e.g. "Children on close" or "Magic words"
 Exit 1: unknown axis, adapter or operation, an operation the adapter does not support (—),
 or a row pointing to a recipe the adapter does not define.`;
@@ -61,7 +62,7 @@ if (adapter === undefined) {
   console.error(`error: adapters/${axis}/${name}.md has no ## Operations section`);
   process.exit(1);
 }
-const result = resolveOperation(adapter, op, { withCli });
+const result = resolveOperation(adapter, op, { withCli, axis: axis as Axis });
 if (!result.ok) {
   console.error(`error: adapters/${axis}/${name}.md: ${result.error}`);
   process.exit(1);

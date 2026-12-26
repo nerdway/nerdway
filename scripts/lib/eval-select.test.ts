@@ -43,6 +43,22 @@ test("committed, staged, unstaged and untracked files all mark their skill as ch
   }
 });
 
+test("a local main left behind origin/main does not add skills that changed there", () => {
+  const repo = repository();
+  try {
+    repo.git("switch", "-q", "-c", "upstream");
+    repo.write("skills/beta/SKILL.md", "beta changed upstream\n");
+    repo.git("commit", "-q", "-am", "theirs");
+    repo.git("update-ref", "refs/remotes/origin/main", "HEAD");
+    repo.git("switch", "-q", "-c", "work");
+    repo.write("skills/alpha/SKILL.md", "alpha changed here\n");
+    repo.git("commit", "-q", "-am", "mine");
+    assert.deepEqual(changedSkills(repo.root), { ok: true, value: ["alpha"] });
+  } finally {
+    repo.remove();
+  }
+});
+
 test("a commit that main gained later does not count as a change of this branch", () => {
   const repo = repository();
   try {

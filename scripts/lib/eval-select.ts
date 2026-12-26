@@ -9,8 +9,9 @@ type ChangedSkills = { ok: true; value: string[] } | { ok: false; error: string 
 
 export function changedSkills(root: string): ChangedSkills {
   const git = (...args: string[]) => spawnSync("git", ["-C", root, ...args], { encoding: "utf8" });
-  const base = ["main", "origin/main"].map((branch) => git("merge-base", "HEAD", branch)).find((result) => result.status === 0);
-  if (base === undefined) return { ok: false, error: "cannot tell which skills changed: no main branch to compare with; pass --skill, --case or --all" };
+  const mains = ["main", "origin/main"].filter((branch) => git("rev-parse", "--verify", "--quiet", `${branch}^{commit}`).status === 0);
+  const base = git("merge-base", "HEAD", ...mains);
+  if (mains.length === 0 || base.status !== 0) return { ok: false, error: "cannot tell which skills changed: no main branch to compare with; pass --skill, --case or --all" };
   const listings = [
     git("diff", "--name-only", "--no-renames", "-z", base.stdout.trim(), "--", "skills"),
     git("ls-files", "--others", "--exclude-standard", "-z", "--", "skills"),

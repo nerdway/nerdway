@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 import { AXES, type Axis } from "./lib/adapter-op.ts";
-import { axesOf, platformProblem, renderOperation, renderSection, resolveTarget, TIERS, type Role, type Target, type TargetRequest, type Tier } from "./lib/adapter-target.ts";
+import { axesOf, platformProblem, printedCall, resolveTarget, TIERS, type Role, type Target, type TargetRequest, type Tier } from "./lib/adapter-target.ts";
 import { isIdentifier } from "./lib/adapter-values.ts";
 import { originHost } from "./lib/config-location.ts";
 import { detectHost, HOST_IDS, type HostId } from "./lib/host-detect.ts";
@@ -132,12 +132,6 @@ function targetOfCall(): Target {
 const target = targetOfCall();
 const where = `adapters/${axis}/${target.adapter}.md`;
 if (!/^[a-z0-9-]+$/.test(target.adapter) || !existsSync(join(root, where))) fail(1, `unknown adapter ${axis}/${target.adapter}`);
-const source = readFileSync(join(root, where), "utf8");
-if (section !== undefined) {
-  const text = renderSection(source, target, section) ?? fail(1, `${where} has no ## ${section} section`);
-  process.stdout.write(`<!-- ${where} · ## ${section} -->\n${text}`);
-} else {
-  const result = renderOperation(source, target, op as string, { withCli: values["no-cli"] !== true });
-  if (!result.ok) fail(1, `${where}: ${result.error}`);
-  process.stdout.write(`<!-- ${where} · ${op} -->\n${result.text}`);
-}
+const printed = printedCall(readFileSync(join(root, where), "utf8"), target, section === undefined ? { op: op as string } : { section }, values["no-cli"] !== true);
+if (!printed.ok) fail(1, printed.error);
+process.stdout.write(printed.text);

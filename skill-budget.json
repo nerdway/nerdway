@@ -6,7 +6,7 @@
     "adapters/hosts/cursor.md": 597,
     "adapters/hosts/grok-bot.md": 711,
     "adapters/hosts/hermes.md": 706,
-    "adapters/platform.md": 1515,
+    "adapters/platform.md": 1456,
     "adapters/skill-extensions.md": 507,
     "adapters/statuses.md": 2969,
     "adapters/tracker-roles.md": 1050,
@@ -25,170 +25,174 @@
     "skills/board-setup/SKILL.md": 2860,
     "skills/bootstrap-clis/SKILL.md": 1544,
     "skills/debug/SKILL.md": 2066,
-    "skills/determine-platform/SKILL.md": 3023,
+    "skills/determine-platform/SKILL.md": 2965,
     "skills/grill/SKILL.md": 2718,
-    "skills/issue-close/SKILL.md": 3489,
-    "skills/issue-next-step/SKILL.md": 1869,
-    "skills/issue-start/SKILL.md": 1754,
-    "skills/issue-workflow/SKILL.md": 4920,
-    "skills/issue-workflow/after-plan.md": 1015,
-    "skills/issue-workflow/close-out.md": 779,
+    "skills/issue-close/SKILL.md": 3117,
+    "skills/issue-next-step/SKILL.md": 1850,
+    "skills/issue-start/SKILL.md": 1561,
+    "skills/issue-workflow/SKILL.md": 4248,
+    "skills/issue-workflow/after-plan.md": 991,
+    "skills/issue-workflow/close-out.md": 775,
     "skills/issue-workflow/implementation.md": 2250,
-    "skills/issue-workflow/planning.md": 3241,
+    "skills/issue-workflow/planning.md": 3161,
     "skills/issue-workflow/review-threads.md": 357,
     "skills/issue-workflow/review.md": 1794,
     "skills/issue-workflow/session-summary.md": 923,
-    "skills/issue-writer/SKILL.md": 4192,
-    "skills/issue-writer/reference.md": 846,
+    "skills/issue-writer/SKILL.md": 4137,
+    "skills/issue-writer/reference.md": 829,
     "skills/nerd-documentation-write/SKILL.md": 2817,
-    "skills/nerd-orchestrate/SKILL.md": 2520,
-    "skills/nerd-personal-docs/SKILL.md": 3378,
-    "skills/nerd-personal-docs/drain.md": 953,
+    "skills/nerd-orchestrate/SKILL.md": 2515,
+    "skills/nerd-personal-docs/SKILL.md": 3363,
+    "skills/nerd-personal-docs/drain.md": 952,
     "skills/nerdbrain-search/SKILL.md": 924,
-    "skills/nerdbrain-wiki/SKILL.md": 3417,
-    "skills/nerdbrain-wiki/triggers.md": 451,
+    "skills/nerdbrain-wiki/SKILL.md": 3372,
+    "skills/nerdbrain-wiki/triggers.md": 445,
     "skills/nerdway-setup/SKILL.md": 2626,
     "skills/new-project-workflow/SKILL.md": 4701,
-    "skills/project-continue/SKILL.md": 4302,
+    "skills/project-continue/SKILL.md": 4183,
     "skills/retro/SKILL.md": 1956,
     "skills/tdd/SKILL.md": 1630
   },
   "flows": [
     {
       "id": "issue-workflow/github+github",
+      "platform": "github",
       "files": [
         "skills/issue-workflow/SKILL.md",
         "adapters/statuses.md",
-        "adapters/platform.md",
-        "skills/issue-workflow/readiness-description-template.md",
-        "adapters/vault/file.md",
-        "adapters/hosts/claude-code.md",
-        "adapters/trackers/github.md",
-        "adapters/vcs/github.md"
+        "adapters/tracker-roles.md",
+        "skills/issue-workflow/readiness-description-template.md"
       ],
-      "ceiling": 19619
+      "ceiling": 14850
     },
     {
       "id": "issue-workflow/linear+github",
+      "platform": "linear",
       "files": [
         "skills/issue-workflow/SKILL.md",
         "adapters/statuses.md",
-        "adapters/platform.md",
-        "skills/issue-workflow/readiness-description-template.md",
-        "adapters/vault/file.md",
-        "adapters/hosts/claude-code.md",
-        "adapters/trackers/linear.md",
-        "adapters/vcs/github.md"
+        "adapters/tracker-roles.md",
+        "skills/issue-workflow/readiness-description-template.md"
       ],
-      "ceiling": 17025
+      "ceiling": 12100
     },
     {
       "id": "issue-workflow/gitlab+gitlab",
+      "platform": "gitlab",
       "files": [
         "skills/issue-workflow/SKILL.md",
         "adapters/statuses.md",
-        "adapters/platform.md",
-        "skills/issue-workflow/readiness-description-template.md",
-        "adapters/vault/file.md",
-        "adapters/hosts/claude-code.md",
-        "adapters/trackers/gitlab.md",
-        "adapters/vcs/gitlab.md"
+        "adapters/tracker-roles.md",
+        "skills/issue-workflow/readiness-description-template.md"
       ],
-      "ceiling": 18864
+      "ceiling": 14003
     },
     {
       "id": "issue-workflow/jira+github",
+      "platform": "jira",
       "files": [
         "skills/issue-workflow/SKILL.md",
         "adapters/statuses.md",
-        "adapters/platform.md",
-        "skills/issue-workflow/readiness-description-template.md",
-        "adapters/vault/file.md",
-        "adapters/hosts/claude-code.md",
-        "adapters/trackers/jira.md",
-        "adapters/vcs/github.md"
+        "adapters/tracker-roles.md",
+        "skills/issue-workflow/readiness-description-template.md"
       ],
-      "ceiling": 19420
+      "ceiling": 13581
     },
     {
       "id": "issue-workflow/ado+ado",
+      "platform": "ado",
       "files": [
         "skills/issue-workflow/SKILL.md",
         "adapters/statuses.md",
-        "adapters/platform.md",
-        "skills/issue-workflow/readiness-description-template.md",
-        "adapters/vault/file.md",
-        "adapters/hosts/claude-code.md",
-        "adapters/trackers/ado.md",
-        "adapters/vcs/ado.md"
+        "adapters/tracker-roles.md",
+        "skills/issue-workflow/readiness-description-template.md"
       ],
-      "ceiling": 21161
+      "ceiling": 15709
     },
     {
       "id": "issue-workflow/github+github/planning",
+      "platform": "github",
       "files": [
         "skills/issue-workflow/SKILL.md",
         "adapters/statuses.md",
-        "adapters/platform.md",
+        "adapters/tracker-roles.md",
         "skills/issue-workflow/readiness-description-template.md",
-        "adapters/vault/file.md",
-        "adapters/hosts/claude-code.md",
-        "adapters/trackers/github.md",
-        "adapters/vcs/github.md",
         "skills/issue-workflow/planning.md",
         "skills/issue-workflow/after-plan.md",
         "skills/issue-workflow/session-summary.md"
       ],
-      "ceiling": 24800
+      "operations": [
+        "page.prepend-capped",
+        "page.bump-updated",
+        "log.append"
+      ],
+      "ceiling": 20840
     },
     {
       "id": "issue-workflow/github+github/implementation",
+      "platform": "github",
       "files": [
         "skills/issue-workflow/SKILL.md",
         "adapters/statuses.md",
-        "adapters/platform.md",
+        "adapters/tracker-roles.md",
         "skills/issue-workflow/readiness-description-template.md",
-        "adapters/vault/file.md",
-        "adapters/hosts/claude-code.md",
-        "adapters/trackers/github.md",
-        "adapters/vcs/github.md",
         "skills/issue-workflow/implementation.md",
+        "adapters/platform.md",
         "skills/issue-workflow/session-summary.md"
       ],
-      "ceiling": 22794
+      "operations": [
+        "page.prepend-capped",
+        "page.bump-updated",
+        "log.append"
+      ],
+      "ceiling": 21216
     },
     {
       "id": "issue-workflow/github+github/review",
+      "platform": "github",
       "files": [
         "skills/issue-workflow/SKILL.md",
         "adapters/statuses.md",
-        "adapters/platform.md",
+        "adapters/tracker-roles.md",
         "skills/issue-workflow/readiness-description-template.md",
-        "adapters/vault/file.md",
-        "adapters/hosts/claude-code.md",
-        "adapters/trackers/github.md",
-        "adapters/vcs/github.md",
         "skills/issue-workflow/review.md",
         "skills/issue-workflow/review-threads.md",
         "skills/issue-workflow/session-summary.md"
       ],
-      "ceiling": 22706
+      "operations": [
+        "page.prepend-capped",
+        "page.bump-updated",
+        "log.append"
+      ],
+      "ceiling": 19121
     },
     {
       "id": "issue-workflow/github+github/close-out",
+      "platform": "github",
       "files": [
         "skills/issue-workflow/SKILL.md",
         "adapters/statuses.md",
-        "adapters/platform.md",
+        "adapters/tracker-roles.md",
         "skills/issue-workflow/readiness-description-template.md",
-        "adapters/vault/file.md",
-        "adapters/hosts/claude-code.md",
-        "adapters/trackers/github.md",
-        "adapters/vcs/github.md",
         "skills/issue-workflow/close-out.md",
         "skills/issue-workflow/session-summary.md"
       ],
-      "ceiling": 21321
+      "operations": [
+        "issue.resolve-from-branch",
+        "issue.read-relations",
+        "pr.view",
+        "pr.view-base",
+        "pr.edit-body",
+        "pr.mark-ready",
+        "pr.merge",
+        "trackers --section \"Children on close\"",
+        "vcs --section \"Magic words\"",
+        "vcs --section \"Merge methods\"",
+        "page.prepend-capped",
+        "page.bump-updated",
+        "log.append"
+      ],
+      "ceiling": 18402
     }
   ]
 }

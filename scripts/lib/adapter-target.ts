@@ -87,6 +87,18 @@ export function renderSection(source: string, target: Target, heading: string): 
   return heading === EXPLAINS_PLACEHOLDERS ? text : withNotes(fillValues(text, target.values));
 }
 
+export type Call = { op: string } | { section: string };
+
+export function printedCall(source: string, target: Target, call: Call, withCli: boolean): { ok: true; text: string } | { ok: false; error: string } {
+  const where = `adapters/${target.axis}/${target.adapter}.md`;
+  if ("section" in call) {
+    const text = renderSection(source, target, call.section);
+    return text === undefined ? { ok: false, error: `${where} has no ## ${call.section} section` } : { ok: true, text: `<!-- ${where} · ## ${call.section} -->\n${text}` };
+  }
+  const result = renderOperation(source, target, call.op, { withCli });
+  return result.ok ? { ok: true, text: `<!-- ${where} · ${call.op} -->\n${result.text}` } : { ok: false, error: `${where}: ${result.error}` };
+}
+
 export interface PlatformProblem {
   exit: 3 | 4 | 5;
   state: string;

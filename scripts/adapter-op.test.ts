@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { AXES, parseAdapter, resolveOperation } from "./lib/adapter-op.ts";
 import { renderOperation, resolveTarget } from "./lib/adapter-target.ts";
 import { trackerAdapterSources } from "./lib/platform-read.ts";
+import { EXAMPLE_PLATFORMS } from "./lib/flow-prints.ts";
 import { stringify } from "./lib/yaml.ts";
 import { adapterStatuses, supportedStrategies } from "./types/platform-config.ts";
 import { sectionBody, type GraphContract } from "./types/workflow-graph.ts";
@@ -413,14 +414,6 @@ test("--section prints one section of the adapter, and exits 1 for a heading it 
   assert.equal(run("trackers", "github", "--section").status, 2);
 });
 
-const EXAMPLES: Record<string, Record<string, unknown>> = {
-  linear: { tracker: "linear", vcs: "github", linear: { team: "DEMO", project: "Web shop" }, github: { owner: "acme", repo: "widgets" } },
-  github: { tracker: "github", vcs: "github", github: { owner: "acme", repo: "widgets", project: "1" } },
-  gitlab: { tracker: "gitlab", vcs: "gitlab", gitlab: { group: "acme/team", project: "widgets" } },
-  ado: { tracker: "ado", vcs: "ado", ado: { org: "acme", project: "Web shop", team: "Core team", board: "Stories", workItemType: "User Story" } },
-  jira: { tracker: "jira", vcs: "github", jira: { site: "acme.atlassian.net", project: "DEMO", issueType: "Task" }, github: { owner: "acme", repo: "widgets" } },
-};
-
 const contract = JSON.parse(readFileSync(join(root, "workflow-graph.json"), "utf8")) as GraphContract;
 const operationsOf = (axis: string) => (contract.adapters?.[axis]?.operations ?? []).map((operation) => operation.id);
 
@@ -472,7 +465,7 @@ test("every declared operation resolves by its ID alone on each platform, and th
     chmodSync(join(stubs, name), 0o755);
   }
   const vcsPrinted = new Set<unknown>();
-  for (const [name, config] of Object.entries(EXAMPLES)) {
+  for (const [name, config] of Object.entries(EXAMPLE_PLATFORMS)) {
     const project = projectWith(config);
     const env = { ...project.env, PATH: `${stubs}${delimiter}${process.env.PATH}`, NERDWAY_WIKI: project.dir };
     const once = name === "github" ? [...operationsOf("vault"), ...operationsOf("hosts")] : [];
@@ -510,7 +503,7 @@ const FILLED: Record<string, RegExp> = {
 
 test("under each strategy a tracker supports, no config placeholder is left and no other strategy is printed", () => {
   const sources = trackerAdapterSources(root);
-  for (const [name, config] of Object.entries(EXAMPLES)) {
+  for (const [name, config] of Object.entries(EXAMPLE_PLATFORMS)) {
     const source = sources.get(name) as string;
     const defaults = adapterStatuses(source);
     for (const strategy of supportedStrategies(source)) {
@@ -535,14 +528,14 @@ test("under each strategy a tracker supports, no config placeholder is left and 
 });
 
 test("auth.check alone exits 2 and names both calls", () => {
-  const failed = inProject(projectWith(EXAMPLES.github), "auth.check");
+  const failed = inProject(projectWith(EXAMPLE_PLATFORMS.github), "auth.check");
   assert.equal(failed.status, 2);
   assert.match(failed.stderr, /trackers auth\.check/);
   assert.match(failed.stderr, /vcs auth\.check/);
 });
 
 test("--role, --issue-repo and --section work on the configured tracker", () => {
-  const project = projectWith({ ...EXAMPLES.github, agent_tracker: "linear", linear: { team: "DEMO", project: "Agent log" } });
+  const project = projectWith({ ...EXAMPLE_PLATFORMS.github, agent_tracker: "linear", linear: { team: "DEMO", project: "Agent log" } });
   const agent = inProject(project, "issue.create", "--role", "agent", "--no-cli");
   assert.match(agent.stdout, /^<!-- adapters\/trackers\/linear\.md · issue\.create -->/);
   assert.match(agent.stdout, /--team DEMO/);
@@ -558,9 +551,9 @@ test("--role, --issue-repo and --section work on the configured tracker", () => 
 });
 
 test("GitLab takes its host from the origin remote", () => {
-  const selfHosted = inProject(projectWith(EXAMPLES.gitlab, "git@gitlab.example.test:acme/team/widgets.git"), "issue.read", "--no-cli");
+  const selfHosted = inProject(projectWith(EXAMPLE_PLATFORMS.gitlab, "git@gitlab.example.test:acme/team/widgets.git"), "issue.read", "--no-cli");
   assert.match(selfHosted.stdout, /gitlab\.example\.test/);
-  assert.match(inProject(projectWith(EXAMPLES.gitlab), "issue.read", "--no-cli").stdout, /gitlab\.com/);
+  assert.match(inProject(projectWith(EXAMPLE_PLATFORMS.gitlab), "issue.read", "--no-cli").stdout, /gitlab\.com/);
 });
 
 test("--host and --tier name the host and vault adapter", () => {
@@ -597,7 +590,7 @@ test("each config state has its own exit code and says what to run", () => {
 });
 
 test("wrong arguments exit 2", () => {
-  const project = projectWith(EXAMPLES.github);
+  const project = projectWith(EXAMPLE_PLATFORMS.github);
   for (const args of [
     [],
     ["issue.read", "--role", "boss"],
@@ -614,7 +607,7 @@ test("wrong arguments exit 2", () => {
     assert.equal(failed.status, 2, `${args.join(" ")}: ${failed.stderr}`);
     assert.match(failed.stderr, /^error: /);
   }
-  assert.equal(inProject(projectWith(EXAMPLES.linear), "issue.read", "--issue-repo", "acme/docs").status, 2);
+  assert.equal(inProject(projectWith(EXAMPLE_PLATFORMS.linear), "issue.read", "--issue-repo", "acme/docs").status, 2);
 });
 
 test("a repository-located config cannot put a shell command into a printed one", () => {

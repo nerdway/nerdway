@@ -111,8 +111,8 @@ function requestOf(repoRoot: string): TargetRequest {
   const read = readPlatformFile(root, repoRoot);
   for (const notice of read.notices ?? []) console.error(`notice: ${notice}`);
   if (read.status !== "found") {
-    const problem = platformProblem(read);
-    return fail(problem.exit, [problem.next, ...problem.errors.map((error) => `  - ${error}`)].join("\n"));
+    const problem = platformProblem(read, root);
+    return fail(problem.exit, [`${problem.summary}: ${problem.next}`, ...problem.errors.map((error) => `  - ${error}`)].join("\n"));
   }
   if (axis === "vcs") return { axis, config: read.value };
   const adapter = trackerRoles(read.value)[role ?? "human"];

@@ -90,22 +90,24 @@ export function renderSection(source: string, target: Target, heading: string): 
 export interface PlatformProblem {
   exit: 3 | 4 | 5;
   state: string;
-  errors: string[];
+  summary: string;
   next: string;
+  errors: string[];
 }
 
-export function platformProblem(read: Exclude<PlatformRead, { status: "found" }>): PlatformProblem {
+export function platformProblem(read: Exclude<PlatformRead, { status: "found" }>, pluginRoot: string): PlatformProblem {
   switch (read.status) {
     case "absent":
-      return { exit: 3, state: "not configured", errors: [], next: "no platform configured: run `/determine-platform`" };
+      return { exit: 3, state: "not configured", summary: "no platform configured", next: "run `/determine-platform`", errors: [] };
     case "invalid":
-      return { exit: 4, state: "invalid", errors: read.errors, next: "fix the platform config: run `/determine-platform`" };
+      return { exit: 4, state: "invalid", summary: "invalid platform config", next: "run `/determine-platform` to fix it", errors: read.errors };
     case "migration-needed":
       return {
         exit: 5,
         state: "needs a decision",
+        summary: "a leftover ## Platform section needs a decision",
+        next: `ask the user to keep the user config, take the repo values or merge, then run \`node "${join(pluginRoot, "scripts", "validate-platform-config.ts")}" --resolve keep-user|take-repo|merge "$(git rev-parse --show-toplevel)"\``,
         errors: read.errors,
-        next: "ask the user to keep the user config, take the repo values or merge, then run `scripts/validate-platform-config.ts --resolve keep-user|take-repo|merge`",
       };
   }
 }

@@ -572,7 +572,7 @@ test("--host and --tier name the host and vault adapter", () => {
 test("each config state has its own exit code and says what to run", () => {
   const cases: [Record<string, unknown> | undefined, number, RegExp][] = [
     [undefined, 3, /no platform configured: run `\/determine-platform`/],
-    [{ tracker: "nope", vcs: "github" }, 4, /`\/determine-platform`\n  - tracker nope is not one of/],
+    [{ tracker: "nope", vcs: "github" }, 4, /`\/determine-platform` to fix it\n  - tracker nope is not one of/],
     [{ tracker: "none", vcs: "github" }, 1, /tracker: none/],
   ];
   for (const [config, status, message] of cases) {

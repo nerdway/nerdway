@@ -1132,6 +1132,16 @@ test("rule 26: rejects a node whose adapters is an empty array", () => {
   assert.match(errors[0], /plan: adapters must be a non-empty array/);
 });
 
+test("rule 24: the real contract rejects a tracker adapter that does not say who may write", () => {
+  const trackers = realContract.adapters!.trackers;
+  const source = readFileSync(join(repoRoot, "adapters", "trackers", "linear.md"), "utf8");
+  const errorsWith = (text: string) => validateAdapters({ trackers }, [adapterFile({ source: text })]).filter((error) => /section/.test(error));
+  assert.deepEqual(errorsWith(source), []);
+  const errors = errorsWith(source.replace("## Author check", "## Authors"));
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /missing required section ## Author check/);
+});
+
 test("rule 26: the real contract declares the vault axis and the three vault nodes name it", () => {
   const vaultNodes = realContract.nodes.filter((node) => node.adapters?.includes("vault")).map((node) => node.id).sort();
   assert.deepEqual(vaultNodes, ["personal-docs", "wiki-recall", "wiki-write"]);

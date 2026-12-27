@@ -92,6 +92,7 @@
         "URL",
         "Statuses",
         "Status strategies",
+        "Author check",
         "Bugs"
       ],
       "strategies": "PlatformConfig.statuses.strategy",

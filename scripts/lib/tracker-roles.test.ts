@@ -228,6 +228,10 @@ test("guard: a collapsed Grill decisions comment passes", () => {
   assert.deepEqual(guardRules(fold("## Grill decisions\n\n- [x] Archived rows — exclude (recommended)\n")), []);
 });
 
+test("an autopilot run files bugs, asks the parked question in plain words and keeps its record", () => {
+  assert.deepEqual([...(SKILL_WRITES["nerd-autopilot"] ?? [])].sort(), ["grill-state", "parked-question", "reply", "report", "session-summary"]);
+});
+
 test("a parked issue is a marked record: collapsed on one tracker, on the agent issue with two", () => {
   assert.deepEqual(routeWrite("parked-question", trackerRoles({ tracker: "github" })), { issue: "human", tracker: "github", layout: "collapsed", guard: "human-part" });
   assert.deepEqual(routeWrite("parked-question", trackerRoles(PAIRS[0].config)), { issue: "agent", tracker: "linear", layout: "plain", guard: "none" });

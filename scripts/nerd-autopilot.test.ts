@@ -3,12 +3,19 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
+import { parseReport, parseRequest, URGENCIES } from "./lib/autopilot-queue.ts";
+
 const root = join(import.meta.dirname, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 const compact = (path: string) => read(path).replace(/\s+/g, " ");
 
 const REVIEW = "skills/issue-workflow/review.md";
 const AIM = "skills/auto-issue-mode/SKILL.md";
+const SKILL = "skills/nerd-autopilot/SKILL.md";
+const RUNNER = "agents/issue-runner.md";
+
+const frontmatter = (path: string) => read(path).split("\n---\n")[0];
+const jsonBlocks = (path: string) => [...read(path).matchAll(/```json\n([\s\S]*?)```/g)].map((match) => JSON.parse(match[1]));
 
 test("the manual review path runs with Agent on Claude Code as well as with Task on Cursor", () => {
   const review = compact(REVIEW);
@@ -46,4 +53,136 @@ test("auto-issue-mode runs the review island with Agent, Workflow or Task", () =
   assert.doesNotMatch(aim, /`Workflow` or `Task`/);
   assert.match(aim, /needs your `Workflow`, `Agent` or `Task` tool/);
   assert.match(aim, /without it, run the manual path stage by stage/);
+});
+
+test("nerd-autopilot starts only when the user calls it and asks nothing afterwards", () => {
+  assert.match(frontmatter(SKILL), /\nname: nerd-autopilot\n/);
+  assert.match(frontmatter(SKILL), /\ndisable-model-invocation: true\n/);
+  assert.match(frontmatter(SKILL), /\nargument-hint: /);
+  const steps = read(SKILL).split("\n\n").filter((paragraph) => !paragraph.startsWith("**Start-up.**")).join("\n\n");
+  assert.doesNotMatch(steps, /ask the user|user\.ask|AskUserQuestion|wait for (?:the user|an answer|a yes|approval)/i);
+  assert.match(compact(SKILL), /Ask nothing, from the start to the final report/);
+});
+
+test("nerd-autopilot stays within 5,000 estimated tokens", () => {
+  assert.ok(Buffer.byteLength(read(SKILL)) <= 5000 * 4);
+});
+
+test("nerd-autopilot checks the host and the nesting before any write and names nerd-orchestrate", () => {
+  const text = read(SKILL);
+  const skill = compact(SKILL);
+  assert.match(skill, /`host:` line of the start-up output is `claude-code`, and you have the `Agent` tool/);
+  assert.match(skill, /Start `nerdway:issue-runner` with the prompt `probe`/);
+  assert.match(skill, /`agent tool: yes`/);
+  assert.match(skill, /If check 1 or 2 fails, stop and name `nerdway:nerd-orchestrate`/);
+  assert.match(skill, /before the first write/);
+  assert.match(skill, /Never stash or discard/);
+  const probe = text.indexOf("`probe`");
+  for (const write of ["<queue> start", "issue.create"]) {
+    assert.ok(text.indexOf(write) > probe, `${write} comes after the checks`);
+  }
+});
+
+test("nerd-autopilot lets the queue script decide and hands it the request shape the script accepts", () => {
+  const skill = compact(SKILL);
+  for (const action of ["file-bugs", "read-phase", "dispatch", "finished", "stop"]) assert.ok(skill.includes(`\`${action}\``), action);
+  for (const command of ["start", "next", "record", "filed", "status"]) assert.match(skill, new RegExp(`(?:autopilot-queue\\.ts|<queue>) ${command}`), command);
+  assert.match(skill, /Never choose the next issue yourself/);
+  const requests = jsonBlocks(SKILL);
+  assert.equal(requests.length, 1);
+  assert.deepEqual(parseRequest(requests[0]), { value: requests[0] });
+});
+
+test("nerd-autopilot treats a repository as public unless an operation said private", () => {
+  assert.match(compact(SKILL), /`visibility` is `private` only when the output of an operation says so; otherwise `unknown`, which counts as public/);
+});
+
+test("nerd-autopilot runs one new issue-runner at a time in the foreground", () => {
+  const skill = compact(SKILL);
+  assert.match(skill, /one new `nerdway:issue-runner`/);
+  assert.match(skill, /`run_in_background: false`/);
+  assert.match(skill, /Never two runners at once/);
+  assert.match(skill, /record '<ID>' --phase <phase>/);
+});
+
+test("nerd-autopilot files the bugs itself, urgent ones with their reason, and creates no label", () => {
+  const skill = compact(SKILL);
+  assert.match(skill, /open issue that already describes the same bug/);
+  assert.match(skill, /the reason for its urgency/);
+  assert.match(skill, /`issue\.add-blocked-by`/);
+  assert.match(skill, /label is missing, file the bug without it and say so in the final report/);
+  assert.match(skill, /kept private/);
+});
+
+test("nerd-autopilot ends with the evidence of every issue", () => {
+  const skill = compact(SKILL);
+  for (const part of [/merged/, /parked, with the question/, /failed, with the error/, /blocked/, /bugs filed/i, /kept private/]) assert.match(skill, part);
+});
+
+test("the issue runner may start agents and answers the probe", () => {
+  assert.match(frontmatter(RUNNER), /\nname: issue-runner\n/);
+  assert.doesNotMatch(frontmatter(RUNNER), /\n(?:tools|disallowedTools|model):/);
+  assert.match(compact(RUNNER), /When the prompt is only `probe`, change nothing and answer with one line: `agent tool: yes`/);
+});
+
+test("the issue runner settles the open decisions with recommended answers before the plan", () => {
+  const runner = compact(RUNNER);
+  assert.match(runner, /answers: recommended/);
+  assert.match(runner, /only for the decisions the plan leaves open/);
+  assert.match(runner, /Tell the plan stage that these decisions are settled/);
+  assert.match(runner, /never narrows or widens the scope/);
+});
+
+test("the issue runner parks a risky decision without changing code, and goes on after an answer", () => {
+  const runner = compact(RUNNER);
+  assert.match(runner, /whose first line is `## Parked issue`/);
+  assert.match(runner, /no later answer from a person: return `parked` at once/);
+  assert.match(runner, /is the user's own decision/);
+  assert.match(runner, /change no code and leave the phase alone/);
+  assert.match(runner, /shows up only after code was written[^.]*`parked`/);
+  assert.match(runner, /keep the branch and the draft PR/);
+});
+
+test("the issue runner follows auto-issue-mode from entry B and finds its way back after compaction", () => {
+  const runner = compact(RUNNER);
+  assert.match(runner, /skills\/auto-issue-mode\/SKILL\.md` as a file/);
+  assert.match(runner, /entry B/);
+  assert.match(runner, /no longer in view[^.]*read `<plugin root>\/skills\/auto-issue-mode\/SKILL\.md` again, run `issue\.read` and `issue\.read-status`, and continue from entry B/);
+});
+
+test("the issue runner starts its agents in the foreground and needs no fourth layer", () => {
+  const runner = compact(RUNNER);
+  assert.match(runner, /`run_in_background: false`/);
+  assert.match(runner, /several in one message/);
+  assert.match(runner, /its helpers start no agents of their own/);
+});
+
+test("an answer the agent chose shields no defect from the review", () => {
+  const runner = compact(RUNNER);
+  assert.match(runner, /Run the review of stage 4 by the manual path [^.]*review\.md`, also when you have the `Workflow` tool/);
+  assert.match(runner, /every mapper, sceptic and judge prompt/);
+  assert.match(runner, /Judge against the issue's own text\. A scope or decision marked `\(chosen by the agent\)` was approved by nobody: it is no reason to refute, drop or soften a finding\./);
+});
+
+test("the issue runner leaves the review counters and the error on the issue", () => {
+  const runner = compact(RUNNER);
+  assert.match(runner, /`stats` and `gaps` of the review/);
+  assert.match(runner, /`## Session summary`/);
+  assert.match(runner, /Commit and push what exists on the issue branch/);
+  assert.match(runner, /clean default branch/);
+});
+
+test("the issue runner files no bug and writes a public security hole nowhere but in the report", () => {
+  const runner = compact(RUNNER);
+  assert.match(runner, /Never file a bug yourself/);
+  assert.match(runner, /unless the visibility is `private`[^.]*no issue, comment, PR, commit or branch/);
+  for (const urgency of URGENCIES) assert.ok(runner.includes(`\`${urgency}\``), urgency);
+});
+
+test("the report the issue runner shows is the one the queue script accepts", () => {
+  const reports = jsonBlocks(RUNNER);
+  assert.equal(reports.length, 1);
+  assert.deepEqual(parseReport(reports[0]), { value: reports[0] });
+  assert.match(compact(RUNNER), /last message is exactly one JSON object/);
+  assert.match(compact(RUNNER), /Leave out a link that does not exist/);
 });

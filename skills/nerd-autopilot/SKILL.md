@@ -132,8 +132,9 @@ work or look into its diff.
 describes the same bug and use it. Otherwise run `issue.create`, marked as
 `trackers --section "Bugs"` says; when the label is missing, file the bug
 without it and say so in the final report. Title and evidence come from the
-action; an urgent bug (`place: front`) also gets the reason for its urgency in
-its body. Follow `${CLAUDE_PLUGIN_ROOT}/adapters/tracker-roles.md` for the
+action; an urgent bug (`place: front`) also gets the reason for its urgency, in
+the body of the new issue or, for a duplicate, in a comment on the open one.
+Follow `${CLAUDE_PLUGIN_ROOT}/adapters/tracker-roles.md` for the
 layout and the guard. When the action has `blocks`, record it with
 `issue.add-blocked-by` on that issue; a tracker without that operation gets a
 comment. A bug the queue marks `kept private` is in no action: write it on no

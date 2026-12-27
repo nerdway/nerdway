@@ -115,7 +115,7 @@ test("nerd-autopilot writes the error on an issue whose runner returned no valid
 test("nerd-autopilot files the bugs itself, urgent ones with their reason, and creates no label", () => {
   const skill = compact(SKILL);
   assert.match(skill, /open issue that already describes the same bug/);
-  assert.match(skill, /the reason for its urgency/);
+  assert.match(skill, /an urgent bug \(`place: front`\) also gets the reason for its urgency, in the body of the new issue or, for a duplicate, in a comment on the open one/);
   assert.match(skill, /`issue\.add-blocked-by`/);
   assert.match(skill, /label is missing, file the bug without it and say so in the final report/);
   assert.match(skill, /kept private/);

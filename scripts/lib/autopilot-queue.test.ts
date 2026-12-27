@@ -186,7 +186,7 @@ test("parked: a parked issue is left out and never counts as a failure", () => {
   assert.deepEqual([order, action], [["#1", "#2", "#3", "#4"], { action: "finished" }]);
 });
 
-const bug = (title: string, urgency: ReportedBug["urgency"], rest: Partial<ReportedBug> = {}): ReportedBug => ({ title, evidence: "npm test: 1 fail", urgency, reason: `why ${title}`, stopped: false, ...rest });
+const bug = (title: string, urgency: ReportedBug["urgency"], rest: Partial<ReportedBug> = {}): ReportedBug => ({ title, evidence: "npm test: 1 fail", urgency, reason: `why ${title}`, stopped: false, security: false, ...rest });
 
 function afterReport(state: QueueState, outcome: RunnerReport["outcome"], bugs: ReportedBug[]): Step {
   const running = reading(state, {});
@@ -248,6 +248,25 @@ for (const visibility of ["public", "unknown"] as const) {
   });
 }
 
+for (const urgency of ["default-branch", "blocks-queue", "data-loss", "none"] as const) {
+  test(`security: a hole reported with the urgency ${urgency} is kept private like any other hole`, () => {
+    const { state, action } = afterReport(start(queueOf("#1", "#2"), "unknown"), "merged", [bug("hole", urgency, { security: true })]);
+    assert.notEqual(action.action, "file-bugs");
+    assert.deepEqual(summary(state).bugs.map(({ title, status, id }) => [title, status, id]), [["hole", "kept private", undefined]]);
+  });
+}
+
+test("security: in a private repository a hole keeps its other urgency, and goes first when it has none", () => {
+  const { action } = afterReport(start(queueOf("#1")), "merged", [bug("wipe", "data-loss", { security: true }), bug("leak", "none", { security: true })]);
+  assert.equal(action.action, "file-bugs");
+  assert.deepEqual((action as { bugs: { urgency: string; place: string }[] }).bugs.map(({ urgency, place }) => [urgency, place]), [["data-loss", "front"], ["security", "front"]]);
+});
+
+test("security: a default branch broken by a hole nobody may see ends the run, because its repair cannot be queued", () => {
+  const { action } = afterReport(start(queueOf("#1", "#2"), "unknown"), "failed", [bug("hole", "default-branch", { security: true, stopped: true })]);
+  assert.deepEqual(action, { action: "stop", reason: "the default branch is broken by a security bug that is kept private" });
+});
+
 function stoppedOn(urgency: ReportedBug["urgency"]): QueueState {
   const { state } = afterReport(start(queueOf("#1", "#2")), "failed", [bug("blocker", urgency, { stopped: true })]);
   return recordFiled(state, "bug-1", "#50");
@@ -300,7 +319,7 @@ test("default branch: a repair another session holds ends the run too", () => {
   assert.deepEqual(action, { action: "stop", reason: "the default branch is broken and #50 did not repair it" });
 });
 
-const VALID = { ...report("merged"), bugs: [{ title: "t", evidence: "e", urgency: "none", reason: "r", stopped: false }] };
+const VALID = { ...report("merged"), bugs: [{ title: "t", evidence: "e", urgency: "none", reason: "r", stopped: false, security: false }] };
 
 test("report: the fixed shape of the runner's report is accepted as it is", () => {
   assert.deepEqual(parseReport(VALID), { value: VALID });
@@ -315,6 +334,7 @@ const BROKEN: [string, unknown, RegExp][] = [
   ["no list of bugs", { ...VALID, bugs: undefined }, /report\.bugs: expected array/],
   ["a bug without its urgency", { ...VALID, bugs: [{ title: "t", evidence: "e", reason: "r", stopped: false }] }, /report\.bugs\.0\.urgency: required/],
   ["a bug that does not say whether it stopped the issue", { ...VALID, bugs: [{ title: "t", evidence: "e", urgency: "none", reason: "r" }] }, /report\.bugs\.0\.stopped: required/],
+  ["a bug that does not say whether it is a security hole", { ...VALID, bugs: [{ title: "t", evidence: "e", urgency: "data-loss", reason: "r", stopped: false }] }, /report\.bugs\.0\.security: required/],
   ["a merge without its commit", { ...VALID, links: { issue: "u" } }, /report\.links\.merge: required when the outcome is merged/],
   ["a parked issue without its question", { ...VALID, outcome: "parked", links: { issue: "u" } }, /report\.links\.comment: required when the outcome is parked/],
   ["a field outside the shape", { ...VALID, story: "long" }, /report\.story: unexpected property/],

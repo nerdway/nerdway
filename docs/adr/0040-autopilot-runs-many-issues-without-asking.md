@@ -71,7 +71,9 @@ second one.
 **A security hole is not published.** Unless the repository is known to be
 private, the hole is neither filed nor fixed: it is in the final report and in
 the queue file only. No adapter operation reads the visibility today, and an
-unknown one counts as public.
+unknown one counts as public. The report marks a hole apart from its urgency, so
+one that also loses data stays private too. When such a hole breaks the default
+branch, the run ends, because nobody may see the repair.
 
 **The run ends by itself** when the queue is empty, after three failures in a
 row, or when the repair of a broken default branch fails.

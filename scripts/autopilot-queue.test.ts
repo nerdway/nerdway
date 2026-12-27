@@ -32,7 +32,7 @@ function withProject(body: (project: Project) => void): void {
 
 const REQUEST = { scope: "all", visibility: "private", issues: [{ id: "#1", phase: "todo" }, { id: "#2", phase: "backlog" }, { id: "#3", phase: "in-progress" }] };
 const MERGED = { outcome: "merged", links: { issue: "https://example.com/1", merge: "https://example.com/c/1" }, reason: "done", bugs: [] };
-const BUG = { title: "tests hang", evidence: "npm test never ends", urgency: "blocks-queue", reason: "no issue can be checked", stopped: true };
+const BUG = { title: "tests hang", evidence: "npm test never ends", urgency: "blocks-queue", reason: "no issue can be checked", stopped: true, security: false };
 
 test("a whole run: every command prints the next action, and the queue ends as finished", () => {
   withProject(({ call }) => {
@@ -69,7 +69,7 @@ test("a new run keeps the file of the one before it, with the findings that were
   withProject(({ directory, call }) => {
     call(["start"], { ...REQUEST, visibility: "unknown" });
     call(["next", "#1", "todo"]);
-    call(["record", "#1"], { ...MERGED, bugs: [{ ...BUG, urgency: "security", stopped: false }] });
+    call(["record", "#1"], { ...MERGED, bugs: [{ ...BUG, urgency: "data-loss", security: true, stopped: false }] });
     const fresh = call(["start"], { ...REQUEST, scope: "named", issues: [{ id: "#7", phase: "in-review", named: true }] });
     assert.deepEqual([fresh.out.run, fresh.out.queue], ["new", ["#7"]]);
     const files = readdirSync(directory).filter((name) => name !== "autopilot.json");

@@ -34,6 +34,7 @@ export interface ReportedBug {
   urgency: Urgency;
   reason: string;
   stopped: boolean;
+  security: boolean;
 }
 
 export interface ReportLinks {
@@ -86,7 +87,7 @@ export interface PhaseReading {
   phase: IssueFact["phase"];
 }
 
-export interface BugToFile extends Omit<ReportedBug, "stopped"> {
+export interface BugToFile extends Omit<ReportedBug, "stopped" | "security"> {
   key: string;
   place: "front" | "backlog";
   foundIn: string;
@@ -181,6 +182,19 @@ export function nextAction(current: QueueState, reading?: PhaseReading): Step {
   return { state, action: endAction(state.ended) };
 }
 
+function rank({ urgency, stopped, security }: ReportedBug): Urgency {
+  if (urgency !== "none") return urgency;
+  if (stopped) return "blocks-queue";
+  return security ? "security" : "none";
+}
+
+function addBug(state: QueueState, bug: ReportedBug, foundIn: string): void {
+  const urgency = rank(bug);
+  const isPrivate = state.publicRepository && (bug.security || urgency === "security");
+  state.bugs.push({ ...bug, urgency, status: isPrivate ? "kept private" : "to file", key: `bug-${state.bugs.length + 1}`, foundIn });
+  if (isPrivate && urgency === "default-branch") state.ended ??= { reason: "the default branch is broken by a security bug that is kept private" };
+}
+
 export function recordReport(current: QueueState, id: string, report: RunnerReport): QueueState {
   const state = structuredClone(current);
   const item = state.items.find((candidate) => candidate.id === id);
@@ -189,11 +203,7 @@ export function recordReport(current: QueueState, id: string, report: RunnerRepo
   state.failuresInRow = report.outcome === "failed" ? state.failuresInRow + 1 : 0;
   if (state.failuresInRow === FAILURE_LIMIT) state.ended = { reason: "three issues failed in a row" };
   endWithoutRepair(state, item);
-  for (const bug of report.bugs) {
-    const urgency = bug.stopped && bug.urgency === "none" ? "blocks-queue" : bug.urgency;
-    const status = urgency === "security" && state.publicRepository ? "kept private" : "to file";
-    state.bugs.push({ ...bug, urgency, status, key: `bug-${state.bugs.length + 1}`, foundIn: id });
-  }
+  for (const bug of report.bugs) addBug(state, bug, id);
   return state;
 }
 
@@ -282,7 +292,7 @@ const REPORT_SCHEMA = strictObject({
   reason: TEXT,
   bugs: {
     type: "array",
-    items: strictObject({ title: TEXT, evidence: TEXT, urgency: { type: "string", enum: [...URGENCIES] }, reason: TEXT, stopped: { type: "boolean" } }),
+    items: strictObject({ title: TEXT, evidence: TEXT, urgency: { type: "string", enum: [...URGENCIES] }, reason: TEXT, stopped: { type: "boolean" }, security: { type: "boolean" } }),
   },
 });
 

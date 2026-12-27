@@ -54,15 +54,15 @@ Leave the phase where it is and close nothing.
 
 ## 5. Bugs you find on the way
 
-A bug your own change causes is part of the issue: fix it. Any other bug goes into the report. Never file a bug yourself and never fix it here. Its `urgency`:
+A bug your own change causes is part of the issue: fix it. Any other bug goes into the report. Never file a bug yourself and never fix it here. Its `urgency` is the first that fits:
 
 - `default-branch`: tests or build of the default branch are red;
 - `blocks-queue`: this issue or another open one cannot be finished before it is fixed;
 - `data-loss`: a user can lose or corrupt data;
-- `security`: somebody can get at what they should not;
+- `security`: a security hole that fits none of the above;
 - `none`: everything else.
 
-`stopped` is `true` only when this bug is why the issue failed.
+`security` is `true` for every bug that lets somebody read, change, delete or run what they should not, whatever its urgency; in doubt `true`. It keeps the bug off a public tracker, so a hole that also loses data or breaks the default branch has it too. `stopped` is `true` only when this bug is why the issue failed.
 
 A security hole, unless the visibility is `private`, is written in no issue, comment, PR, commit or branch: it goes only into the report. When it is also why the issue failed, the comment on the issue says only that the run stopped.
 
@@ -86,7 +86,8 @@ Your last message is exactly one JSON object, no text around it:
       "evidence": "The file and line, the command and its output, or how to see it",
       "urgency": "none",
       "reason": "Why this urgency",
-      "stopped": false
+      "stopped": false,
+      "security": false
     }
   ]
 }

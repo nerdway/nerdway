@@ -177,6 +177,7 @@ test("the issue runner files no bug and writes a public security hole nowhere bu
   assert.match(runner, /Never file a bug yourself/);
   assert.match(runner, /unless the visibility is `private`[^.]*no issue, comment, PR, commit or branch/);
   for (const urgency of URGENCIES) assert.ok(runner.includes(`\`${urgency}\``), urgency);
+  assert.match(runner, /`security` is `true` for every bug that lets somebody read, change, delete or run what they should not, whatever its urgency; in doubt `true`/);
 });
 
 test("the report the issue runner shows is the one the queue script accepts", () => {

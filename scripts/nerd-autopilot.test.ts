@@ -4,7 +4,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
+import { parseAdapter, resolveOperation } from "./lib/adapter-op.ts";
 import { parseReport, parseRequest, URGENCIES } from "./lib/autopilot-queue.ts";
+import { supportedStrategies } from "./types/platform-config.ts";
 
 const root = join(import.meta.dirname, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
@@ -167,13 +169,44 @@ test("only somebody who may decide releases a parked issue, and an answer nobody
   assert.match(runner, /name in `reason` an answer that did not count/);
 });
 
-for (const [tracker, check] of [["github", /collaborators\/<author\.login>\/permission/], ["gitlab", /members\/all\/<author_id>/]] as const) {
-  test(`the command the issue runner reads the author check from prints it for ${tracker}, whatever status strategy the project uses`, () => {
-    const { status, stdout } = spawnSync(process.execPath, [join(root, "scripts/adapter-op.ts"), "trackers", tracker, "issue.read-status"], { encoding: "utf8" });
-    assert.equal(status, 0);
-    assert.match(stdout, check);
+const print = (...args: string[]) => {
+  const { status, stdout, stderr } = spawnSync(process.execPath, [join(root, "scripts/adapter-op.ts"), "trackers", ...args], { encoding: "utf8" });
+  assert.equal(status, 0, stderr);
+  return stdout;
+};
+const authorCheck = (tracker: string) => print(tracker, "--section", "Author check").replace(/\s+/g, " ");
+
+for (const [tracker, rule] of [
+  ["github", [/collaborators\/<author\.login>\/permission/, /`admin` or `write` may write/, /`authorAssociation` cannot tell/]],
+  ["gitlab", [/members\/all\/<author_id>/, /30 \(Developer\) or more may write/]],
+  ["ado", [/`System\.CreatedBy`/, /A person counts/]],
+  ["linear", [/linearis teams members <KEY>/, /--creator <user id>/, /Nobody else can be confirmed/]],
+  ["jira", [/creator = currentUser\(\)/, /Nobody else can be confirmed/]],
+] as const) {
+  test(`${tracker} says how a run finds out whether an author may write to the project`, () => {
+    const text = authorCheck(tracker);
+    for (const part of rule) assert.match(text, part);
   });
 }
+
+for (const [tracker, author] of [["github", /\bauthor\b/], ["gitlab", /author_id: \.author\.id/], ["ado", /\[System\.CreatedBy\][^]*author: \.fields\["System\.CreatedBy"\]\.uniqueName/]] as const) {
+  test(`the list of open issues names each author on ${tracker}, with every status strategy`, () => {
+    const adapter = parseAdapter(read(`adapters/trackers/${tracker}.md`))!;
+    for (const strategy of supportedStrategies(adapter.source)) {
+      const listed = resolveOperation(adapter, "issue.list-open", { withCli: false, strategy });
+      assert.ok(listed.ok);
+      assert.match(listed.text, author, strategy);
+    }
+  });
+}
+
+test("the marker check of the comment strategy and the check of an autopilot run are one text", () => {
+  for (const tracker of ["github", "gitlab"]) {
+    const command = /collaborators\/<author|members\/all\/<author_id>/g;
+    assert.equal(read(`adapters/trackers/${tracker}.md`).match(command)?.length, 1, tracker);
+    assert.match(print(tracker, "issue.read-status", "--no-cli"), /## Author check/, tracker);
+  }
+});
 
 test("the issue runner follows auto-issue-mode from entry B and finds its way back after compaction", () => {
   const runner = compact(RUNNER);

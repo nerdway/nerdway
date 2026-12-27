@@ -78,14 +78,6 @@ confirmation-bypassing flags.
 - `gh issue list --label a --label b` means **a and b**; an OR over labels
   goes through `--search 'label:"a","b"'`.
 
-### comment
-
-- `gh api repos/<REPO>/collaborators/<login>/permission --jq .permission`
-  gives the author's access to the repo: `admin`, `write` (maintainers
-  included), `read` (triage included) or `none`. It exits 1 with HTTP 404 for
-  a deleted account, and with HTTP 403 when the caller itself has no push
-  access to `<REPO>`.
-
 ## Issue ID
 
 Recognised only when the platform config says `tracker: github` — elsewhere
@@ -115,8 +107,8 @@ it.
 | `team.check` | — | the repo is the container; no team to pick |
 | `project.list` | — | the repo is the container; GitHub Projects (v2) are `github.project`, listed with `gh project list` in `## CLI`, not this operation |
 | `project.create` | — | the repo is the container; this skill does not create GitHub Projects |
-| `issue.read` | `gh issue view <n> -R <REPO> --json number,title,body,state,labels,comments,url` | state, labels, full body and every comment in one JSON; `/pull/` in `url` → stop |
-| `issue.read-relations` | `gh issue view <n> -R <REPO> --json number,title,state,url,parent,subIssues,blockedBy,blocking` | parent and sub-issues are native; run it again on the parent to reach the siblings |
+| `issue.read` | `gh issue view <n> -R <REPO> --json number,title,body,state,author,labels,comments,url` | state, author, labels, full body and every comment in one JSON; `/pull/` in `url` → stop |
+| `issue.read-relations` | `gh issue view <n> -R <REPO> --json number,title,state,author,url,parent,subIssues,blockedBy,blocking` | parent and sub-issues are native; run it again on the parent to reach the siblings |
 | `issue.read-status` | the read recipe of the resolved strategy in `## Status strategies` | the issue's canonical phase; cheap enough to run every turn |
 | `issue.read-branch` | `gh issue view <n> -R <REPO> --json number,title,state,url`, then the branch-name recipe below | `<ID>` = `#<n>` (or `owner/repo#<n>`), `<title>`, `<url>`, `<branchName>` |
 | `issue.url` | the recipe in `## URL` | the issue link to print for the human; `url` from any issue JSON already read, else built |
@@ -273,7 +265,7 @@ query($owner: String!, $number: Int!, $cursor: String) {
     projectV2(number: $number) {
       items(first: 100, after: $cursor) {
         nodes {
-          content { ... on Issue { number title url state repository { nameWithOwner } } }
+          content { ... on Issue { number title url state author { login } repository { nameWithOwner } } }
           fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
         }
         pageInfo { hasNextPage endCursor }
@@ -306,7 +298,7 @@ Open-list recipe — in tracker order; as in `issue.read-status`, the value is
 the mapped name among `labels[].name`, none → `open`:
 
 ```bash
-gh issue list -R <CODE_REPO> --state open --limit 200 --json number,title,labels,url
+gh issue list -R <CODE_REPO> --state open --limit 200 --json number,title,author,labels,url
 ```
 
 Done-list recipe — the closed-issues recipe.
@@ -320,7 +312,7 @@ Active-list recipe — keep the issues whose phase (`issue.read-status`) is
 `todo`, `in-progress` or `in-review`:
 
 ```bash
-gh issue list -R <CODE_REPO> --state open --limit 200 --json number,title,url
+gh issue list -R <CODE_REPO> --state open --limit 200 --json number,title,author,url
 ```
 
 Open-list recipe — the active-list recipe, keeping the issues whose phase is
@@ -386,7 +378,7 @@ following the rules of `adapters/statuses.md`.
 |----------|------|-------|
 | `native` | the Status read below | the Status write below |
 | `label` | `gh issue view <n> -R <REPO> --json number,title,state,labels,url` — `state` `CLOSED` → value `closed`; `OPEN` → the mapped names among `labels[].name`, none → `open` | `closed` → `gh issue close <n> -R <REPO>`; otherwise `gh issue edit <n> -R <REPO> --remove-label '<mapped label on the issue>'` once per other mapped label the read found, plus `--add-label '<value>'` unless `<value>` is `open`, then `gh issue reopen <n> -R <REPO>` when the read found `CLOSED` |
-| `comment` | `gh issue view <n> -R <REPO> --json number,title,url,comments` — sort by `createdAt`, newest first, keep the bodies whose first line is `Status: <value>`; for each in turn run `gh api repos/<REPO>/collaborators/<author.login>/permission --jq .permission` and take the first whose author has `admin` or `write`; a `read`/`none` author or a 404 skips that marker; a 403 → stop, phase unknown (the caller cannot verify authors) | `gh issue comment <n> -R <REPO> --body "Status: <value>"` |
+| `comment` | `gh issue view <n> -R <REPO> --json number,title,url,comments` — sort by `createdAt`, newest first, keep the bodies whose first line is `Status: <value>`; for each in turn run the check of `## Author check` and take the first whose author may write; a 403 → stop, phase unknown | `gh issue comment <n> -R <REPO> --body "Status: <value>"` |
 
 ### native
 
@@ -436,14 +428,20 @@ HTTP 403 → stop, drop one cascade level, ask again. For `closed` /
 `done`, then `gh issue close <n> -R <REPO>`. For any other phase, `gh
 issue reopen <n> -R <REPO>` when the issue is closed.
 
-### comment
+## Author check
 
-Anyone who can see an issue can comment on it, so a marker
-counts only when its author has write access to the repo — the rule of
-`adapters/statuses.md`. `authorAssociation` cannot tell that: `MEMBER` is any
-member of the owning organisation and `COLLABORATOR` includes read-only
-collaborators, so the recipe asks the permissions endpoint instead, usually
-once per read (the newest marker's author).
+Anyone who can see an issue can comment on it, and on a public repo open one.
+Whether an `author.login` may write to `<REPO>`, one call per author:
+
+```bash
+gh api repos/<REPO>/collaborators/<author.login>/permission --jq .permission
+```
+
+`admin` or `write` may write (maintainers included); `read` (triage
+included), `none` or a 404 (deleted account, app) may not; a 403 means the
+caller has no push access and can check nobody. `authorAssociation` cannot
+tell: `MEMBER` is any member of the owning organisation, `COLLABORATOR`
+includes read-only ones.
 
 ## Bugs
 

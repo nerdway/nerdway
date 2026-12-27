@@ -69,7 +69,7 @@ The commands themselves live in **adapter files**, one per platform per axis:
 
 | Axis | Adapter files | Required sections |
 |---|---|---|
-| tracker | `adapters/trackers/linear.md`, `adapters/trackers/github.md`, `adapters/trackers/gitlab.md`, `adapters/trackers/ado.md`, `adapters/trackers/jira.md` | `CLI`, `Issue ID`, `Operations`, `Children on close`, `URL`, `Statuses`, `Status strategies`, `Bugs` |
+| tracker | `adapters/trackers/linear.md`, `adapters/trackers/github.md`, `adapters/trackers/gitlab.md`, `adapters/trackers/ado.md`, `adapters/trackers/jira.md` | `CLI`, `Issue ID`, `Operations`, `Children on close`, `URL`, `Statuses`, `Status strategies`, `Author check`, `Bugs` |
 | VCS host | `adapters/vcs/github.md`, `adapters/vcs/gitlab.md`, `adapters/vcs/ado.md` | `CLI`, `Detection`, `Operations`, `Magic words`, `URL` |
 | vault | `adapters/vault/file.md`, `adapters/vault/mcp.md` | `Tier`, `Paths`, `Operations`, `Limits` |
 | host | `adapters/hosts/grok-bot.md`, `adapters/hosts/hermes.md`, `adapters/hosts/claude-code.md`, `adapters/hosts/cursor.md` | `Detection`, `Operations` |

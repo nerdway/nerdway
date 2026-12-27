@@ -49,8 +49,7 @@ extension. Pass `--organization <ORG>` on every command and `--project
   comment is HTML. Each comment carries `id`, `format` (`markdown` or `html`),
   `text`, `createdDate` and `createdBy.uniqueName`. `GET` pages at most 200
   comments (`$top=200`); a `continuationToken` in the response names the
-  next page. ADO also posts its own comments (e.g. `Completing Pull Request
-  3 and updating the associated work items.`).
+  next page. ADO also posts comments of its own.
 - A PR whose description contains `Fixes #<n>` moves `<n>` to its
   `Completed` state when the PR completes; a PR merely linked with
   `--work-items` does not.
@@ -138,7 +137,7 @@ it.
 | `label.list` | `az devops invoke --organization <ORG> --area wit --resource tags --route-parameters project="<PROJECT>" --api-version 7.1-preview -o json` | the tags already used in the project; names in `.value[].name` |
 | `label.create` | — | ADO has no tag create: a tag appears the first time a work item carries it. `board-setup` asks for consent to the tags as it would for labels, and the first `issue.set-status` of that phase creates the tag |
 | `board.rights` | the rights recipe below | `{ native, label, reason }`: `native` yes when the viewer is a team admin of `<TEAM>`; `label` is `yes` — tags need no admin |
-| `status.create` | the add-columns recipe below | add missing board columns with one `PUT`; moved here from `bind-statuses`. Only with the user's consent |
+| `status.create` | the add-columns recipe below | add missing board columns with one `PUT`. Only with the user's consent |
 
 Board recipe — the column field, the columns and their state per work item
 type; the column recipes start from it:
@@ -211,8 +210,6 @@ az boards work-item show --organization <ORG> --id <n> --expand relations -o jso
       | {role: ({"System.LinkTypes.Hierarchy-Reverse": "parent", "System.LinkTypes.Hierarchy-Forward": "child", "System.LinkTypes.Related": "related", "System.LinkTypes.Dependency-Reverse": "blocked-by", "System.LinkTypes.Dependency-Forward": "blocks"}[.rel]),
          id: (.url | split("/") | last | tonumber)}]'
 ```
-
-Pull request and commit links (`ArtifactLink`) are left out.
 
 Branch-name recipe for `issue.read-branch` — the ASCII name `<n>-<title
 slug>`, at most 50 slug characters; the same title always yields the same
@@ -295,8 +292,8 @@ All-items recipe — every work item of the type `<TYPE>`:
 
 ```bash
 az boards query --organization <ORG> --project "<PROJECT>" -o json \
-  --wiql "SELECT [System.Id], [System.Title] FROM WorkItems WHERE [System.TeamProject] = '<PROJECT>' AND [System.WorkItemType] = '<TYPE>'" \
-  | jq '[.[] | {id, title: .fields["System.Title"]}]'
+  --wiql "SELECT [System.Id], [System.Title], [System.CreatedBy] FROM WorkItems WHERE [System.TeamProject] = '<PROJECT>' AND [System.WorkItemType] = '<TYPE>'" \
+  | jq '[.[] | {id, title: .fields["System.Title"], author: .fields["System.CreatedBy"].uniqueName}]'
 ```
 
 ### native
@@ -305,8 +302,8 @@ Active-list recipe — `<FIELD>` is the `field` of the board recipe:
 
 ```bash
 az boards query --organization <ORG> --project "<PROJECT>" -o json \
-  --wiql "SELECT [System.Id], [System.Title], [<FIELD>] FROM WorkItems WHERE [System.TeamProject] = '<PROJECT>' AND [<FIELD>] IN ('<map.todo>', '<map.in-progress>', '<map.in-review>')" \
-  | jq '[.[] | {id, title: .fields["System.Title"], column: .fields["<FIELD>"]}]'
+  --wiql "SELECT [System.Id], [System.Title], [System.CreatedBy], [<FIELD>] FROM WorkItems WHERE [System.TeamProject] = '<PROJECT>' AND [<FIELD>] IN ('<map.todo>', '<map.in-progress>', '<map.in-review>')" \
+  | jq '[.[] | {id, title: .fields["System.Title"], author: .fields["System.CreatedBy"].uniqueName, column: .fields["<FIELD>"]}]'
 ```
 
 Open-list recipe — the active-list recipe with `'<map.backlog>'` added first
@@ -484,9 +481,13 @@ jq -r '(if .format == "html" then (.text | gsub("<br\\s*/?>|</(div|p)>"; "\n") |
   | split("\n")[0]) as $first | select($first | test("^Status: ")) | $first' | head -n 1
 ```
 
-Any author counts: on Azure DevOps only members of the project — Stakeholder
-access included — can comment on a work item, even in a public project, so
-the outsider rule of `adapters/statuses.md` does not apply.
+Any author counts, for the reason in `## Author check`.
+
+## Author check
+
+The author is `System.CreatedBy`, or `createdBy` of a comment. A person counts
+without a call: even in a public project only members who may edit work items,
+Stakeholders included, create or comment on one. A service account does not.
 
 ## Bugs
 

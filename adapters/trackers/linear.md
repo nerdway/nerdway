@@ -39,12 +39,10 @@ interactive).
 Linear's `branchName` is lowercase and there is no command mapping a branch
 back to an issue, so `issue.resolve-from-branch` parses every
 `letters-digits` fragment of the branch name as a *candidate* and keeps the
-first one that actually resolves. Taking the leftmost match alone is not safe:
-a branch named `sprint-24-demo-456-fix` yields `SPRINT-24` before `DEMO-456`,
-and that wrong-but-plausible ID would flow into a status write and close
-somebody else's issue. Resolving each candidate also keeps older branches
-working — a `jane/demo-123-title` branch still lands on `DEMO-123`. If no
-candidate resolves, stop and ask the user for the ID — never guess it.
+first one that actually resolves: the leftmost match of
+`sprint-24-demo-456-fix` is `SPRINT-24`, and a status write could then close
+somebody else's issue. If no candidate resolves, stop and ask the user for the
+ID — never guess it.
 
 ## Operations
 
@@ -73,7 +71,7 @@ candidate resolves, stop and ask the user for the ID — never guess it.
 | `issue.comment` | `linearis issues discuss <ID> --body "$(cat body.md)"` | markdown body |
 | `issue.relate` | `linearis issues update <ID> --relates-to <OTHER-ID>` | adds a `related` relation between two existing issues; Linear shows it on both |
 | `status.list` | the default-states probe below | whether the five Linear default names exist on `<KEY>`: Backlog, Todo, In Progress, In Review, Done. `linearis` has no dedicated state-listing command; a wrong `--status` name fails |
-| `label.list` | `linearis labels list --team <KEY> --limit 250 --fields nodes.name`, then `linearis labels list --scope workspace --limit 250 --fields nodes.name` | the union of both lists: the team's own labels and the workspace labels every team shares. `--team` alone filters on the team and hides the workspace labels, so a workspace `Bug` looked missing on 2026-10-10 |
+| `label.list` | `linearis labels list --team <KEY> --limit 250 --fields nodes.name`, then `linearis labels list --scope workspace --limit 250 --fields nodes.name` | the union of both lists: the team's labels and the shared workspace labels. `--team` alone hides the workspace labels |
 | `label.create` | `linearis labels create "<name>" --team <KEY>` | team-scoped label; only with the user's consent |
 | `board.rights` | the rights recipe below | `{ native, label, reason }`: `native` yes when the viewer is a workspace admin or a team owner; `label` is `no` because Linear does not support the label strategy |
 | `status.create` | — | every nerdway phase maps to a Linear default workflow state (Backlog, Todo, In Progress, In Review, Done); this adapter never creates states |
@@ -86,9 +84,8 @@ for candidate in $(git branch --show-current | grep -oiE '[a-z]+-[0-9]+' | tr '[
 done
 ```
 
-Rights recipe for `board.rights`. A read only: workspace admins and team
-owners can edit workflow states, but `board-setup` never creates Linear
-states. `label` is always `no`.
+Rights recipe for `board.rights`. Workspace admins and team owners can
+edit workflow states.
 
 ```bash
 linearis users list --fields nodes.email,nodes.displayName,nodes.admin,nodes.isMe
@@ -114,8 +111,7 @@ done
 
 `board-setup` compares that list with the five defaults. Any name missing
 → report it and stop, no tracker write. All five present → bind the
-adapter default map through `bind-statuses`. Never call
-`workflowStateCreate`.
+adapter default map through `bind-statuses`.
 
 ### native
 
@@ -197,6 +193,15 @@ the map.
 | `native` | `linearis issues read <ID> --fields identifier,title,state.name` — the value is `state.name`; exits non-zero for an ID that does not exist | `linearis issues update <ID> --status '<value>'` |
 | `label` | — | — |
 | `comment` | `linearis issues read <ID> --with-comments --fields identifier,title,comments.nodes.createdAt,comments.nodes.body` — sort by `createdAt`, take the newest body whose first line is `Status: <value>` | `linearis issues discuss <ID> --body "Status: <value>"` |
+
+## Author check
+
+`linearis` prints no creator and marks no guests. So only two kinds of author
+may write: the signed-in account (`linearis auth status`, `user.id`) and the
+owners of the team, who cannot be guests (`linearis teams members <KEY>`,
+`owner` true). `linearis issues list --team <KEY> --project "<PROJECT>"
+--creator <user id> --limit 250 --fields nodes.identifier` lists the issues of
+one; a comment has `user.id`. Nobody else can be confirmed.
 
 ## Bugs
 

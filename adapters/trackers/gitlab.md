@@ -10,7 +10,8 @@ the config's `gitlab` block and the checkout:
 - `<PROJECT>` — the project holding the issue: `<CODE_PROJECT>` for `#123`,
   the named one for `group/project#123` (see `## Issue ID`).
 - `<REPO>` — `<HOST>/<PROJECT>`, the value of every `-R`.
-- `<ENC>` — `<PROJECT>` with every `/` written `%2F`, for `glab api` paths.
+- `<ENC>`, `<CODE_ENC>` — `<PROJECT>` and `<CODE_PROJECT>` with every `/`
+  written `%2F`, for `glab api` paths.
 - `<n>` — the issue number (IID) without `#`.
 
 The project is the container, so `team.*` and `project.*` are `—`. Epics
@@ -48,28 +49,34 @@ use `--force` or confirmation-bypassing flags other than `--yes` on
   --label` and `glab issue create --label` both exit 0 and add the label to
   the project. Every label write first checks the name against
   `label.list`, so a label never appears without the user's consent.
+- `glab issue close` / `glab issue reopen` on an issue already in that state
+  exit 0.
+- `glab label create` fails with HTTP 409 `Label already exists`, exit 1.
+- `glab issue create --linked-issues <p>` **creates the issue before linking
+  it**: when the link fails (unknown `<p>`: `404 Not Found`, exit 1) the issue
+  already exists, no URL is printed, and a recovery file is written under
+  `glab-cli/recover/`. `issue.create-child` therefore reads the parent first.
+- Token scopes: the token from `glab auth login` needs `api` (issue, label
+  and note writes, `glab api`) and `write_repository` (push).
+
+### label
+
 - `glab issue update --unlabel <name>` is a no-op (exit 0) for a label the
   issue does not carry and for a label that does not exist. `--unlabel` and
   `--label` combine in one call.
 - `status::` labels are **not** mutually exclusive on the Free tier: an issue
   can carry `status::todo` and `status::in-progress` at once. Scoped-label
-  exclusivity is a Premium feature, so the `label` write removes the other
-  mapped labels itself.
-- `glab issue close` / `glab issue reopen` on an issue already in that state
-  exit 0.
-- `glab label create` fails with HTTP 409 `Label already exists`, exit 1.
+  exclusivity is a Premium feature, so a status write removes the other mapped
+  labels itself.
 - `glab issue list --label a --label b` means **a and b** and there is no OR;
   `issue.list-active` lists open issues and filters labels in `jq`.
-- `glab issue create --linked-issues <p>` **creates the issue before linking
-  it**: when the link fails (unknown `<p>`: `404 Not Found`, exit 1) the issue
-  already exists, no URL is printed, and a recovery file is written under
-  `glab-cli/recover/`. `issue.create-child` therefore reads the parent first.
+
+### comment
+
 - `glab api "projects/<ENC>/members/all/<user id>"` returns the member with
   `access_level` (10 Guest, 15 Planner, 20 Reporter, 30 Developer,
   40 Maintainer, 50 Owner), inherited group members included; a user who is
   not a member (or does not exist) fails with HTTP 404, exit 1.
-- Token scopes: the token from `glab auth login` needs `api` (issue, label
-  and note writes, `glab api`) and `write_repository` (push).
 
 ## Issue ID
 
@@ -110,13 +117,13 @@ resolves to nothing: stop and ask the user for the ID — never guess it.
 | `issue.list-active` | the active-list recipe below | open issues in `<CODE_PROJECT>` whose phase is `todo`, `in-progress` or `in-review` |
 | `issue.list-open` | the open-list recipe below | every open issue in `<CODE_PROJECT>`, Backlog included, with its phase; a value the map does not hold is phase unknown and that issue is dropped |
 | `issue.list-done` | the done-list recipe below | issues in `<CODE_PROJECT>` in phase `done` updated on or after `<SINCE>` (`YYYY-MM-DD`); closing and a note both count as an update |
-| `issue.create` | `glab issue create -R <HOST>/<CODE_PROJECT> --title "<title>" --description-file body.md --yes` | add `--label '<map.backlog>'` only under `label` with a label (not `open`) mapped to `backlog` **and** present in `label.list`; `<ID>` = `#` + the last segment of the printed URL |
-| `issue.create-child` | `glab issue view <PARENT-n> -R <HOST>/<CODE_PROJECT> --output json` (must succeed), then `glab issue create -R <HOST>/<CODE_PROJECT> --title "<title>" --description-file body.md --linked-issues <PARENT-n> --link-type relates_to --yes` | `body.md` starts with the line `Parent: #<PARENT-n>`, then a blank line; same `--label` rule as `issue.create`; create the parent first |
+| `issue.create` | `glab issue create -R <HOST>/<CODE_PROJECT> --title "<title>" --description-file body.md --yes` | `<ID>` = `#` + the last segment of the printed URL; the backlog recipe below gives the new issue its phase |
+| `issue.create-child` | `glab issue view <PARENT-n> -R <HOST>/<CODE_PROJECT> --output json` (must succeed), then `glab issue create -R <HOST>/<CODE_PROJECT> --title "<title>" --description-file body.md --linked-issues <PARENT-n> --link-type relates_to --yes` | `body.md` starts with the line `Parent: #<PARENT-n>`, then a blank line; create the parent first; the backlog recipe below gives the new issue its phase |
 | `issue.add-blocked-by` | `glab api --hostname <HOST> --method POST "projects/<ENC>/issues/<n>/links" -f target_project_id=<ENC> -f target_issue_iid=<m> -f link_type=is_blocked_by` | `#<n>` is blocked by `#<m>`; blocking links need GitLab Premium. When the call fails with a licence error (GitLab Free), the documented equivalent is the same call with `link_type=relates_to`, then `issue.comment` on `#<n>` with the body `Blocked by #<m>` |
 | `issue.update-description` | `glab issue update <n> -R <REPO> --description-file body.md` | replaces the whole description; keep a child's `Parent:` first line |
 | `issue.set-status` | the write recipe of the resolved strategy in `## Status strategies` | writes a canonical phase; never `in-progress` on the agent's own initiative |
 | `issue.comment` | `glab issue note <n> -R <REPO> --message "$(cat body.md)"` | markdown body; prints the note URL |
-| `issue.relate` | `glab api --hostname <HOST> --method POST "projects/<ENC>/issues/<n>/links" -f target_project_id=<ENC> -f target_issue_iid=<m> -f link_type=relates_to` | a `relates_to` link, available on GitLab Free and shown on both issues; `<m>` is the other issue's IID, and `target_project_id` takes the other project's `<ENC>` when it lives elsewhere. Not run: this machine has no GitLab project; the call follows the issue links API |
+| `issue.relate` | `glab api --hostname <HOST> --method POST "projects/<ENC>/issues/<n>/links" -f target_project_id=<ENC> -f target_issue_iid=<m> -f link_type=relates_to` | a `relates_to` link, available on GitLab Free and shown on both issues; `<m>` is the other issue's IID, and `target_project_id` takes the other project's URL-encoded path when it lives elsewhere. Not run: this machine has no GitLab project; the call follows the issue links API |
 | `status.list` | — | GitLab issues have only opened/closed; phases live in labels or marker comments |
 | `label.list` | `glab api --hostname <HOST> "projects/<ENC>/labels?per_page=100" --paginate` | the project's labels with those inherited from its groups; names in `.[].name` |
 | `label.create` | `glab label create -R <HOST>/<CODE_PROJECT> --name "<name>"` | only with the user's consent; HTTP 409, exit 1 when it already exists |
@@ -210,42 +217,55 @@ glab api --hostname <HOST> --method POST "projects/<ENC>/boards/${board_id}/list
 No board → ask which board to create a list on, or skip lists and keep
 labels only. Several boards → ask which one.
 
-Active-list recipe for `issue.list-active` under `label`:
+### label
+
+Active-list recipe:
 
 ```bash
-glab api --hostname <HOST> "projects/<ENC>/issues?state=opened&per_page=100" --paginate \
+glab api --hostname <HOST> "projects/<CODE_ENC>/issues?state=opened&per_page=100" --paginate \
   | jq '[.[] | select(any(.labels[]; . == "<map.todo>" or . == "<map.in-progress>" or . == "<map.in-review>")) | {iid, title, labels, web_url}]'
 ```
 
-Under `comment` drop the `select`, then keep the issues whose phase
-(`issue.read-status`) is `todo`, `in-progress` or `in-review`. `<ENC>` here
-is `<CODE_PROJECT>` encoded.
-
-Open-list recipe for `issue.list-open` under `label` — the same call without
-the label `select`, in tracker order:
+Open-list recipe — in tracker order; as in `issue.read-status`, the value is
+the mapped name among `labels`, none → `open`:
 
 ```bash
-glab api --hostname <HOST> "projects/<ENC>/issues?state=opened&per_page=100" --paginate \
+glab api --hostname <HOST> "projects/<CODE_ENC>/issues?state=opened&per_page=100" --paginate \
   | jq '[.[] | {iid, title, labels, web_url}]'
 ```
 
-The phase of each issue is read as the `label` row of `## Status strategies`
-does: the mapped name among `labels`, none → `open`, which is `backlog` under
-the default map; a value the map does not hold (such as `open` under a map
-that binds `backlog` to a label) is phase unknown and that issue is dropped.
-Under `comment` keep the issues whose phase (`issue.read-status`) is
-`backlog`, `todo`, `in-progress` or `in-review`.
-
-Done-list recipe for `issue.list-done` under `label`, where a closed issue
-is `done`:
+Done-list recipe — a closed issue is `done`:
 
 ```bash
-glab api --hostname <HOST> "projects/<ENC>/issues?state=closed&updated_after=<SINCE>T00:00:00Z&per_page=100" --paginate \
+glab api --hostname <HOST> "projects/<CODE_ENC>/issues?state=closed&updated_after=<SINCE>T00:00:00Z&per_page=100" --paginate \
   | jq '[.[] | {iid, title, web_url}]'
 ```
 
-Under `comment` drop `state=closed`, then keep the issues whose phase
-(`issue.read-status`) is `done`.
+Backlog recipe — add `--label '<map.backlog>'` to the create command, unless
+that value is `open` or missing from `label.list`.
+
+### comment
+
+Active-list recipe — keep the issues whose phase (`issue.read-status`) is
+`todo`, `in-progress` or `in-review`:
+
+```bash
+glab api --hostname <HOST> "projects/<CODE_ENC>/issues?state=opened&per_page=100" --paginate \
+  | jq '[.[] | {iid, title, web_url}]'
+```
+
+Open-list recipe — the active-list recipe, keeping the issues whose phase is
+`backlog`, `todo`, `in-progress` or `in-review`.
+
+Done-list recipe — keep the issues whose phase (`issue.read-status`) is
+`done`:
+
+```bash
+glab api --hostname <HOST> "projects/<CODE_ENC>/issues?updated_after=<SINCE>T00:00:00Z&per_page=100" --paginate \
+  | jq '[.[] | {iid, title, web_url}]'
+```
+
+Backlog recipe — nothing to add: an issue without a marker reads as `backlog`.
 
 ## Children on close
 
@@ -289,10 +309,9 @@ map:
 
 ## Status strategies
 
-GitLab issues carry no state field beyond opened/closed, so `native` is not
-supported. `<value>` is `map[<phase>]`; the value read back is looked up in
-the map, following the rules of `adapters/statuses.md`. The `comment` read is
-spelled out below the table.
+GitLab issues carry no state field beyond opened/closed. `<value>` is
+`map[<phase>]`; the value read back is looked up in the map, following the
+rules of `adapters/statuses.md`.
 
 | Strategy | Read | Write |
 |----------|------|-------|
@@ -300,7 +319,9 @@ spelled out below the table.
 | `label` | `glab issue view <n> -R <REPO> --output json` — `state` `closed` → value `closed`; `opened` → the mapped names among `labels`, none → `open` | `closed` → `glab issue close <n> -R <REPO>`; a label `<value>` (not `open`) missing from `label.list` → stop: "label `<value>` does not exist — run `/board-setup`"; otherwise `glab issue update <n> -R <REPO> --unlabel '<mapped label on the issue>'` once per other mapped label the read found, plus `--label '<value>'` unless `<value>` is `open` (skip the update when neither applies), then `glab issue reopen <n> -R <REPO>` when the read found `closed` |
 | `comment` | the notes recipe of `issue.read`, then the marker-author check below | `glab issue note <n> -R <REPO> --message "Status: <value>"` |
 
-Marker-author check for the `comment` read. Walk the notes newest first and
+### comment
+
+Marker-author check. Walk the notes newest first and
 keep those whose first line is `Status: <value>`; for each in turn run
 
 ```bash
@@ -312,7 +333,7 @@ lower level or an HTTP 404 (not a member) skips that marker; any other
 failure (401, 403) → stop, phase unknown — the caller cannot verify authors.
 No marker left → `backlog`.
 
-Under `comment` anyone who can see an issue can comment on it — on a public
+Anyone who can see an issue can comment on it — on a public
 project, any signed-in user — so a marker counts only when its author can
 push to the project, the rule of `adapters/statuses.md`. Developer is the
 lowest role with push access; Guest, Planner and Reporter can comment but not

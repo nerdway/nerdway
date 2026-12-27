@@ -13,11 +13,13 @@ description: >-
 
 # Retro
 
-**Skill extensions.** Before the first step run
-`node <base>/../../scripts/skill-extensions.ts load retro before`, with
-`<base>` this skill's base directory, and after the last step the same with
-`after`. Follow what it prints; a failed command or a missing script means no
-extensions.
+**Start-up.** Before the first step run
+`node <base>/../../scripts/skill-start.ts retro --ask-tool <tool>` once:
+`<base>` is this skill's base directory, `<tool>` the first of `SendToUser`,
+`clarify`, `AskUserQuestion`, `AskQuestion` you have (none: leave it out). It
+prints the platform, tracker roles, host, vault and skill extensions; apply the
+`before` ones now, the `after` ones after the last step. If it fails, go on
+without extensions.
 
 A lesson that ends in a memory file, a chat line or nowhere is lost by the
 next session, and on another machine at once. This plugin's rule is that a
@@ -31,20 +33,16 @@ never runs by itself after a session.
 
 ## Platform and adapters
 
-Tracker commands live in an adapter file at the plugin root, never in this
-skill. This skill reads through two operations of the tracker adapter,
-`issue.list-open` (the open issues a candidate may duplicate) and
-`issue.url` (their links):
+This skill reads through two operations, `issue.list-open` (the open issues
+a candidate may duplicate) and `issue.url` (their links).
 
-```
-${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md
-```
-
-Print an operation by its ID with
-`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
-and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
-`--section "<heading>"` for one section). Without a shell, or when the
-resolver cannot run, read the adapter file.
+**Operations.** Run what
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <operation-id>` prints: the
+command of the configured platform, its values filled in. Put `trackers` or
+`vcs` before `auth.check`; add `--no-cli` once that adapter's `## CLI` was
+printed; `<axis> --section "<heading>"` prints one section. On an error do what
+it says, never another platform's command. Without a shell, or when the script
+cannot run, follow *By hand* in `${CLAUDE_PLUGIN_ROOT}/adapters/platform.md`.
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
 directories up from this skill's base directory; when no `adapters/` directory
@@ -52,13 +50,10 @@ is there, stop with `nerdway plugin root not found: this skill needs the
 nerdway plugin install (README, Install)` and improvise no tracker or VCS
 command.
 
-Resolve the platform exactly as `nerdway:issue-writer` step 1 does (nerdway
-platform config, read from disk as
-`${CLAUDE_PLUGIN_ROOT}/adapters/platform.md` describes → entity page
-`platform:` / legacy `linear:` → `nerdway:determine-platform`). With no
-tracker, still propose the candidates and say that the duplicate check was
-skipped. Format every issue, file and resource link per *Clickable links*
-in `${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md`.
+With no platform configured or `tracker: none`, still propose the candidates
+and say that the duplicate check was skipped. Format every issue, file and
+resource link per *Clickable links* in
+`${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md`.
 
 ## Step 1 — Read the session
 

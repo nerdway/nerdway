@@ -29,7 +29,7 @@ test("step 3 of issue-start adds the issue URL only where the adapter's Magic wo
   assert.ok(step !== undefined);
   const text = step.replace(/\s+/g, " ");
   assert.doesNotMatch(text, /without a tracker integration/);
-  assert.match(text, /body exactly as its `## Magic words` section prescribes/);
+  assert.match(text, /body exactly as `vcs --section "Magic words"` prescribes/);
   assert.match(text, /`<url>` [^.]*only when that section shows a URL line, in the position it shows/);
 });
 

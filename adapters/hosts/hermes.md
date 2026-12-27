@@ -24,7 +24,7 @@ when any of the signals above matched first.
 | `post-plan.after-plan` | recipe 2 below | interactive `issue-workflow` only; AIM never runs this |
 | `workstation.exec` | recipe 3 below | the agent's own shell on its machine; `—` only when the live wiki is not reachable from this session |
 | `user.ask` | `clarify` | else a numbered list |
-| `subagents.run` | the runtime's subagent API when present, else in sequence | see Runtime notes |
+| `subagents.run` | the runtime's subagent API when present, else in sequence | recipe 4 below |
 | `executor.choose` | `decideDispatch` | launches nothing |
 
 ### Recipe 1: `host.detect`
@@ -52,7 +52,7 @@ session), the recipe is `—`: the write goes through the vault connector
 (`adapters/vault/mcp.md`) when one is connected, and is otherwise queued on
 the issue as `## Pending guide` / `## Pending checkpoint` for a later drain.
 
-### Runtime notes
+### Recipe 4: runtime notes
 
 - Enforcement of the issue gate is prose-only: the Hermes runtime has no
   `PreToolUse` hook for `git commit` / `git push`. The skills bind hook-less

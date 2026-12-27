@@ -12,16 +12,15 @@ call, nothing is a file. The recipes give bare tool names such as
 
 The probe is the calling skill's, in this order:
 
-1. Resolve `<WIKI>` once with
-   `node "<plugin root>/scripts/resolve-vault.ts" --json "$(git rev-parse --show-toplevel)"`
-   (`${CLAUDE_PLUGIN_ROOT}` or two directories up from the skill).
-   `enabled: false` (the wiki is off) → tier `none`, with no tool search,
-   no question and nothing queued. `exists: true` → tier `file`; this
-   adapter is not read.
+1. The `vault:` line of its start-up output (`skill-start.ts`), or
+   `node "<plugin root>/scripts/resolve-vault.ts" --json "$(git rev-parse --show-toplevel)"`.
+   `none, wiki off` (`enabled: false`) → tier `none`, with no tool search,
+   no question and nothing queued. `file` (`exists: true`) → tier `file`;
+   this adapter is not read.
 2. Otherwise look for the connector among the session's tools (`ToolSearch`
-   where tools are deferred, else the tool list). When the output's
-   `connector` is set (`wiki.connector` or `NERDWAY_WIKI_CONNECTOR`), take
-   that server → tier `mcp`. When it is `null`, search for the tools the
+   where tools are deferred, else the tool list). When the line names a
+   `connector` (`wiki.connector` or `NERDWAY_WIKI_CONNECTOR`), take
+   that server → tier `mcp`. When it names none, search for the tools the
    table below names (`vault_read`, `vault_patch`). A server found by its
    tools alone is never written to: ask the user once whether it (or which
    of several) holds the wiki, save a yes with

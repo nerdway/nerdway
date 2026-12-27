@@ -59,11 +59,11 @@ the session is not finished, and it is not a green light for
 `wiki-write`, and a failed write or verify on the live wiki kills the run.
 
 Skip only when the project has no entity page, or the wiki is off
-(`enabled: false` from `resolve-vault.ts --json`: no write, no queue), and
-name that skip in the summary's **Checkpoint** field and in the report
-(`skipped: no entity page`, `skipped: wiki off`). A queued entry is named the same way (`pending: queued on the
-issue`). Never skip it silently; the Session summary comment is not a
-substitute for the entity-page entry. This entry is what
+(`vault: none, wiki off`: no write, no queue), and name that skip in the
+summary's **Checkpoint** field and in the report (`skipped: no entity page`,
+`skipped: wiki off`). A queued entry is named the same way
+(`pending: queued on the issue`). Never skip it silently; the Session summary
+comment is not a substitute for the entity-page entry. This entry is what
 `project-continue` reads back when the user asks "where were we" on this or
 another machine, so the branch and hash must be the real values after the
 session's last push.

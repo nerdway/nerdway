@@ -9,11 +9,13 @@ description: >-
 
 # Issue close-out
 
-**Skill extensions.** Before the first step run
-`node <base>/../../scripts/skill-extensions.ts load issue-close before`, with
-`<base>` this skill's base directory, and after the last step the same with
-`after`. Follow what it prints; a failed command or a missing script means no
-extensions.
+**Start-up.** Before the first step run
+`node <base>/../../scripts/skill-start.ts issue-close --ask-tool <tool>` once:
+`<base>` is this skill's base directory, `<tool>` the first of `SendToUser`,
+`clarify`, `AskUserQuestion`, `AskQuestion` you have (none: leave it out). It
+prints the platform, tracker roles, host, vault and skill extensions; apply the
+`before` ones now, the `after` ones after the last step. If it fails, go on
+without extensions.
 
 A deterministic, mechanical close-out. Every step is an explicit command — run
 them in order, stop and report on the first error. **Do not resolve merge
@@ -22,23 +24,13 @@ scope; report and stop instead.
 
 ## Platform and adapters
 
-Tracker and VCS commands live in two adapter files at the plugin root. Run
-each operation by its ID from the adapter's `## Operations` table:
-
-```
-${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md
-${CLAUDE_PLUGIN_ROOT}/adapters/vcs/<vcs>.md
-```
-
-With a shell, print only what a step needs instead of reading a whole
-adapter: `node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs>
-<name> <operation-id>` prints the operation's row, every recipe below the
-table it points to, the sections it names and the adapter's `## CLI` (add
-`--no-cli` once `## CLI` was printed in this session), and
-`--section "<heading>"` prints one section, such as
-`## Children on close`. It only prints; run the command it shows. Its exit 1
-for a `—` row is the `—` case below. Without a shell, or when the resolver
-cannot run, read both adapter files before Step 1 instead.
+**Operations.** Run what
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <operation-id>` prints: the
+command of the configured platform, its values filled in. Put `trackers` or
+`vcs` before `auth.check`; add `--no-cli` once that adapter's `## CLI` was
+printed; `<axis> --section "<heading>"` prints one section. On an error do what
+it says, never another platform's command. Without a shell, or when the script
+cannot run, follow *By hand* in `${CLAUDE_PLUGIN_ROOT}/adapters/platform.md`.
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
 directories up from this skill's base directory; when no `adapters/` directory
@@ -46,41 +38,21 @@ is there, stop with `nerdway plugin root not found: this skill needs the
 nerdway plugin install (README, Install)` and improvise no tracker or VCS
 command.
 
-Pick `<tracker>` and `<vcs>` from the first source that has them:
+No platform configured, an invalid config, or an operation the platform does
+not support → stop and report the error the command prints, except
+`pr.mark-ready`, which is then skipped (Step 3). For an issue in another
+repository add `--issue-repo <owner>/<repo>` to its operations. Reports follow
+*Clickable links* in `${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md`.
 
-1. the platform the caller passed;
-2. the nerdway platform config, read from disk as
-   `${CLAUDE_PLUGIN_ROOT}/adapters/platform.md` describes, never from context;
-3. the entity page frontmatter `platform:` — a legacy `linear:` block there
-   means `tracker: linear`.
-
-- No tracker from any source → stop and report: "no platform configured —
-  run `/determine-platform`".
-- No VCS from any source → detect it from `git remote get-url origin` with
-  the `## Detection` rules of the VCS adapters.
-- No adapter file for the value → stop and report: "adapter
-  `trackers/<tracker>` (or `vcs/<vcs>`) is not available yet in this plugin
-  version".
-- An operation whose command is `—` → stop and report it, except
-  `pr.mark-ready`, which is then skipped (Step 3).
-
-The status strategy and map come from the `statuses` block of the platform
-(same sources, same order), else the tracker adapter's `## Statuses` default;
-`${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md` defines how a value maps to a
-phase and defines *Clickable links* for all reports. A strategy whose `## Status strategies` row is `—` → stop and report
-"strategy not supported — run `/bind-statuses`".
-
-The tracker adapter is used for one write (`issue.set-status`), the reads
-of Step 0 (`issue.read`) and Step 0b (`issue.read-relations`,
-`issue.read-status`), the issue link (`issue.url`) and, when no ID was
-passed, `issue.resolve-from-branch`. Step 0c reads the PR/MR description with
-the VCS adapter's `pr.view`.
+This skill writes the tracker once (`issue.set-status`). It reads
+`issue.read` (Step 0), `issue.read-relations` and `issue.read-status` (Step
+0b), `pr.view` (Step 0c), `issue.url` and, when no ID was passed,
+`issue.resolve-from-branch`.
 
 ## Resolve the issue ID
 
 Use the ID passed by the caller. If none was passed, run
-`issue.resolve-from-branch` — the tracker adapter's `## Issue ID` section
-explains why every candidate is confirmed before use.
+`issue.resolve-from-branch`, which confirms every candidate before use.
 
 **If no candidate resolves, stop and ask the user for the ID** — never guess it.
 
@@ -100,15 +72,9 @@ close-out, `auto-issue-mode`'s close-out stage) and records the outcome as a
 found by a search is not enough: only the verify line on the issue proves it
 reached the live wiki.
 
-1. Run, from the repository:
-
-   ```bash
-   node ${CLAUDE_PLUGIN_ROOT}/scripts/resolve-vault.ts --json "$(git rev-parse --show-toplevel)"
-   ```
-
-   `enabled: false` (the wiki is off) → note **wiki off** and go to Step
-   0b: no `## Personal guide` comment is needed. Only this output decides
-   it; never conclude it from anything else.
+1. `vault: none, wiki off` in the start-up output → note **wiki off** and
+   go to Step 0b: no `## Personal guide` comment is needed. Only this line
+   decides it; never conclude it from anything else.
 2. Run `issue.read`, take the comment bodies oldest first as a JSON array of
    strings (GitHub's `issue.read` JSON may be passed as it is) and pipe them
    to the reader:
@@ -135,9 +101,8 @@ reached the live wiki.
 ## Step 0b — Children check (gate)
 
 An issue whose children are not finished is never closed: closing the parent
-can close its children on some trackers, with no work done in them. The
-tracker adapter's `## Children on close` section says where the children are
-and what the tracker does to them.
+can close its children on some trackers, with no work done in them;
+`trackers --section "Children on close"` says what this one does.
 
 1. Run `issue.read-relations` on `<ID>` and take its children. No children →
    go to Step 0c.
@@ -221,7 +186,7 @@ git push -u origin "$(git branch --show-current)"
 Skip this step unless Step 0 noted **guide pending**. A merged `Fixes <ID>`
 would close the issue on GitHub, GitLab and Azure DevOps and through the
 Linear integration, before the guide exists. Switch the magic-word line to
-the non-closing `Refs <ID>` (the VCS adapter's `## Magic words`):
+the non-closing `Refs <ID>` (`vcs --section "Magic words"`):
 
 1. Write the new description to a file:
 
@@ -241,7 +206,7 @@ the non-closing `Refs <ID>` (the VCS adapter's `## Magic words`):
 
 ## Step 3 — Merge
 
-From the VCS adapter, in this order:
+In this order:
 
 1. Read the merge method:
 
@@ -251,13 +216,13 @@ From the VCS adapter, in this order:
 
    It prints `"merge"` (also when the key is absent), `"squash"` or
    `"rebase"`; a non-zero exit → stop and report its stderr. A `—` row
-   for it in the adapter's `## Merge methods` → stop before the merge,
+   for it in `vcs --section "Merge methods"` → stop before the merge,
    write no phase, and report that the host does not offer `<method>`
    here and `pr.merge_method` must name a method with a command.
 2. `pr.view-base` — **before merging**; capture the base branch for Step 4,
-   the draft flag, and the PR `<id>` when the adapter returns one.
+   the draft flag, and the PR `<id>` when it returns one.
 3. `pr.mark-ready` — only when `pr.view-base` reports a draft
-   (`isDraft: true`); when the adapter lists `—` for it, this step is skipped.
+   (`isDraft: true`); not supported → skip this step.
 4. `pr.merge` — the command of the method's row, with the `<id>` from
    step 2 when it takes one.
 
@@ -284,13 +249,12 @@ the merge is done, the issue stays In Review until
 live wiki". Otherwise:
 
 
-Run `issue.set-status` from the tracker adapter with the phase `done`: the
-write recipe of the resolved strategy with `map.done` (`Done` on Linear and
-on Jira Cloud by default, `closed` on GitHub Issues and GitLab Issues under
-`label`, the project's Done Status option under GitHub `native`, the
-`Closed` board column on Azure DevOps Boards by default). On GitHub
-`native` the write sets that Done option and closes the issue, so a merged
-`Fixes #<n>` and this step agree.
+Run `issue.set-status` with the phase `done`: its write recipe with `map.done`
+(`Done` on Linear and on Jira Cloud by default, `closed` on GitHub Issues and
+GitLab Issues under `label`, the project's Done Status option under GitHub
+`native`, the `Closed` board column on Azure DevOps Boards by default). On
+GitHub `native` the write sets that Done option and closes the issue, so a
+merged `Fixes #<n>` and this step agree.
 
 In dual tracker mode, write the same phase on the agent issue afterwards.
 

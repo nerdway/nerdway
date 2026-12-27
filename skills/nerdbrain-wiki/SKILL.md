@@ -9,11 +9,13 @@ description: >-
 
 # nerdbrain-wiki: writing entity pages
 
-**Skill extensions.** Before the first step run
-`node <base>/../../scripts/skill-extensions.ts load nerdbrain-wiki before`, with
-`<base>` this skill's base directory, and after the last step the same with
-`after`. Follow what it prints; a failed command or a missing script means no
-extensions.
+**Start-up.** Before the first step run
+`node <base>/../../scripts/skill-start.ts nerdbrain-wiki --ask-tool <tool>`
+once: `<base>` is this skill's base directory, `<tool>` the first of
+`SendToUser`, `clarify`, `AskUserQuestion`, `AskQuestion` you have (none: leave
+it out). It prints the platform, tracker roles, host, vault and skill
+extensions; apply the `before` ones now, the `after` ones after the last step.
+If it fails, go on without extensions.
 
 This skill is the **HOW**. [`triggers.md`](triggers.md) next to it says
 **WHEN** to write and holds the safety rules (wiki root, never git against
@@ -97,12 +99,13 @@ before reaching for a vault search.
 
 ## Commands
 
-Every vault access is an operation of the `vault` adapter axis; the skill
-names the operation, the adapter for the current tier holds the recipe:
-
-```
-${CLAUDE_PLUGIN_ROOT}/adapters/vault/<tier>.md
-```
+**Operations.** Run what
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <operation-id>` prints: the
+command of the configured platform, its values filled in. Put `trackers` or
+`vcs` before `auth.check`; add `--no-cli` once that adapter's `## CLI` was
+printed; `<axis> --section "<heading>"` prints one section. On an error do what
+it says, never another platform's command. Without a shell, or when the script
+cannot run, follow *By hand* in `${CLAUDE_PLUGIN_ROOT}/adapters/platform.md`.
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
 directories up from this skill's base directory; when no `adapters/` directory
@@ -110,18 +113,13 @@ is there, stop with `nerdway plugin root not found: this skill needs the
 nerdway plugin install (README, Install)` and improvise no tracker or VCS
 command.
 
-**Wiki root.** Resolve `<WIKI>`, the wiki directory itself, once:
-
-```bash
-node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-vault.ts" "$(git rev-parse --show-toplevel)"
-```
-
-**Tier probe** (the steps are `## Tier` of `adapters/vault/mcp.md`): the
-wiki off (`enabled: false`) → `none`. The directory `<WIKI>` exists →
-`file`. Otherwise the connector `wiki.connector` names → `mcp`; a server
-found only by its tools, under whatever name, is asked about first. None →
-`none`. Connector tools are loaded one operation at a time, as the adapter
-says.
+**Tier.** The start-up output's `vault:` line holds `<WIKI>`, the wiki
+directory itself, and the tier. `mcp if connector …` and `no directory, probe
+for a connector` are settled as `## Tier` of
+`${CLAUDE_PLUGIN_ROOT}/adapters/vault/mcp.md` says: the connector
+`wiki.connector` names → `mcp`; a server found only by its tools, under
+whatever name, is asked about first; none → `none`. Connector tools are loaded
+one operation at a time.
 
 | Step | Operation |
 |------|-----------|
@@ -132,21 +130,18 @@ says.
 | create a new page | `page.create`, then `index.append` and `log.append` |
 | every write | `page.bump-updated` |
 
-**If the probe gives `tier=none`**: wiki is unreachable this session. Do not attempt writes. Mention briefly if the
-user asks something the wiki would have answered.
+**On tier `none`** the wiki is unreachable this session. Do not attempt
+writes. Mention briefly if the user asks something the wiki would have
+answered.
 
 **Checkpoints entries go to the live wiki only** (frozen rule
 `vault-write-live-and-verified`, ADR-0025, ADR-0028): the wiki directory on
 a user workstation, or the vault connector. When this skill is the
-`wiki-write` node after a Session summary, probe first:
+`wiki-write` node after a Session summary, take the `vault:` line:
 
-```bash
-node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-vault.ts" --json --host <host> "$(git rev-parse --show-toplevel)"
-```
-
-0. `enabled: false` (the wiki is off) → no write and no queue; the
-   Checkpoint field says `skipped: wiki off`.
-1. `live: true` → `page.prepend-capped` on the `file` tier, then verify on
+0. `none, wiki off` → no write and no queue; the Checkpoint field says
+   `skipped: wiki off`.
+1. `file, <WIKI>, live` → `page.prepend-capped` on the `file` tier, then verify on
    the same machine with the entry's first 60 characters:
 
    ```bash
@@ -155,24 +150,19 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-vault.ts" --json --host <host> "$(gi
 
    The Session summary's Checkpoint field names the page and the printed
    `verified …` line.
-2. `live: false` and a vault connector is connected → `page.prepend-capped`
-   on the `mcp` tier, then the adapter's `## Verify` (read the section back,
-   `verify-vault-file.ts --content`), with the same Checkpoint field.
+2. A `copy`, or no directory, and a vault connector is connected →
+   `page.prepend-capped --tier mcp`, then `vault --section "Verify" --tier mcp`
+   (read the section back, `verify-vault-file.ts --content`), with the same
+   Checkpoint field.
 3. Neither → run the probe, the write and the verify on a workstation
-   through the host adapter's `workstation.exec` when it has a recipe and a
+   through `workstation.exec --host <host>` when it has a recipe and a
    workstation is reachable. Never write into a wiki copy on a remote
    machine.
-4. Nothing reachable → queue the entry on the issue with
-   `node "${CLAUDE_PLUGIN_ROOT}/scripts/pending-vault.ts" format-checkpoint --page entities/projects/<slug>.md --entry "<entry>" --out <dir>`
-   and the tracker adapter's `issue.comment`; the Checkpoint field says
-   `pending: queued on the issue`. `nerdway:nerd-personal-docs drain`
-   writes it later.
-
-   Print an operation by its ID with
-   `node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
-   and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
-   `--section "<heading>"` for one section). Without a shell, or when the
-   resolver cannot run, read the adapter file.
+4. Nothing reachable → queue the entry on the issue with `node
+   "${CLAUDE_PLUGIN_ROOT}/scripts/pending-vault.ts" format-checkpoint --page
+   entities/projects/<slug>.md --entry "<entry>" --out <dir>` and
+   `issue.comment`; the Checkpoint field says `pending: queued on the issue`.
+   `nerdway:nerd-personal-docs drain` writes it later.
 
 A failed write or verify on the live wiki with an entity page is a failed
 step, not a skip (`killsRun`). The only allowed skips, named out loud, are
@@ -219,7 +209,7 @@ line. A mention of that string inside Gotchas, Decisions or any other body
 is not the heading and must not be used as the Edit or replace span — that
 substring match has truncated `## Active context` and the sections after it.
 The section ends at the next line-start `## ` (or EOF). On `file` the
-adapter's `page.prepend-capped` recipe is that span; on `mcp` the heading
+`page.prepend-capped` recipe is that span; on `mcp` the heading
 path is `<H1>::Checkpoints`.
 
 **If the heading is missing** on an older page (no line that is exactly
@@ -255,10 +245,9 @@ same YAML object as the user-owned nerdway store
 (`tracker`, `vcs`, and the identifier block of each platform in use; schema
 `PlatformConfig` in `workflow-graph.json`). Establish it before writing the
 page — never save a page with empty or placeholder values:
-- If the user nerdway config has the object, copy it. Read it from
-  disk as `adapters/platform.md` at the plugin root describes, never from
-  context.
-- If unknown, invoke `nerdway:determine-platform`; it reads the repo, infers
+- Copy it from the start-up output's `platform:` line, without its
+  `adapters` key.
+- `not configured` → invoke `nerdway:determine-platform`; it reads the repo, infers
   or asks, and returns the object to copy. For a Linear tracker both
   `linear.team` (key) and `linear.project` (**UUID**, not the name — stable
   across renames) must be filled.

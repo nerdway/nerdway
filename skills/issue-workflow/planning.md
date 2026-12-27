@@ -82,13 +82,10 @@ Decisions ...]` marker, `Read` the full entity page at the path given in that
 marker and extract `## Decisions` (per `nerdbrain-wiki`'s lazy-section
 contract). Cursor `sessionStart` is fire-and-forget — the inject may arrive
 after the first turn. If no inject is present, infer `<slug>` from the repo
-and resolve `<WIKI>` once with
-`node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-vault.ts" "$(git rev-parse --show-toplevel)"`,
-then `Read` `<WIKI>/entities/projects/<slug>.md` when
-that file exists; on tier `mcp` (no directory, a vault connector connected)
-read `<H1>::Decisions` with `page.read-section` of
-`${CLAUDE_PLUGIN_ROOT}/adapters/vault/mcp.md`. Skip this step silently — no error — if the vault is
-unreachable (`tier=none`), the page is a stub, or the section is missing/empty.
+and read `Decisions` with `page.read-section`; `<WIKI>` is the path on the
+`vault:` line. Skip this step silently — no error — when the vault is
+unreachable (tier `none`), the page is a stub, or the section is
+missing/empty.
 
 Treat any decisions found as constraints while drafting the plan: the
 Technical Approach must not contradict one without flagging it.
@@ -214,13 +211,12 @@ with, and mark any deviation as `Odstępstwo od decyzji YYYY-MM-DD — powód`.
 
 ### 3. End the turn
 
-If this turn posted the plan because it was missing, the phase is `todo`.
-On **`nerdway:auto-issue-mode`**, skip the hosts axis: write
-`in-progress` with `issue.set-status` (AIM autonomy) and continue Start —
-do not ask. Otherwise run `host.detect`, read
-`${CLAUDE_PLUGIN_ROOT}/adapters/hosts/<host>.md`, and run
-`post-plan.after-plan`: the menu of `after-plan.md`, next to this file. It
-writes `in-progress` only when the user picks an implement option.
+If this turn posted the plan because it was missing, the phase is `todo`. On
+**`nerdway:auto-issue-mode`**, run no host operation: write `in-progress` with
+`issue.set-status` (AIM autonomy) and continue Start — do not ask. Otherwise
+run `post-plan.after-plan` for the host: the menu of `after-plan.md`, next to
+this file. It writes `in-progress` only when the user picks an implement
+option.
 
 An implement command that arrived **without** a plan does not unlock
 Start: the menu still asks. The hard gate still holds: no Start, no repo edit,

@@ -4,11 +4,11 @@ A skill extension is a git repository of Markdown files a user installed with
 `skill-extensions.ts install` into
 `<config dir>/extensions/<extension-name>/<skill-name>/<before|after>/`. Each
 file has a `when` sentence in its frontmatter and instructions in its body.
-Every skill runs `skill-extensions.ts load <skill> before` before its first
-step and the same with `after` after its last step. When the command prints
-nothing, no extension applies and this file is not read. Background: ADR-0032.
+The start-up command every skill runs once, `skill-start.ts <skill>`, prints
+the `before` and the `after` files below its facts. When it prints none, no
+extension applies and this file is not read. Background: ADR-0032.
 
-## Applying what `load` printed
+## Applying what the start-up command printed
 
 1. Judge each file's `when` against the current situation the way a skill's
    `description` is judged. Apply a file only when its `when` fits; leave the
@@ -35,5 +35,5 @@ nothing, no extension applies and this file is not read. Background: ADR-0032.
 switches an extension off in every project, and `true` switches it back on.
 The same key in a project config overrides only the names it lists: it is
 merged entry by entry, unlike the keys `platform.md` replaces whole. An
-installed extension with no entry is on. `load` already leaves out an
-extension that is off.
+installed extension with no entry is on. The start-up command already leaves
+out an extension that is off.

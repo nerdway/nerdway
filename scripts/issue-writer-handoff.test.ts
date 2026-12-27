@@ -82,8 +82,9 @@ test("issue-planner ships for Claude Code and Cursor without file-editing tools"
 
 test("the post-create menu keeps Hermes and Grok Bot on their own ask tools and off the planner subagent", () => {
   const reference = read(REFERENCE).replace(/\s+/g, " ");
-  assert.match(reference, /Grok Bot `SendToUser`/);
-  assert.match(reference, /Hermes `clarify`/);
+  assert.match(reference, /Ask with the tool `user\.ask --host <host>` prints for the host on the start-up output's `host:` line/);
+  assert.match(read("adapters/hosts/grok-bot.md"), /\| `user\.ask` \| `SendToUser` \|/);
+  assert.match(read("adapters/hosts/hermes.md"), /\| `user\.ask` \| `clarify` \|/);
   assert.match(reference, /Never on Hermes or Grok Bot/);
   const step7 = (read(SKILL).split("### 7.")[1] ?? "").replace(/\s+/g, " ");
   assert.match(step7, /On Hermes, Grok Bot, or a host with no `issue-planner` agent/);

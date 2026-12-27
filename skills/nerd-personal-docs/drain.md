@@ -10,14 +10,14 @@ config and a write target of *Live wiki and paths* in `SKILL.md`; when the
 list there ends at its step 4, report "no live wiki here, nothing drained"
 and stop.
 
-1. **List the issues.** Run the tracker adapter's `issue.list-active` (Todo,
-   In Progress, In Review) and `issue.list-done` with `<SINCE>` 30 days
-   before today. `drain since <YYYY-MM-DD>` sets `<SINCE>` to that date, for
-   entries queued before the window. A checkpoint is often queued after the
-   close-out moved its issue to Done, so the Done list is not optional. In
-   dual tracker mode both lists run on the agent tracker, where
-   `adapters/tracker-roles.md` puts the queue comments. An issue on both
-   lists is read once.
+1. **List the issues.** Run `issue.list-active` (Todo, In Progress, In Review)
+   and `issue.list-done` with `<SINCE>` 30 days before today.
+   `drain since <YYYY-MM-DD>` sets `<SINCE>` to that date, for entries queued
+   before the window. A checkpoint is often queued after the close-out moved
+   its issue to Done, so the Done list is not optional. In dual tracker mode
+   both lists run on the agent tracker (`--role agent`), where
+   `adapters/tracker-roles.md` puts the queue comments. An issue on both lists
+   is read once.
 2. **Find the open items.** For each issue, read it with `issue.read`, take
    the comment bodies oldest first as a JSON array of strings (GitHub's
    `issue.read` JSON may be passed as it is) and pipe them to

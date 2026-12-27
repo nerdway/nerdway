@@ -12,6 +12,8 @@ plan. Claude Code and Cursor no longer end with the prose ask, and the Grok
 Bot and Hermes options changed; the axis, its operations and the plan hard
 gate are unchanged.*
 
+*Amended by ADR-0039 (2026-12-26): skills no longer detect the host. `scripts/skill-start.ts` prints it once, and `adapter-op.ts post-plan.after-plan` prints the recipe of that host.*
+
 *Amended by ADR-0038 (2026-12-25): the axis is wider than post-plan. Asking
 the user, running subagents and choosing the executor are now the operations
 `user.ask`, `subagents.run` and `executor.choose`, with a row in every host

@@ -5,13 +5,12 @@ option. The runtime skill points here; its gates still apply.
 
 ## The question
 
-Ask with the native ask tool of the host `host.detect` finds (Grok Bot
-`SendToUser` or its widget tool, Hermes `clarify`, Claude Code
-`AskUserQuestion`, Cursor `AskQuestion`), else with the first ask tool in
-the order `nerdway:grill` gives, else as a numbered list.
-"tak", "yes" or "1" picks option 1, another number that option. A
-synthetic skip (`Questions skipped by the user`, no other user text) is not
-an answer: re-ask as the numbered list; never pick for the user.
+Ask with the tool `user.ask --host <host>` prints for the host on the start-up
+output's `host:` line, else with the first ask tool in the order
+`nerdway:grill` gives, else as a numbered list. "tak", "yes" or "1" picks
+option 1, another number that option. A synthetic skip
+(`Questions skipped by the user`, no other user text) is not an answer: re-ask
+as the numbered list; never pick for the user.
 
 Header, question and labels are in the conversation language. One sentence:
 the issue `[<ID>](<url>)` is in the backlog phase; how to go on. Options in
@@ -32,7 +31,7 @@ Issue [DEMO-123](<url>) jest w Backlogu. Co dalej?
 3. Na razie zakończ — issue zostaje w Backlogu
 ```
 
-Option 1 is offered only on Claude Code and Cursor (`host.detect`), and
+Option 1 is offered only on Claude Code and Cursor (the `host:` line), and
 only when the session has the subagent tool (`Agent`, `Task`) and the
 `issue-planner` agent (`nerdway:issue-planner` on Claude Code,
 `issue-planner` on Cursor). Never on Hermes or Grok Bot: the planner's tool
@@ -52,8 +51,8 @@ planner never asks the user.
    island (or its manual `Task` path or the sequential steps, as
    `planning.md` says), giving `PlanContext`, `ProjectContext` and `gaps`.
 3. **Dispatch `issue-planner`** with one prompt carrying: the issue ID and
-   its URL; the resolved platform block of `issue-workflow` (adapter paths,
-   status strategy and map); the plugin root; the confirmed grill outcome,
+   its URL; the object on the start-up output's `platform:` line (adapter
+   paths, status strategy and map); the plugin root; the confirmed grill outcome,
    or `grill: small, no interview`; the island output verbatim; the report
    shape below.
 4. The planner drafts from `issue-workflow/plan-template.md`, posts the

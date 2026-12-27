@@ -249,15 +249,19 @@ function legacySlugFromRemote(url: string, aliases: string | null): string {
   return cleaned.replace(/[/.]/g, "-").toLowerCase();
 }
 
-function gitRemote(projectDir: string): string {
+function gitOutput(projectDir: string, ...args: string[]): string {
   try {
-    return execFileSync("git", ["-C", projectDir, "config", "--get", "remote.origin.url"], {
+    return execFileSync("git", ["-C", projectDir, ...args], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
     }).trim();
   } catch {
     return "";
   }
+}
+
+function gitRemote(projectDir: string): string {
+  return gitOutput(projectDir, "config", "--get", "remote.origin.url");
 }
 
 /** The slug, and the one the frozen legacy rule gives when the slug came from the remote and differs. */
@@ -279,6 +283,10 @@ function resolveSlugs(projectDir: string, options: ResolveSlugOptions): SlugReso
     }
   }
   return { slug: basename(projectDir).toLowerCase().replace(/[^a-z0-9-]/g, "") };
+}
+
+export function originHost(projectDir: string): string {
+  return parseRemote(gitOutput(projectDir, "remote", "get-url", "origin")).host.toLowerCase();
 }
 
 export function resolveSlug(projectDir: string, options: ResolveSlugOptions = {}): string {

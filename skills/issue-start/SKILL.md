@@ -9,11 +9,13 @@ description: >-
 
 # Issue start
 
-**Skill extensions.** Before the first step run
-`node <base>/../../scripts/skill-extensions.ts load issue-start before`, with
-`<base>` this skill's base directory, and after the last step the same with
-`after`. Follow what it prints; a failed command or a missing script means no
-extensions.
+**Start-up.** Before the first step run
+`node <base>/../../scripts/skill-start.ts issue-start --ask-tool <tool>` once:
+`<base>` is this skill's base directory, `<tool>` the first of `SendToUser`,
+`clarify`, `AskUserQuestion`, `AskQuestion` you have (none: leave it out). It
+prints the platform, tracker roles, host, vault and skill extensions; apply the
+`before` ones now, the `after` ones after the last step. If it fails, go on
+without extensions.
 
 A deterministic, mechanical Start. Every step is an explicit command — run
 them in order, stop and report on the first error. **Do not ask the user
@@ -22,18 +24,13 @@ improvise** — those are out of scope; report and stop instead.
 
 ## Platform and adapters
 
-Tracker and VCS commands live in two adapter files at the plugin root:
-
-```
-${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md
-${CLAUDE_PLUGIN_ROOT}/adapters/vcs/<vcs>.md
-```
-
-Print an operation by its ID with
-`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
-and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
-`--section "<heading>"` for one section). Without a shell, or when the
-resolver cannot run, read the adapter file.
+**Operations.** Run what
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <operation-id>` prints: the
+command of the configured platform, its values filled in. Put `trackers` or
+`vcs` before `auth.check`; add `--no-cli` once that adapter's `## CLI` was
+printed; `<axis> --section "<heading>"` prints one section. On an error do what
+it says, never another platform's command. Without a shell, or when the script
+cannot run, follow *By hand* in `${CLAUDE_PLUGIN_ROOT}/adapters/platform.md`.
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
 directories up from this skill's base directory; when no `adapters/` directory
@@ -41,39 +38,21 @@ is there, stop with `nerdway plugin root not found: this skill needs the
 nerdway plugin install (README, Install)` and improvise no tracker or VCS
 command.
 
-Pick `<tracker>` and `<vcs>` from the first source that has them:
+No platform configured, an invalid config, or an operation the platform does
+not support → stop and report the error the command prints. For an issue in
+another repository add `--issue-repo <owner>/<repo>` to its operations; the
+branch and the PR/MR stay in this one.
 
-1. the platform the caller passed;
-2. the nerdway platform config, read from disk as
-   `${CLAUDE_PLUGIN_ROOT}/adapters/platform.md` describes, never from context;
-3. the entity page frontmatter `platform:` — a legacy `linear:` block there
-   means `tracker: linear`.
-
-- No tracker from any source → stop and report: "no platform configured —
-  run `/determine-platform`".
-- No VCS from any source → detect it from `git remote get-url origin` with
-  the `## Detection` rules of the VCS adapters.
-- No adapter file for the value → stop and report: "adapter
-  `trackers/<tracker>` (or `vcs/<vcs>`) is not available yet in this plugin
-  version".
-- An operation whose command is `—` → stop and report it.
-
-The status strategy and map come from the `statuses` block of the platform
-(same sources, same order), else the tracker adapter's `## Statuses` default;
-`${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md` defines how a value maps to a
-phase. A strategy whose `## Status strategies` row is `—` → stop and report
-"strategy not supported — run `/bind-statuses`".
-
-The tracker adapter is used for two reads (`issue.read-status`,
-`issue.read-branch`), one branch operation (`issue.create-branch`) and the
-issue link (`issue.url`), and writes no status; all output links follow
-*Clickable links* in `${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md`. `branchName` is the branch name the tracker derives from
-the issue (already safe for git).
+This skill reads the tracker with `issue.read-status`, `issue.read-branch`
+and `issue.url`, creates the branch with `issue.create-branch`, and writes no
+status; all output links follow *Clickable links* in
+`${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md`. `branchName` is the branch name
+the tracker derives from the issue (already safe for git).
 
 ## Inputs
 
-- `<ID>` — the issue identifier passed by the caller, in the form the tracker
-  adapter's `## Issue ID` section gives (`DEMO-123` on Linear, `PROJ-123` on
+- `<ID>` — the issue identifier passed by the caller, in the form
+  `trackers --section "Issue ID"` gives (`DEMO-123` on Linear, `PROJ-123` on
   Jira Cloud, `#123` on GitHub Issues, GitLab Issues and Azure DevOps Boards).
   If none was passed, stop and ask for it — never guess it.
 - `<summary>` — an optional one-paragraph summary for the PR/MR body, passed
@@ -82,7 +61,7 @@ the issue (already safe for git).
 ## Preconditions — check all, stop on the first that fails
 
 1. **The issue is in the `in-progress` phase.** Run `issue.read-status` and
-   look the value up in the status map; it must be `in-progress`. Any other
+   look the value up in the map it prints; it must be `in-progress`. Any other
    phase, or a value the map does not hold → stop and report it: this is the
    same approval gate `issue-workflow` enforces, and only the user moves the
    issue there. Run `issue.url` and ask for that move in the shape
@@ -133,13 +112,13 @@ no model or tool attribution**.
 
 ## Step 3 — Open the draft PR/MR
 
-Run `pr.create-draft` from the VCS adapter with `<base>`, the title `<ID>: <title>` and
-the body exactly as its `## Magic words` section prescribes — it starts with
+Run `pr.create-draft` with `<base>`, the title `<ID>: <title>` and
+the body exactly as `vcs --section "Magic words"` prescribes — it starts with
 the line `Fixes <ID>` (one line per issue if the PR closes several) and ends
 with `<summary>`. Add the issue `<url>` only when that section shows a URL
 line, in the position it shows. Pass the body in the argument
 form the operation's notes give. Format the PR/MR as a clickable Markdown link (`[PR #<n>](<url>)` or
-`[MR !<n>](<url>)`) using the VCS adapter's `## URL` section.
+`[MR !<n>](<url>)`) as `vcs --section "URL"` says.
 
 ## Report
 

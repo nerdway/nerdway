@@ -9,36 +9,32 @@ description: >-
 
 # Determine platform
 
-**Skill extensions.** Before the first step run
-`node <base>/../../scripts/skill-extensions.ts load determine-platform before`, with
-`<base>` this skill's base directory, and after the last step the same with
-`after`. Follow what it prints; a failed command or a missing script means no
-extensions.
+**Start-up.** Before the first step run
+`node <base>/../../scripts/skill-start.ts determine-platform --ask-tool <tool>`
+once: `<base>` is this skill's base directory, `<tool>` the first of
+`SendToUser`, `clarify`, `AskUserQuestion`, `AskQuestion` you have (none: leave
+it out). It prints the platform, tracker roles, host, vault and skill
+extensions; apply the `before` ones now, the `after` ones after the last step.
+If it fails, go on without extensions.
 
 One pass: **read → infer → (ask) → write both places → bind statuses →
 return**. The result is a `PlatformConfig` (schema in `workflow-graph.json`):
 `tracker`, `vcs`, the identifier block of each platform in use, and the
-`statuses` block `bind-statuses` adds. Core skills pick their adapter files
-from `tracker` and `vcs`.
+`statuses` block `bind-statuses` adds. `adapter-op.ts` picks the adapters from
+it for every core skill.
 
 This skill may run at any issue status: it writes only the user-owned nerdway
 config store (and the entity-page mirror), never a file in the repo.
 
 ## Adapters
 
-Tracker and VCS commands live in adapter files at the plugin root, never in
-this skill:
-
-```
-${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md
-${CLAUDE_PLUGIN_ROOT}/adapters/vcs/<vcs>.md
-```
-
-Print an operation by its ID with
-`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
-and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
-`--section "<heading>"` for one section). Without a shell, or when the
-resolver cannot run, read the adapter file.
+**Operations.** Fill in and run what
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <axis> <adapter> <operation-id>`
+prints: the command of the adapter you name, whatever the config says. Add
+`--no-cli` once that adapter's `## CLI` was printed;
+`<axis> <adapter> --section "<heading>"` prints one section. Without a shell, or
+when the script cannot run, follow *By hand* in
+`${CLAUDE_PLUGIN_ROOT}/adapters/platform.md`.
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
 directories up from this skill's base directory; when no `adapters/` directory
@@ -76,18 +72,17 @@ github:
 
 Check the sources in this order and keep the first one that yields a config:
 
-1. **User nerdway config** for this repo, read from disk as
-   `${CLAUDE_PLUGIN_ROOT}/adapters/platform.md` describes. Exit code `4` there
-   yields no config here: this skill is the one that rewrites it, so note
-   what was wrong, report it in Step 6 and go on to source 2. Exit code `5`
-   (a leftover `## Platform` section that could not be migrated) stops this
-   skill: ask the user to keep the user config, take the repo values, or
-   merge, then run `--resolve` as that recipe says before writing anything.
-2. **Entity page frontmatter** (`<WIKI>/entities/projects/<slug>.md`,
-   slug from the SessionStart inject; resolve `<WIKI>` once with
-   `node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-vault.ts" "$(git rev-parse --show-toplevel)"`;
-   on tier `mcp` read it through `${CLAUDE_PLUGIN_ROOT}/adapters/vault/mcp.md`):
-   the `platform:` key.
+1. **User nerdway config** for this repo, the start-up output's `platform:`
+   line. `invalid` yields no config here: this skill is the one that rewrites
+   it, so note what was wrong, report it in Step 6 and go on to source 2.
+   `needs a decision` (a leftover `## Platform` section that could not be
+   migrated) stops this skill: ask the user to keep the user config, take the
+   repo values, or merge, then run `--resolve` as
+   `${CLAUDE_PLUGIN_ROOT}/adapters/platform.md` says before writing anything.
+2. **Entity page frontmatter** (`<WIKI>/entities/projects/<slug>.md`, slug
+   from the SessionStart inject, `<WIKI>` and tier from the start-up output's
+   `vault:` line, on tier `mcp` through
+   `${CLAUDE_PLUGIN_ROOT}/adapters/vault/mcp.md`): the `platform:` key.
 3. **Legacy entity page alias**: a `linear:` block without `platform:` means
    `tracker: linear` with its `team` and `project`; take `vcs` and its
    identifiers from the git remote (Step 2, first row). `linear: none` records
@@ -102,10 +97,10 @@ the other in Step 4.
 | Signal | Command | Reading |
 |--------|---------|---------|
 | VCS host | `git remote get-url origin` | host `github.com` → `github` (`owner/repo` from the path); host containing `gitlab` → `gitlab` (`group/project` from the path, subgroups kept in `group`); `dev.azure.com` or `*.visualstudio.com` (SSH hosts included) → `ado`, with `org` and `project` per the Azure DevOps table below |
-| Tracker CLI | `auth.check` from `adapters/trackers/linear.md` | exit 0 → the Linear CLI is installed and authenticated |
-| Linear project | `project.list` from `adapters/trackers/linear.md` | projects whose name equals the repo name, case-insensitive |
-| Jira CLI | `auth.check` from `adapters/trackers/jira.md` | exit 0 → `acli` is installed and authenticated to Jira Cloud |
-| Jira project | `project.list` from `adapters/trackers/jira.md` | projects whose `key` or `name` equals the repo name, case-insensitive |
+| Tracker CLI | `trackers linear auth.check` | exit 0 → the Linear CLI is installed and authenticated |
+| Linear project | `trackers linear project.list` | projects whose name equals the repo name, case-insensitive |
+| Jira CLI | `trackers jira auth.check` | exit 0 → `acli` is installed and authenticated to Jira Cloud |
+| Jira project | `trackers jira project.list` | projects whose `key` or `name` equals the repo name, case-insensitive |
 
 Azure DevOps remotes come in four forms, and on `*.visualstudio.com` the
 organisation is the subdomain, not the first path segment:
@@ -155,13 +150,12 @@ optionally `jira.issueType` from the adapter's type-discovery recipe — leave
 it unset when several types look equally likely).
 
 When `tracker` is `github`, list the owner's Projects (`gh project list
---owner <github.owner> --format json --limit 100` in
-`adapters/trackers/github.md` `## CLI`). One project → record its `number`
-as `github.project`. Several → ask which one, recommending a title that
-matches the repo, or none. None → omit `github.project`; GitHub stays on
-labels until `/board-setup` records a project. `--keys github` replaces
-the whole `github` object, so write `owner`, `repo` and `project` together
-when the number is known.
+--owner <github.owner> --format json --limit 100`). One project → record its
+`number` as `github.project`. Several → ask which one, recommending a title
+that matches the repo, or none. None → omit `github.project`; GitHub stays on
+labels until `/board-setup` records a project. `--keys github` replaces the
+whole `github` object, so write `owner`, `repo` and `project` together when
+the number is known.
 
 **Tracker mode** (when the tracker is not `none` and `agent_tracker` is
 unset, or the user asks to change it): ask one question, single-tracker mode
@@ -170,9 +164,8 @@ tracker", or an own answer. Dual → ask which tracker and its identifiers,
 as above, then record `agent_tracker`; single → record `agent_tracker:
 none`.
 
-A combination with no adapter file yet is still recorded — the core skill
-that needs it will stop with "adapter not available yet". Never substitute
-Linear for it.
+A combination with no adapter yet is still recorded: `adapter-op.ts` stops a
+core skill that needs it. Never substitute Linear for it.
 
 ## Step 4 — Write both places
 
@@ -189,8 +182,8 @@ Running the skill twice with the same result must leave the config file
 unchanged.
 
 **Entity page** — only when the vault is reachable (`tier=file` or `mcp`)
-and the page exists. Follow `nerdway:nerdbrain-wiki` for the write (the
-vault adapter of that tier, `updated:` bump, one `log.md` line):
+and the page exists. Follow `nerdway:nerdbrain-wiki` for the write (`updated:`
+bump, one `log.md` line):
 
 - set the frontmatter key `platform:` to the same object, keeping an existing
   `platform.statuses`, and omit `wiki` — `wiki.path` is machine-local;
@@ -215,8 +208,7 @@ same section. When the user declines or it stops, carry on: without a
 
 Print the YAML block — including `statuses` when `bind-statuses` wrote it —
 and where it was written (or that nothing changed). The calling skill takes
-the platform from this output, or reads the store again as
-`${CLAUDE_PLUGIN_ROOT}/adapters/platform.md` describes.
+the platform from this output, or runs its start-up command again.
 
 ## Boundaries
 

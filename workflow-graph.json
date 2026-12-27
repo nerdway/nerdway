@@ -2449,7 +2449,7 @@
     },
     {
       "id": "Host",
-      "description": "The agent host running this session, as the skill's detect heuristic found it. Names the file under `adapters/hosts/`. Not part of the platform config and not an island payload: a repo does not know which host will open it, and auto-issue-mode never reads this axis. nerd-orchestrate reads `host.detect` for AIM dispatch (worktrees versus sequential or CloudAgent) and does not run `post-plan.after-plan`.",
+      "description": "The agent host running this session, as `scripts/skill-start.ts` found it. Names the file under `adapters/hosts/`. Not part of the platform config and not an island payload: a repo does not know which host will open it, and auto-issue-mode never reads this axis. nerd-orchestrate takes it from the start-up output for AIM dispatch (worktrees versus sequential or CloudAgent) and does not run `post-plan.after-plan`.",
       "schema": {
         "type": "object",
         "title": "Host",

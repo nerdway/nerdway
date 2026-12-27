@@ -10,16 +10,16 @@ other machines is whatever the user runs, and the plugin never relies on it.
 
 ## Tier
 
-`file` is the default wherever the wiki directory exists. The tier probe of
-the calling skill resolves `<WIKI>` and checks that directory before
-anything else, so a connector that happens to be configured on a machine
-with the files never wins over them. Tier `none` (no directory and no
-connector) selects no adapter: nothing is read and nothing is written.
-With `enabled: false` the wiki is off: tier `none`, nothing queued.
+`file` is the default wherever the wiki directory exists: the start-up output
+of the calling skill reads `vault: file, <WIKI>, live` (or `copy`). A
+connector that happens to be configured on a machine with the files never
+wins over them. Tier `none` (no directory and no connector) selects no
+adapter: nothing is read and nothing is written. With the wiki off
+(`vault: none, wiki off`, `enabled: false`) nothing is queued either.
 
 Reads work on every machine that has the directory. Writes of a personal
-guide or a Checkpoints entry need the **live wiki**: `resolve-vault.ts
---json` prints `live: true` when the directory exists and the session runs
+guide or a Checkpoints entry need the **live wiki**: the `vault:` line says
+`live` when the directory exists and the session runs
 on a user workstation (`NERDWAY_MACHINE=workstation` says so where the probe
 cannot tell). A directory on a remote agent machine is a copy, even when it
 is complete, and is never written: there the write goes through the vault
@@ -34,9 +34,9 @@ on the issue as a `## Pending guide` or `## Pending checkpoint` comment
 
 ## Paths
 
-Resolve `<WIKI>` once per session. `<plugin root>` is
+`<WIKI>` is the path on the `vault:` line. `<plugin root>` is
 `${CLAUDE_PLUGIN_ROOT}`, or two directories up from the skill's base
-directory when that variable was not substituted:
+directory when that variable was not substituted. For the path alone run:
 
 ```bash
 node "<plugin root>/scripts/resolve-vault.ts" "$(git rev-parse --show-toplevel)"
@@ -49,12 +49,11 @@ relative to it; no skill appends a fixed segment. Older prompts call the
 same path `<VAULT>`. `--json` prints
 `{path, source, exists, live, machine, reason, connector, enabled}` where `source` is
 `env`, `project`, `defaults` or `default`, `machine` is `workstation` or
-`remote`, `reason` is `workstation`, `remote` or `missing` and `connector`
-is the MCP server the user named for the wiki, or `null`; `enabled` is
+`remote`, `reason` is `workstation`, `remote` or `missing`, `connector`
+is the MCP server the user named for the wiki, or `null`, and `enabled` is
 whether the user turned the wiki on. Pass `--host <host>`
 with the detected host so a chat host counts as remote. The command
-does not create the directory. The resolution order is documented on
-`resolveVault` in `scripts/lib/nerdway-config.ts`.
+does not create the directory.
 
 Absolute paths under `<WIKI>`:
 

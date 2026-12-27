@@ -10,11 +10,13 @@ description: >-
 
 # Auto issue mode
 
-**Skill extensions.** Before the first step run
-`node <base>/../../scripts/skill-extensions.ts load auto-issue-mode before`, with
-`<base>` this skill's base directory, and after the last step the same with
-`after`. Follow what it prints; a failed command or a missing script means no
-extensions.
+**Start-up.** Before the first step run
+`node <base>/../../scripts/skill-start.ts auto-issue-mode --ask-tool <tool>`
+once: `<base>` is this skill's base directory, `<tool>` the first of
+`SendToUser`, `clarify`, `AskUserQuestion`, `AskQuestion` you have (none: leave
+it out). It prints the platform, tracker roles, host, vault and skill
+extensions; apply the `before` ones now, the `after` ones after the last step.
+If it fails, go on without extensions.
 
 You are the **orchestrator** of an autonomous run: one issue, from a task
 description (or an existing issue ID) to a merged PR/MR and the `done` phase.
@@ -76,19 +78,13 @@ passes the guard. Before `issue-close`, post the resolution comment there.
 
 ## Platform and adapters
 
-Tracker and VCS commands live in adapter files at the plugin root, never in
-this skill:
-
-```
-${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md
-${CLAUDE_PLUGIN_ROOT}/adapters/vcs/<vcs>.md
-```
-
-Print an operation by its ID with
-`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
-and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
-`--section "<heading>"` for one section). Without a shell, or when the
-resolver cannot run, read the adapter file.
+**Operations.** Run what
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <operation-id>` prints: the
+command of the configured platform, its values filled in. Put `trackers` or
+`vcs` before `auth.check`; add `--no-cli` once that adapter's `## CLI` was
+printed; `<axis> --section "<heading>"` prints one section. On an error do what
+it says, never another platform's command. Without a shell, or when the script
+cannot run, follow *By hand* in `${CLAUDE_PLUGIN_ROOT}/adapters/platform.md`.
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
 directories up from this skill's base directory; when no `adapters/` directory
@@ -96,24 +92,15 @@ is there, stop with `nerdway plugin root not found: this skill needs the
 nerdway plugin install (README, Install)` and improvise no tracker or VCS
 command.
 
-Resolve the platform exactly as `nerdway:issue-writer` step 1 does (nerdway
-platform config, read from disk as
-`${CLAUDE_PLUGIN_ROOT}/adapters/platform.md` describes → entity page
-`platform:` / legacy `linear:` → `nerdway:determine-platform`), and the status strategy and map as
-`${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md` describes. A missing adapter file
-is a stop condition. Hand every subagent the same resolved block:
-
-```
-platform: { tracker: "<tracker>", vcs: "<vcs>",
-            adapters: { tracker: "<absolute path>", vcs: "<absolute path>",
-                        vault: "<absolute path>" | null },
-            statuses: { strategy: "<strategy>", map: { ... } } }
-```
+With no platform configured, invoke `nerdway:determine-platform` first. Hand
+every subagent the object on the start-up output's `platform:` line, as it
+is, statuses and absolute adapter paths included. With `vault: mcp if …`,
+set `adapters.vault` to `null` when the connector is not connected.
 
 ## Entry
 
 The argument is either a free-text task description or an issue ID in the form
-the tracker adapter's `## Issue ID` section gives.
+`trackers --section "Issue ID"` gives.
 
 ### A. Task description — create the issue
 
@@ -233,14 +220,13 @@ takes no model runs stages 1 and 6 on its default model and the run goes on.
    overwrite rule and the length rule all live there — from stage 3's
    criteria table, which its prompt carries, and this stage's review
    results. Then it runs
-   `pr.mark-ready` (skipped when the adapter lists `—`).
+   `pr.mark-ready` (skipped when not supported).
    Report: each finding with its clickable fix commit link (`[<shortSha>](<commitUrl>)`) or the reason it was not applied,
    the island's `stats` and `gaps` (or the degraded flag), the threads
    answered, final test results, and whether the readiness description
    replaced the PR/MR description (`pr.edit-body`) or went out as a comment
    (`pr.comment`), with the reason.
-5. **Close-out.** First run `resolve-vault.ts --json` (`## Tier` of
-   `adapters/vault/mcp.md`). With the wiki off (`enabled: false`) this stage
+5. **Close-out.** With `vault: none, wiki off` this stage
    runs `nerdway:issue-close` alone: no Checkpoints entry, no
    `nerd-personal-docs`, no queue comment; report the guide as `wiki off`.
    Otherwise `personal-docs` depends on `wiki-write`: do not start

@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { REPO_CONFIG_FILE, legacyUserProjectConfigPath, migrateLegacyProjectConfigs, projectConfigLocation, resolveSlug } from "./config-location.ts";
+import { REPO_CONFIG_FILE, legacyUserProjectConfigPath, migrateLegacyProjectConfigs, originHost, projectConfigLocation, resolveSlug } from "./config-location.ts";
 
 function fixture(): { root: string; repo: string; configDir: string; env: NodeJS.ProcessEnv } {
   const root = mkdtempSync(join(tmpdir(), "nerdway-location-"));
@@ -160,5 +161,21 @@ test("a remote that leaves nothing falls back to the directory name", () => {
 test("a slug from a remote holds only a-z, 0-9 and -", () => {
   for (const remote of [...GITHUB_FORMS, ...USER_INFO_FORMS, ...AZURE_FORMS, "https://example.com/A B/c%2Fd_e.git", "git@[::1]:acme/app.git"]) {
     assert.match(slugOf(remote), /^[a-z0-9]+(-[a-z0-9]*)*[a-z0-9]$/, remote);
+  }
+});
+
+test("the origin host follows a URL rewrite, and the project slug keeps the URL as it was cloned", () => {
+  const { root, repo } = fixture();
+  try {
+    rmSync(join(repo, ".nerdbrain-slug"));
+    const git = (...args: string[]) => execFileSync("git", ["-C", repo, ...args], { stdio: "ignore" });
+    git("init");
+    assert.equal(originHost(repo), "");
+    git("remote", "add", "origin", "work:team/app");
+    git("config", "url.git@gitlab.example.test:.insteadOf", "work:");
+    assert.equal(originHost(repo), "gitlab.example.test");
+    assert.equal(resolveSlug(repo), "work-team-app");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });

@@ -20,9 +20,9 @@ for this close-out.
    session posted `## Session summary` without that write, the session-summary
    step failed: stop, write the checkpoint (or name the skip), and only then
    continue. Do not treat the tracker comment as enough.
-2. **Guide for the user.** With the wiki off (`enabled: false` from
-   `resolve-vault.ts --json`) skip this step: no guide, no comment. Else invoke **`nerdway:nerd-personal-docs`** with the
-   issue ID and the resolved platform, here in the main session. It writes
+2. **Guide for the user.** With `vault: none, wiki off` skip this step:
+   no guide, no comment. Else invoke **`nerdway:nerd-personal-docs`** with the
+   issue ID and `platform`, here in the main session. It writes
    or updates the guide in the live wiki and verifies it there, or queues the
    text on the issue when no live wiki is reachable, and records the
    outcome as a `## Personal guide` comment (`Guide:` plus `Verified:`,

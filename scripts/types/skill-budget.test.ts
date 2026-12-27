@@ -91,6 +91,32 @@ test("a flow over its limit fails", () => {
   assert.match(errors[0], /^flow f: 140 tokens/);
 });
 
+test("a flow of an example platform counts its printed text with its files, in every mode", () => {
+  const flow = { id: "p", files: ["skills/a/SKILL.md"], platform: "github" };
+  const printed = new Map([["p", text(30)]]);
+  const over = checkBudget(budget({ flows: [{ ...flow, ceiling: 100 }] }), tree(), printed).errors;
+  assert.equal(over.length, 1);
+  assert.match(over[0], /^flow p: 130 tokens/);
+  assert.equal(lowerCeilings(budget({ flows: [{ ...flow, ceiling: 200 }] }), tree(), printed).flows[0].ceiling, 130);
+  assert.equal(initBudget(tree(), [flow], printed).flows[0].ceiling, 130);
+});
+
+test("a flow of an example platform without its printed text fails instead of counting less", () => {
+  const flows = [{ id: "p", files: ["skills/a/SKILL.md"], platform: "github", ceiling: 200 }];
+  assert.deepEqual(checkBudget(budget({ flows }), tree()).errors, ["flow p: its printed text is missing"]);
+  assert.equal(lowerCeilings(budget({ flows }), tree()).flows[0].ceiling, 200);
+});
+
+test("validateBudgetShape checks the platform and the operations of a flow", () => {
+  const flow = { id: "p", files: ["skills/a/SKILL.md"], ceiling: 1 };
+  assert.deepEqual(validateBudgetShape(budget({ flows: [{ ...flow, platform: "github", operations: ["pr.merge"] }] })), []);
+  assert.deepEqual(validateBudgetShape({ ...budget(), flows: [{ ...flow, platform: 1, operations: "pr.merge" }, { ...flow, id: "q", operations: ["pr.merge"] }] }), [
+    "flows[0].platform must be a string",
+    "flows[0].operations must be an array of strings",
+    "flows[1].operations needs a platform",
+  ]);
+});
+
 test("the summed frontmatter has its own ceiling", () => {
   const files = tree();
   files.set("skills/a/SKILL.md", skill("x".repeat(40), 10));

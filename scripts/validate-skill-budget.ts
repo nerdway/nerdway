@@ -2,52 +2,46 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { flowPrints } from "./lib/flow-prints.ts";
 import { checkBudget, formatLine, initBudget, lowerCeilings, slackOf, validateBudgetShape, type BudgetFile, type FlowDef } from "./types/skill-budget.ts";
 
 const USAGE = `usage: node scripts/validate-skill-budget.ts [--init | --lower] [--root <dir>]
 
 Prints the estimated tokens (UTF-8 bytes / 4, rounded up) of every skills/*/SKILL.md, the
-frontmatter of all skills, every adapters/**/*.md and every flow in skill-budget.json, and
+frontmatter of all skills, every adapters/**/*.md and every flow in skill-budget.json (its
+files plus what skill-start.ts and adapter-op.ts print to it on an example platform), and
 exits 1 when a value is above its ceiling plus slackPercent, a file has no ceiling, or a
 listed file is missing.
   --init   write skill-budget.json from the current tree (refuses to overwrite one)
   --lower  lower every ceiling that is above its measured value; never raises one`;
 
-const ISSUE_WORKFLOW_CORE = [
-  "skills/issue-workflow/SKILL.md",
-  "adapters/statuses.md",
-  "adapters/platform.md",
-  "skills/issue-workflow/readiness-description-template.md",
-  "adapters/vault/file.md",
-  "adapters/hosts/claude-code.md",
-];
+const ISSUE_WORKFLOW_CORE = ["skills/issue-workflow/SKILL.md", "adapters/statuses.md", "adapters/tracker-roles.md", "skills/issue-workflow/readiness-description-template.md"];
 
-// The core of issue-workflow per tracker and VCS (what every session loads),
-// then one flow per phase on github+github: the core plus the phase files that
-// phase reads (issue #39). Every phase ends in the session summary.
 const CORE_FLOWS: Omit<FlowDef, "ceiling">[] = [
   ["github", "github"],
   ["linear", "github"],
   ["gitlab", "gitlab"],
   ["jira", "github"],
   ["ado", "ado"],
-].map(([tracker, vcs]) => ({
-  id: `issue-workflow/${tracker}+${vcs}`,
-  files: [...ISSUE_WORKFLOW_CORE, `adapters/trackers/${tracker}.md`, `adapters/vcs/${vcs}.md`],
-}));
+].map(([tracker, vcs]) => ({ id: `issue-workflow/${tracker}+${vcs}`, platform: tracker, files: ISSUE_WORKFLOW_CORE }));
 
-const ISSUE_WORKFLOW_PHASES: [string, string[]][] = [
-  ["planning", ["planning.md"]],
-  ["implementation", ["implementation.md"]],
-  ["review", ["review.md", "review-threads.md"]],
-  ["close-out", ["close-out.md"]],
+const CHECKPOINT_WRITES = ["page.prepend-capped", "page.bump-updated", "log.append"];
+const ISSUE_CLOSE = ["issue.resolve-from-branch", "issue.read-relations", "pr.view", "pr.view-base", "pr.edit-body", "pr.mark-ready", "pr.merge", 'trackers --section "Children on close"', 'vcs --section "Magic words"', 'vcs --section "Merge methods"'];
+
+const ISSUE_WORKFLOW_PHASES: { phase: string; files: string[]; operations?: string[] }[] = [
+  { phase: "planning", files: ["skills/issue-workflow/planning.md", "skills/issue-workflow/after-plan.md"] },
+  { phase: "implementation", files: ["skills/issue-workflow/implementation.md", "adapters/platform.md"] },
+  { phase: "review", files: ["skills/issue-workflow/review.md", "skills/issue-workflow/review-threads.md"] },
+  { phase: "close-out", files: ["skills/issue-workflow/close-out.md"], operations: ISSUE_CLOSE },
 ];
 
 const DEFAULT_FLOWS: Omit<FlowDef, "ceiling">[] = [
   ...CORE_FLOWS,
-  ...ISSUE_WORKFLOW_PHASES.map(([phase, phaseFiles]) => ({
+  ...ISSUE_WORKFLOW_PHASES.map(({ phase, files, operations = [] }) => ({
     id: `issue-workflow/github+github/${phase}`,
-    files: [...CORE_FLOWS[0].files, ...[...phaseFiles, "session-summary.md"].map((name) => `skills/issue-workflow/${name}`)],
+    platform: "github",
+    files: [...ISSUE_WORKFLOW_CORE, ...files, "skills/issue-workflow/session-summary.md"],
+    operations: [...operations, ...CHECKPOINT_WRITES],
   })),
 ];
 
@@ -92,6 +86,10 @@ function readTree(extra: string[]): Map<string, string> {
   return files;
 }
 
+function printedFlows(flows: Omit<FlowDef, "ceiling">[], tree: ReadonlyMap<string, string>): Map<string, string> {
+  return new Map(flows.filter(({ platform }) => platform !== undefined).map((flow) => [flow.id, flowPrints(root, flow, flow.files.map((path) => tree.get(path) ?? ""))]));
+}
+
 const write = (data: BudgetFile): void => writeFileSync(budgetPath, `${JSON.stringify(data, null, 2)}\n`);
 
 if (mode === "init") {
@@ -100,7 +98,8 @@ if (mode === "init") {
     process.exit(1);
   }
   const tree = readTree(DEFAULT_FLOWS.flatMap((flow) => flow.files));
-  write(initBudget(tree, DEFAULT_FLOWS.filter((flow) => flow.files.every((path) => tree.has(path)))));
+  const flows = DEFAULT_FLOWS.filter((flow) => flow.files.every((path) => tree.has(path)));
+  write(initBudget(tree, flows, printedFlows(flows, tree)));
   console.log("wrote skill-budget.json from the current tree");
 }
 
@@ -117,14 +116,15 @@ if (shape.length > 0) {
 }
 let budget = raw as BudgetFile;
 const files = readTree([...Object.keys(budget.ceilings), ...budget.flows.flatMap((flow) => flow.files)]);
+const printed = printedFlows(budget.flows, files);
 
 if (mode === "lower") {
-  budget = lowerCeilings(budget, files);
+  budget = lowerCeilings(budget, files, printed);
   write(budget);
   console.log("lowered every ceiling above its measured value in skill-budget.json");
 }
 
-const report = checkBudget(budget, files);
+const report = checkBudget(budget, files, printed);
 console.log(`tokens (est.) / ceiling (limit = ceiling + ${slackOf(budget)}%)`);
 for (const line of report.lines) console.log(formatLine(line));
 if (report.errors.length > 0) {

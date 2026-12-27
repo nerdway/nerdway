@@ -10,11 +10,13 @@ description: >-
 
 # Nerd orchestrate
 
-**Skill extensions.** Before the first step run
-`node <base>/../../scripts/skill-extensions.ts load nerd-orchestrate before`, with
-`<base>` this skill's base directory, and after the last step the same with
-`after`. Follow what it prints; a failed command or a missing script means no
-extensions.
+**Start-up.** Before the first step run
+`node <base>/../../scripts/skill-start.ts nerd-orchestrate --ask-tool <tool>`
+once: `<base>` is this skill's base directory, `<tool>` the first of
+`SendToUser`, `clarify`, `AskUserQuestion`, `AskQuestion` you have (none: leave
+it out). It prints the platform, tracker roles, host, vault and skill
+extensions; apply the `before` ones now, the `after` ones after the last step.
+If it fails, go on without extensions.
 
 You are the **orchestrator** of a project's unplanned work: progress, then
 planning, then auto-issue-mode. You resolve the project, invoke
@@ -33,30 +35,23 @@ nerdway platform config, run git there). A tracker project id (Linear UUID, GitH
 that project on the already resolved tracker. With neither, the project is
 the current working directory.
 
-Resolve the platform exactly as `nerdway:issue-writer` step 1 does (nerdway
-platform config, read from disk as
-`${CLAUDE_PLUGIN_ROOT}/adapters/platform.md` describes → entity page
-`platform:` / legacy `linear:` → `nerdway:determine-platform`), and the
-status strategy and map as
-`${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md` describes. No adapter file
-→ stop and report: "adapter `trackers/<tracker>` is not available yet in
-this plugin version".
+No platform configured → invoke `nerdway:determine-platform`, then go on.
+With a path, add `--repo <path>` to the start-up command and to every
+operation. With a tracker project id, put that project in place of the
+configured one in the printed commands.
 
-Tracker commands live in the adapter, never in this skill. This skill
-reads through `issue.list-open`, `issue.read` and `issue.url`, formats every
-output link per *Clickable links* in
+This skill reads through `issue.list-open`, `issue.read` and `issue.url`,
+formats every output link per *Clickable links* in
 `${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md`, and writes only by invoking
-the skills below:
+the skills below.
 
-```
-${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md
-```
-
-Print an operation by its ID with
-`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
-and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
-`--section "<heading>"` for one section). Without a shell, or when the
-resolver cannot run, read the adapter file.
+**Operations.** Run what
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <operation-id>` prints: the
+command of the configured platform, its values filled in. Put `trackers` or
+`vcs` before `auth.check`; add `--no-cli` once that adapter's `## CLI` was
+printed; `<axis> --section "<heading>"` prints one section. On an error do what
+it says, never another platform's command. Without a shell, or when the script
+cannot run, follow *By hand* in `${CLAUDE_PLUGIN_ROOT}/adapters/platform.md`.
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
 directories up from this skill's base directory; when no `adapters/` directory
@@ -92,8 +87,7 @@ ask the planning-mode question.
 ## Planning-mode menu
 
 Always ask, with two or more unplanned issues and with one. One question,
-native host ask when available (`AskUserQuestion` on Claude Code,
-`AskQuestion` on Cursor, `SendToUser` on Grok Bot), else a numbered list
+native host ask when available (`user.ask --host <host>`), else a numbered list
 where "tak", "yes" or "1" picks the recommendation. Two options, recommended
 first; not a yes/no. The shapes live in `reference.md`.
 
@@ -138,15 +132,14 @@ the planning-mode answer as AIM consent.
 
 ## AIM dispatch
 
-`auto-issue-mode` is user-invoked only (`disable-model-invocation`), so
-the `Skill` tool cannot start it. After a yes, `Read`
+`auto-issue-mode` is user-invoked only (`disable-model-invocation`), so the
+`Skill` tool cannot start it. After a yes, `Read`
 `${CLAUDE_PLUGIN_ROOT}/skills/auto-issue-mode/SKILL.md` and run it from
 **entry B** with the issue id, in a subagent (`Agent` / `Task`,
-`general-purpose`), carrying the resolved platform block. The run asks
-nothing more until merge and `done`. You edit no file yourself.
+`general-purpose`), carrying the `platform:` object of the start-up output.
+The run asks nothing more until merge and `done`. You edit no file yourself.
 
-Detect the host first (`host.detect`, same probe as
-`scripts/lib/host-detect.ts` / `issue-workflow`). Then take the dispatch
+Take the dispatch for the host on the start-up output's `host:` line
 from `scripts/lib/orchestrate-dispatch.ts` (`aimDispatchForHost`). Recipes
 for worktrees and the Grok Bot path live in `reference.md`.
 
@@ -167,8 +160,8 @@ dispatch.
 
 On a stop from AIM, report what is done, what is pending, the error, and
 how to resume: `/nerdway:auto-issue-mode <ID>`. Continue the queue
-unless the error is a missing adapter or an unknown phase for the whole
-project.
+unless the error is an unsupported platform or an unknown phase for the
+whole project.
 
 ## Hard gates (do not skip)
 
@@ -189,7 +182,7 @@ project.
 
 Stop the run, never force it, when:
 
-- the tracker or git CLI returns an error, or an adapter is missing;
+- the tracker or git CLI returns an error, or the config is invalid;
 - the phase read back is unknown;
 - `project-continue` or `issue-workflow` Planning stops;
 - two worktrees are already in flight and creating a third would break

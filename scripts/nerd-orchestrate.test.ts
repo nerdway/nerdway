@@ -57,8 +57,7 @@ test("nerd-orchestrate planning is issue-workflow Planning only", () => {
 test("nerd-orchestrate AIM dispatch caps worktrees on Claude Code and Cursor and not on Grok Bot", () => {
   const skill = compact(SKILL);
   const reference = compact(REFERENCE);
-  assert.match(skill, /host\.detect/);
-  assert.match(skill, /scripts\/lib\/host-detect\.ts/);
+  assert.match(skill, /the host on the start-up output's `host:` line/);
   assert.match(skill, /scripts\/lib\/orchestrate-dispatch\.ts/);
   assert.match(skill, /at most \*\*two\*\* worktrees/);
   assert.match(skill, /grok-bot/);

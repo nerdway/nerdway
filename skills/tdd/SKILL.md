@@ -9,10 +9,12 @@ description: >-
 
 # TDD
 
-**Skill extensions.** Before the first step run
-`node <base>/../../scripts/skill-extensions.ts load tdd before`, with
-`<base>` this skill's base directory, and after the last step the same with
-`after`. Follow what it prints; a failed command or a missing script means no
+**Start-up.** Before the first step run
+`node <base>/../../scripts/skill-start.ts tdd --ask-tool <tool>` once: `<base>`
+is this skill's base directory, `<tool>` the first of `SendToUser`, `clarify`,
+`AskUserQuestion`, `AskQuestion` you have (none: leave it out). It prints the
+platform, tracker roles, host, vault and skill extensions; apply the `before`
+ones now, the `after` ones after the last step. If it fails, go on without
 extensions.
 
 Tests are written before the code they cover, one behaviour at a time. The

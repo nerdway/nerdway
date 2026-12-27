@@ -53,14 +53,6 @@ snippets.
   it is `--labels` (`acli jira workitem edit --key <ID> --labels a,b --yes`).
 - Default list size is 30 and further pages are dropped with no warning.
   Search and project lists pass `--limit 200` (or `--paginate`).
-- `workitem transition --status "<name>"` needs a path in the project's
-  workflow from the current status to that **localized** name; a missing path
-  fails loudly. `--yes` skips the confirm prompt.
-  `acli jira workitem transition --key <ID> --status "<actual status name>"
-  --yes` is the confirmed write.
-- JQL status names with spaces are quoted (`status = "<map.in-progress>"`).
-  Never put English names such as `In Progress` into JQL unless the map
-  actually holds that string.
 - `--parent` on create sets the Cloud parent field (team-managed parent, or
   company-managed Epic/parent). It does not create a Sub-task type unless
   `--type` says so; this adapter creates children of `<TYPE>`.
@@ -73,6 +65,17 @@ snippets.
   with scopes) are a different URL shape and are not this adapter's recipe.
 - `acli jira workitem delete --key <ID> --yes` is confirmed to work; this
   adapter has no delete operation and does not call it.
+
+### native
+
+- `workitem transition --status "<name>"` needs a path in the project's
+  workflow from the current status to that **localized** name; a missing path
+  fails loudly. `--yes` skips the confirm prompt.
+  `acli jira workitem transition --key <ID> --status "<actual status name>"
+  --yes` is the confirmed write.
+- JQL status names with spaces are quoted (`status = "<map.in-progress>"`).
+  Never put English names such as `In Progress` into JQL unless the map
+  actually holds that string.
 
 ## Issue ID
 
@@ -112,7 +115,7 @@ candidate resolves, stop and ask the user for the ID — never guess it.
 | `issue.list-active` | the active-list recipe below | work items of `<PROJECT>` whose phase is `todo`, `in-progress` or `in-review` |
 | `issue.list-open` | the open-list recipe below | every open work item of `<PROJECT>`, Backlog included, with its phase; a value the map does not hold is phase unknown and that item is dropped |
 | `issue.list-done` | the done-list recipe below | work items of `<PROJECT>` in phase `done` updated on or after `<SINCE>` (`YYYY-MM-DD`); a comment counts as an update |
-| `issue.create` | `acli jira workitem create --summary "<title>" --project "<PROJECT>" --type "<TYPE>" --description "$(cat body.md)" --json` | `<TYPE>` from `jira.issueType` or the type-discovery recipe; add `--label "<names>"` only when the user specified labels; take `.key` as `<ID>` (JSON also has `fields.status.name`); under `native` run `issue.set-status` with `backlog` afterwards unless the new item already reads as `backlog` |
+| `issue.create` | `acli jira workitem create --summary "<title>" --project "<PROJECT>" --type "<TYPE>" --description "$(cat body.md)" --json` | `<TYPE>` from `jira.issueType` or the type-discovery recipe; add `--label "<names>"` only when the user specified labels; take `.key` as `<ID>` (JSON also has `fields.status.name`); run `issue.set-status` with `backlog` afterwards unless the new item already reads as `backlog` |
 | `issue.create-child` | `acli jira workitem create --summary "<title>" --project "<PROJECT>" --type "<TYPE>" --parent <PARENT-ID> --description "$(cat body.md)" --json` | `<PARENT-ID>` must resolve (`issue.read` first); same `<TYPE>` and backlog status rule as `issue.create`; create the parent first |
 | `issue.add-blocked-by` | `acli jira workitem link create --out <OTHER-ID> --in <ID> --type Blocks --yes` | `<ID>` is blocked by `<OTHER-ID>` (`<OTHER-ID>` Blocks `<ID>`), shown on both; `<OTHER-ID>` must be a work item of `<PROJECT>` |
 | `issue.update-description` | `acli jira workitem edit --key <ID> --description "$(cat body.md)" --yes` | replaces the whole description |
@@ -262,35 +265,46 @@ foreach ($match in [regex]::Matches($branch, '[A-Za-z]+-[0-9]+')) {
 }
 ```
 
-Active-list recipe for `issue.list-active`. Under `native`:
+### native
+
+Active-list recipe:
 
 ```bash
 acli jira workitem search --jql "project = <PROJECT> AND status in (\"<map.todo>\", \"<map.in-progress>\", \"<map.in-review>\")" --fields key,summary,status --limit 200 --json \
   | jq '[.[] | {key: (.key // .), title: (.fields.summary // .summary), status: (.fields.status.name // .status.name // .status)}]'
 ```
 
-Under `comment` the JQL is `project = <PROJECT> AND statusCategory != Done`,
-then keep the issues whose phase (`issue.read-status`) is `todo`,
-`in-progress` or `in-review`.
+Open-list recipe — the active-list recipe with `\"<map.backlog>\"` added first
+to the `status in` list, in the order the search returns. A status the map
+does not hold never matches.
 
-Open-list recipe for `issue.list-open` — the active-list recipe with the
-`backlog` value added, in the order the search returns. Under `native` the
-`status in` list reads `("<map.backlog>", "<map.todo>", "<map.in-progress>",
-"<map.in-review>")`; a status the map does not hold is phase unknown and
-never matches. Under `comment` the JQL is the active-list `comment` branch,
-then keep the issues whose phase (`issue.read-status`) is `backlog`,
-`todo`, `in-progress` or `in-review`.
-
-Done-list recipe for `issue.list-done`. Under `native`:
+Done-list recipe:
 
 ```bash
 acli jira workitem search --jql "project = <PROJECT> AND status = \"<map.done>\" AND updated >= \"<SINCE>\"" --fields key,summary,status --limit 200 --json \
   | jq '[.[] | {key: (.key // .), title: (.fields.summary // .summary)}]'
 ```
 
-Under `comment` the JQL is `project = <PROJECT> AND updated >=
-"<SINCE>"`, then keep the issues whose phase (`issue.read-status`) is
-`done`.
+### comment
+
+Active-list recipe — keep the issues whose phase (`issue.read-status`) is
+`todo`, `in-progress` or `in-review`:
+
+```bash
+acli jira workitem search --jql "project = <PROJECT> AND statusCategory != Done" --fields key,summary,status --limit 200 --json \
+  | jq '[.[] | {key: (.key // .), title: (.fields.summary // .summary)}]'
+```
+
+Open-list recipe — the active-list recipe, keeping the issues whose phase is
+`backlog`, `todo`, `in-progress` or `in-review`.
+
+Done-list recipe — keep the issues whose phase (`issue.read-status`) is
+`done`:
+
+```bash
+acli jira workitem search --jql "project = <PROJECT> AND updated >= \"<SINCE>\"" --fields key,summary,status --limit 200 --json \
+  | jq '[.[] | {key: (.key // .), title: (.fields.summary // .summary)}]'
+```
 
 ## Children on close
 
@@ -345,9 +359,8 @@ map:
 
 ## Status strategies
 
-Jira work items have no open/closed flag separate from their statuses, so
-`label` is not supported. `<value>` is `map[<phase>]`; the value read back
-is looked up in the map.
+Jira work items have no open/closed flag separate from their statuses.
+`<value>` is `map[<phase>]`; the value read back is looked up in the map.
 
 | Strategy | Read | Write |
 |----------|------|-------|
@@ -355,9 +368,11 @@ is looked up in the map.
 | `label` | — | — |
 | `comment` | `acli jira workitem comment list --key <ID> --json` — sort by created time, take the newest body whose first line is `Status: <value>` | `acli jira workitem comment create --key <ID> --body "Status: <value>"` |
 
-Under `comment` any author counts: on a typical Jira Software project only
+### comment
+
+Any author counts: on a typical Jira Software project only
 members can comment. A project that lets outsiders comment should use
-`native` instead — the outsider rule of `adapters/statuses.md`.
+native statuses instead — the outsider rule of `adapters/statuses.md`.
 
 Comment-marker read (newest first). A comment body's first line is `body`
 or `body.body` up to the first newline; none → `backlog`:

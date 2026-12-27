@@ -9,11 +9,13 @@ description: >-
 
 # Grill
 
-**Skill extensions.** Before the first step run
-`node <base>/../../scripts/skill-extensions.ts load grill before`, with
-`<base>` this skill's base directory, and after the last step the same with
-`after`. Follow what it prints; a failed command or a missing script means no
-extensions.
+**Start-up.** Before the first step run
+`node <base>/../../scripts/skill-start.ts grill --ask-tool <tool>` once:
+`<base>` is this skill's base directory, `<tool>` the first of `SendToUser`,
+`clarify`, `AskUserQuestion`, `AskQuestion` you have (none: leave it out). It
+prints the platform, tracker roles, host, vault and skill extensions; apply the
+`before` ones now, the `after` ones after the last step. If it fails, go on
+without extensions.
 
 Turns a fuzzy topic into settled decisions. Ends only on confirmed shared
 understanding. Writes the record after every answer so another machine can
@@ -41,15 +43,13 @@ topic: the description of DEMO-123 on the tracker
 Direct invoke with no lines: one menu (section 3). Recommend "no issue,
 keep the notes in chat" unless an issue ID was mentioned.
 
-With `issue: <ID>`, run `issue.read`, `issue.comment` and
-`issue.update-description` of
-`${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md`, chosen as
-`${CLAUDE_PLUGIN_ROOT}/adapters/platform.md` describes.
-Print an operation by its ID with
-`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
-and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
-`--section "<heading>"` for one section). Without a shell, or when the
-resolver cannot run, read the adapter file.
+**Operations.** Run what
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <operation-id>` prints: the
+command of the configured platform, its values filled in. Put `trackers` or
+`vcs` before `auth.check`; add `--no-cli` once that adapter's `## CLI` was
+printed; `<axis> --section "<heading>"` prints one section. On an error do what
+it says, never another platform's command. Without a shell, or when the script
+cannot run, follow *By hand* in `${CLAUDE_PLUGIN_ROOT}/adapters/platform.md`.
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
 directories up from this skill's base directory; when no `adapters/` directory
@@ -154,11 +154,9 @@ list, with the shape above and the recommended label ending
    the user's own answer. On the first question only, one short line
    under the list may say so.
 
-A tool result that is only the host's synthetic skip (it contains
-"Questions skipped by the user", with no other user text) is not an
-answer. Do not record a decision from it. Re-ask the same question as the
-numbered list. If that list was already showing, stop and wait; do not
-invent a choice.
+A tool result with only the host's synthetic "Questions skipped by the user"
+is not an answer: record nothing, re-ask as the numbered list, or wait
+if it was already showing.
 
 **Answers.** Contradicts a checked fact: say so and ask again with the
 fact in view. Vague once: a sharper menu. Vague twice on the same point:

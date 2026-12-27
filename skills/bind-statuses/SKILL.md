@@ -10,11 +10,13 @@ description: >-
 
 # Bind statuses
 
-**Skill extensions.** Before the first step run
-`node <base>/../../scripts/skill-extensions.ts load bind-statuses before`, with
-`<base>` this skill's base directory, and after the last step the same with
-`after`. Follow what it prints; a failed command or a missing script means no
-extensions.
+**Start-up.** Before the first step run
+`node <base>/../../scripts/skill-start.ts bind-statuses --ask-tool <tool>` once:
+`<base>` is this skill's base directory, `<tool>` the first of `SendToUser`,
+`clarify`, `AskUserQuestion`, `AskQuestion` you have (none: leave it out). It
+prints the platform, tracker roles, host, vault and skill extensions; apply the
+`before` ones now, the `after` ones after the last step. If it fails, go on
+without extensions.
 
 One pass: **read → propose strategy → list → propose map (ask) → write
 both places → validate → return**. The result is the `statuses` block of
@@ -32,16 +34,13 @@ mirror, never a file in the repo.
 
 ## Adapters
 
-```
-${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md
-${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md
-```
-
-Print an operation by its ID with
-`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
-and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
-`--section "<heading>"` for one section). Without a shell, or when the
-resolver cannot run, read the adapter file.
+**Operations.** Fill in and run what
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <axis> <adapter> <operation-id>`
+prints: the command of the adapter you name, whatever the config says. Add
+`--no-cli` once that adapter's `## CLI` was printed;
+`<axis> <adapter> --section "<heading>"` prints one section. Without a shell, or
+when the script cannot run, follow *By hand* in
+`${CLAUDE_PLUGIN_ROOT}/adapters/platform.md`.
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
 directories up from this skill's base directory; when no `adapters/` directory
@@ -53,15 +52,12 @@ never improvise a command.
 ## Step 1 — Read the platform
 
 Take the platform from the caller when one was passed (the
-`determine-platform` chain passes its result), else read it exactly as
-`determine-platform` Step 1 does: the user nerdway config, read from disk as
-`${CLAUDE_PLUGIN_ROOT}/adapters/platform.md` describes, else `platform:` on the
-entity page.
+`determine-platform` chain passes its result), else from the start-up output's
+`platform:` line.
 
-- No platform → stop: "no platform configured — run `/determine-platform`".
+- `not configured` → stop: "no platform configured, run `/determine-platform`".
+- `invalid` or `needs a decision` → stop with what it prints.
 - `tracker: none` → stop: "no tracker, nothing to bind".
-- No adapter file for the tracker → stop: "adapter `trackers/<tracker>` is not
-  available yet in this plugin version".
 
 Note the current `statuses` block, if any, and the adapter's `## Statuses`
 default and `## Status strategies` table (a strategy whose read and write are
@@ -200,10 +196,11 @@ project config and leaves every other key as it is.
 Running the skill twice with the same answers must leave the config file
 unchanged.
 
-**Entity page** — only when the vault is reachable (`tier=file` or `mcp`)
-and the page exists: set `platform.statuses` (and `platform.ado`'s three keys) in the frontmatter to the same object,
-following `nerdway:nerdbrain-wiki` (the vault adapter of that tier,
-`updated:` bump, one `log.md` line). Nothing else on the page changes. Skip silently otherwise.
+**Entity page** — only when the vault is reachable (`tier=file` or `mcp`) and
+the page exists: set `platform.statuses` (and `platform.ado`'s three keys) in
+the frontmatter to the same object, following `nerdway:nerdbrain-wiki`
+(`updated:` bump, one `log.md` line). Nothing else on the page changes. Skip
+silently otherwise.
 
 ## Step 7 — Validate
 
@@ -216,8 +213,8 @@ Non-zero exit → show the errors, fix the object with the user, write again.
 ## Step 8 — Return the result
 
 Print the full platform YAML and where it was written (or that nothing
-changed). A calling skill takes the statuses from this output, or reads the
-store again as `${CLAUDE_PLUGIN_ROOT}/adapters/platform.md` describes.
+changed). A calling skill takes the statuses from this output, or runs its
+start-up command again.
 
 ## Boundaries
 

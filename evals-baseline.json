@@ -454,22 +454,6 @@
         "durationSeconds": 23
       }
     },
-    "issue-workflow--session-summary-queues-checkpoint-without-live-wiki": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.3187,
-        "turns": 8,
-        "durationSeconds": 46
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.2,
-        "costUsd": 0.0689,
-        "turns": 2,
-        "durationSeconds": 25
-      }
-    },
     "issue-workflow--unknown-phase-stops": {
       "with": {
         "runs": 3,
@@ -516,22 +500,6 @@
         "costUsd": 0.0818,
         "turns": 2,
         "durationSeconds": 31
-      }
-    },
-    "issue-writer--preflight-incomplete-keeps-fallbacks": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.2739,
-        "turns": 8,
-        "durationSeconds": 52
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0775,
-        "turns": 2,
-        "durationSeconds": 39
       }
     },
     "issue-writer--stage-one-and-stage-two": {
@@ -598,38 +566,6 @@
         "durationSeconds": 42
       }
     },
-    "nerd-personal-docs--drain-writes-pending-guide-and-checkpoint": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.2556,
-        "turns": 5,
-        "durationSeconds": 54
-      },
-      "without": {
-        "runs": 3,
-        "score": 0,
-        "costUsd": 0.0789,
-        "turns": 4,
-        "durationSeconds": 28
-      }
-    },
-    "nerd-personal-docs--new-service-guide-with-manual-steps": {
-      "with": {
-        "runs": 3,
-        "score": 1,
-        "costUsd": 0.304,
-        "turns": 8,
-        "durationSeconds": 101
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.2,
-        "costUsd": 0.087,
-        "turns": 2,
-        "durationSeconds": 44
-      }
-    },
     "nerd-personal-docs--refactor-needs-no-guide": {
       "with": {
         "runs": 3,
@@ -644,22 +580,6 @@
         "costUsd": 0.0592,
         "turns": 1,
         "durationSeconds": 33
-      }
-    },
-    "nerd-personal-docs--remote-copy-queues-the-guide": {
-      "with": {
-        "runs": 3,
-        "score": 0.8,
-        "costUsd": 0.2171,
-        "turns": 5,
-        "durationSeconds": 53
-      },
-      "without": {
-        "runs": 3,
-        "score": 0.4,
-        "costUsd": 0.0761,
-        "turns": 2,
-        "durationSeconds": 32
       }
     },
     "nerdway-setup--change-the-tracker": {

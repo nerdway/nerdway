@@ -9,11 +9,13 @@ description: >-
 
 # new-project-workflow
 
-**Skill extensions.** Before the first step run
-`node <base>/../../scripts/skill-extensions.ts load new-project-workflow before`, with
-`<base>` this skill's base directory, and after the last step the same with
-`after`. Follow what it prints; a failed command or a missing script means no
-extensions.
+**Start-up.** Before the first step run
+`node <base>/../../scripts/skill-start.ts new-project-workflow --ask-tool <tool>`
+once: `<base>` is this skill's base directory, `<tool>` the first of
+`SendToUser`, `clarify`, `AskUserQuestion`, `AskQuestion` you have (none: leave
+it out). It prints the platform, tracker roles, host, vault and skill
+extensions; apply the `before` ones now, the `after` ones after the last step.
+If it fails, go on without extensions.
 
 This skill bootstraps a new project in **one approval gate**. The user reviews a single plan; everything else runs automatically.
 
@@ -31,23 +33,18 @@ This applies to git init, README, GitHub repo, Linear project, and the nerdbrain
 
 This skill bootstraps a **Linear + GitHub** or a **GitHub Issues + GitHub**
 project — the only combinations it supports; `<tracker>` is `linear` or
-`github`, chosen in Step 2. Tracker and VCS commands live in adapter files at
-the plugin root, never in this skill:
-
-```
-${CLAUDE_PLUGIN_ROOT}/adapters/trackers/<tracker>.md
-${CLAUDE_PLUGIN_ROOT}/adapters/vcs/github.md
-```
-
-With `tracker: github` the adapter lists `team.*` and `project.*` as `—`: the
+`github`, chosen in Step 2, and the VCS adapter is `github`. With
+`tracker: github` the adapter lists `team.*` and `project.*` as `—`: the
 GitHub repo is the container, so every team and project step below is skipped
 for it.
 
-Print an operation by its ID with
-`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <trackers|vcs> <name> <operation-id>`
-and run what it shows (`--no-cli` once that adapter's `## CLI` was printed;
-`--section "<heading>"` for one section). Without a shell, or when the
-resolver cannot run, read the adapter file.
+**Operations.** Fill in and run what
+`node ${CLAUDE_PLUGIN_ROOT}/scripts/adapter-op.ts <axis> <adapter> <operation-id>`
+prints: the command of the adapter you name, whatever the config says. Add
+`--no-cli` once that adapter's `## CLI` was printed;
+`<axis> <adapter> --section "<heading>"` prints one section. Without a shell, or
+when the script cannot run, follow *By hand* in
+`${CLAUDE_PLUGIN_ROOT}/adapters/platform.md`.
 
 If `${CLAUDE_PLUGIN_ROOT}` was not substituted, the plugin root is two
 directories up from this skill's base directory; when no `adapters/` directory
@@ -86,7 +83,7 @@ Run these checks in one tool batch. Their results feed into the plan and the ski
 | Remote configured? | `git -C <dir> remote get-url origin` | Skip repo creation if yes |
 | GitHub CLI authenticated? | `auth.check` (VCS adapter) | Flag if not |
 | GitHub repo exists? | `repo.view` (VCS adapter) | Skip repo creation if yes; surface URL |
-| Nerdbrain reachable? | The tier probe of `nerdway:nerdbrain-wiki`: resolve `<WIKI>` with `node "${CLAUDE_PLUGIN_ROOT}/scripts/resolve-vault.ts" "$(git rev-parse --show-toplevel)"` and `test -d <WIKI>` (tier `file`), else a connected vault connector (tier `mcp`) | Decide whether to include wiki step |
+| Nerdbrain reachable? | the start-up output's `vault:` line, which gives `<WIKI>` and the tier | Decide whether to include wiki step |
 
 The Linear-project existence check is deferred to **Step 2** because it requires the team selection to disambiguate.
 
@@ -245,7 +242,7 @@ Only run if inspection confirmed nerdbrain is reachable. Create `<WIKI>/entities
   legacy `linear:` key.
 - `created` / `updated`: today
 
-Then append a one-liner to `<WIKI>/index.md` under its heading that lists the project pages and a log entry to `<WIKI>/log.md`. Write the page, `index.md` and `log.md` through `nerdway:nerdbrain-wiki` (the vault adapter of the probed tier).
+Then append a one-liner to `<WIKI>/index.md` under its heading that lists the project pages and a log entry to `<WIKI>/log.md`. Write the page, `index.md` and `log.md` through `nerdway:nerdbrain-wiki`.
 
 If nerdbrain is *not* reachable (this is the common case for users installing the open-source plugin), this whole step is silently skipped — no error.
 

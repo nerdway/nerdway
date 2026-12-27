@@ -1,6 +1,6 @@
 // Token budget of what the plugin makes an agent read: every skills/*/SKILL.md,
 // the summed frontmatter of all skills, every adapters/**/*.md, and declared flows
-// (the files one session loads together). The estimate is ceil(UTF-8 bytes / 4):
+// (the files one session loads together, plus what the scripts print to it). The estimate is ceil(UTF-8 bytes / 4):
 // a stable trend guard, never a claim about billed tokens.
 
 import { frontmatterText } from "../lib/yaml.ts";
@@ -10,6 +10,8 @@ export const DEFAULT_SLACK_PERCENT = 5;
 export interface FlowDef {
   id: string;
   files: string[];
+  platform?: string;
+  operations?: string[];
   ceiling: number;
 }
 
@@ -22,6 +24,8 @@ export interface BudgetFile {
 
 /** Tracked text files by repo-relative path (forward slashes). */
 export type FileMap = ReadonlyMap<string, string>;
+
+export type PrintedFlows = ReadonlyMap<string, string>;
 
 export interface BudgetLine {
   kind: "file" | "frontmatter" | "flow";
@@ -52,6 +56,13 @@ export function frontmatterTotal(files: FileMap): number {
     .filter((path) => path.startsWith("skills/"))
     .reduce((sum, path) => sum + estimateTokens(frontmatterText(files.get(path) as string)), 0);
 }
+
+function flowTotal(flow: Omit<FlowDef, "ceiling">, files: FileMap, printed: PrintedFlows): number {
+  const texts = [...flow.files.map((path) => files.get(path) ?? ""), printed.get(flow.id) ?? ""];
+  return texts.reduce((sum, text) => sum + estimateTokens(text), 0);
+}
+
+const lacksPrint = (flow: Omit<FlowDef, "ceiling">, printed: PrintedFlows): boolean => flow.platform !== undefined && !printed.has(flow.id);
 
 export function slackOf(budget: Pick<BudgetFile, "slackPercent">): number {
   return budget.slackPercent ?? DEFAULT_SLACK_PERCENT;
@@ -91,13 +102,18 @@ export function validateBudgetShape(raw: unknown): string[] {
       if (!Array.isArray(item.files) || item.files.length === 0 || item.files.some((file) => typeof file !== "string")) {
         errors.push(`flows[${index}].files must be a non-empty array of paths`);
       }
+      if (item.platform !== undefined && typeof item.platform !== "string") errors.push(`flows[${index}].platform must be a string`);
+      if (item.operations !== undefined) {
+        if (!Array.isArray(item.operations) || item.operations.some((op) => typeof op !== "string")) errors.push(`flows[${index}].operations must be an array of strings`);
+        if (item.platform === undefined) errors.push(`flows[${index}].operations needs a platform`);
+      }
       if (!isCount(item.ceiling)) errors.push(`flows[${index}].ceiling must be a non-negative integer`);
     });
   }
   return errors;
 }
 
-export function checkBudget(budget: BudgetFile, files: FileMap): BudgetReport {
+export function checkBudget(budget: BudgetFile, files: FileMap, printed: PrintedFlows = new Map()): BudgetReport {
   const slack = slackOf(budget);
   const lines: BudgetLine[] = [];
   const errors: string[] = [];
@@ -131,7 +147,11 @@ export function checkBudget(budget: BudgetFile, files: FileMap): BudgetReport {
       errors.push(`flow ${flow.id}: listed file(s) do not exist: ${missing.join(", ")}`);
       continue;
     }
-    const line: BudgetLine = { kind: "flow", id: `flow ${flow.id}`, measured: flow.files.reduce((sum, path) => sum + estimateTokens(files.get(path) as string), 0), ceiling: flow.ceiling, limit: limitOf(flow.ceiling, slack) };
+    if (lacksPrint(flow, printed)) {
+      errors.push(`flow ${flow.id}: its printed text is missing`);
+      continue;
+    }
+    const line: BudgetLine = { kind: "flow", id: `flow ${flow.id}`, measured: flowTotal(flow, files, printed), ceiling: flow.ceiling, limit: limitOf(flow.ceiling, slack) };
     lines.push(line);
     over(line);
   }
@@ -139,29 +159,28 @@ export function checkBudget(budget: BudgetFile, files: FileMap): BudgetReport {
 }
 
 /** Lowers every ceiling that is above its measured value. Never raises one, never touches slackPercent. */
-export function lowerCeilings(budget: BudgetFile, files: FileMap): BudgetFile {
+export function lowerCeilings(budget: BudgetFile, files: FileMap, printed: PrintedFlows = new Map()): BudgetFile {
   const ceilings: Record<string, number> = {};
   for (const [path, ceiling] of Object.entries(budget.ceilings)) {
     const content = files.get(path);
     ceilings[path] = content === undefined ? ceiling : Math.min(ceiling, estimateTokens(content));
   }
   const flows = budget.flows.map((flow) => {
-    if (flow.files.some((path) => !files.has(path))) return flow;
-    const measured = flow.files.reduce((sum, path) => sum + estimateTokens(files.get(path) as string), 0);
-    return { ...flow, ceiling: Math.min(flow.ceiling, measured) };
+    if (flow.files.some((path) => !files.has(path)) || lacksPrint(flow, printed)) return flow;
+    return { ...flow, ceiling: Math.min(flow.ceiling, flowTotal(flow, files, printed)) };
   });
   return { ...budget, frontmatter: Math.min(budget.frontmatter, frontmatterTotal(files)), ceilings, flows };
 }
 
 /** A budget whose ceilings equal what is measured now, with the default slack. */
-export function initBudget(files: FileMap, flows: Omit<FlowDef, "ceiling">[]): BudgetFile {
+export function initBudget(files: FileMap, flows: Omit<FlowDef, "ceiling">[], printed: PrintedFlows = new Map()): BudgetFile {
   const ceilings: Record<string, number> = {};
   for (const path of budgetedPaths(files)) ceilings[path] = estimateTokens(files.get(path) as string);
   return {
     slackPercent: DEFAULT_SLACK_PERCENT,
     frontmatter: frontmatterTotal(files),
     ceilings,
-    flows: flows.map((flow) => ({ ...flow, ceiling: flow.files.reduce((sum, path) => sum + estimateTokens(files.get(path) ?? ""), 0) })),
+    flows: flows.map((flow) => ({ ...flow, ceiling: flowTotal(flow, files, printed) })),
   };
 }
 

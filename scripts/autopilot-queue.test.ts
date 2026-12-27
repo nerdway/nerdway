@@ -1,0 +1,124 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+
+const SCRIPT = join(import.meta.dirname, "autopilot-queue.ts");
+
+interface Project {
+  directory: string;
+  call: (args: string[], input?: unknown) => { status: number | null; out: Record<string, any>; stderr: string };
+}
+
+function withProject(body: (project: Project) => void): void {
+  const base = mkdtempSync(join(tmpdir(), "nerdway-autopilot-cli-"));
+  try {
+    const repo = join(base, "repo");
+    mkdirSync(repo);
+    writeFileSync(join(repo, ".nerdbrain-slug"), "demo\n");
+    const env = { ...process.env, NERDWAY_CONFIG_DIR: join(base, "config") };
+    const call: Project["call"] = (args, input) => {
+      const text = input === undefined ? "" : typeof input === "string" ? input : JSON.stringify(input);
+      const result = spawnSync(process.execPath, [SCRIPT, ...args, "--repo", repo], { env, input: text, encoding: "utf8" });
+      return { status: result.status, out: result.stdout.trim() === "" ? {} : JSON.parse(result.stdout), stderr: result.stderr };
+    };
+    body({ directory: join(base, "config", "projects", "demo"), call });
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+}
+
+const REQUEST = { scope: "all", visibility: "private", issues: [{ id: "#1", phase: "todo" }, { id: "#2", phase: "backlog" }, { id: "#3", phase: "in-progress" }] };
+const MERGED = { outcome: "merged", links: { issue: "https://example.com/1", merge: "https://example.com/c/1" }, reason: "done", bugs: [] };
+const BUG = { title: "tests hang", evidence: "npm test never ends", urgency: "blocks-queue", reason: "no issue can be checked", stopped: true };
+
+test("a whole run: every command prints the next action, and the queue ends as finished", () => {
+  withProject(({ call }) => {
+    const started = call(["start"], REQUEST);
+    assert.equal(started.status, 0, started.stderr);
+    assert.deepEqual(started.out, { run: "new", queue: ["#1", "#2"], action: "read-phase", id: "#1" });
+    assert.deepEqual(call(["next", "#1", "todo"]).out, { action: "dispatch", id: "#1", retry: false });
+    const failed = call(["record", "#1"], { outcome: "failed", links: { issue: "https://example.com/1" }, reason: "tests hang", bugs: [BUG] });
+    assert.equal(failed.out.action, "file-bugs");
+    assert.deepEqual([failed.out.bugs[0].key, failed.out.bugs[0].place, failed.out.bugs[0].blocks], ["bug-1", "front", "#1"]);
+    assert.deepEqual(call(["filed", "bug-1", "#9"]).out, { action: "read-phase", id: "#9" });
+    call(["next", "#9", "backlog"]);
+    assert.deepEqual(call(["record", "#9"], MERGED).out, { action: "read-phase", id: "#1" });
+    assert.deepEqual(call(["next", "#1", "in-progress"]).out, { action: "dispatch", id: "#1", retry: true });
+    call(["record", "#1"], MERGED);
+    call(["next", "#2", "backlog"]);
+    assert.deepEqual(call(["record", "#2"], MERGED).out, { action: "finished" });
+    const { out } = call(["status"]);
+    assert.deepEqual(out.issues.map(({ id, status }: { id: string; status: string }) => [id, status]), [["#1", "merged"], ["#9", "merged"], ["#2", "merged"]]);
+    assert.deepEqual(out.bugs.map(({ id }: { id: string }) => id), ["#9"]);
+  });
+});
+
+test("resume: start without names prints that the interrupted run goes on, in its own order", () => {
+  withProject(({ call }) => {
+    call(["start"], REQUEST);
+    call(["next", "#1", "todo"]);
+    const again = call(["start"], { ...REQUEST, issues: [{ id: "#2", phase: "todo" }] });
+    assert.deepEqual(again.out, { run: "resumed", queue: ["#1", "#2"], action: "read-phase", id: "#1" });
+  });
+});
+
+test("a new run keeps the file of the one before it, with the findings that were never filed", () => {
+  withProject(({ directory, call }) => {
+    call(["start"], { ...REQUEST, visibility: "unknown" });
+    call(["next", "#1", "todo"]);
+    call(["record", "#1"], { ...MERGED, bugs: [{ ...BUG, urgency: "security", stopped: false }] });
+    const fresh = call(["start"], { ...REQUEST, scope: "named", issues: [{ id: "#7", phase: "in-review", named: true }] });
+    assert.deepEqual([fresh.out.run, fresh.out.queue], ["new", ["#7"]]);
+    const files = readdirSync(directory).filter((name) => name !== "autopilot.json");
+    assert.equal(files.length, 1);
+    assert.match(files[0], /^autopilot-[0-9TZ-]+\.json$/);
+    assert.match(readFileSync(join(directory, files[0]), "utf8"), /tests hang/);
+  });
+});
+
+test("record: a broken report is refused with its errors, and the phase then closes the issue", () => {
+  withProject(({ call }) => {
+    call(["start"], REQUEST);
+    call(["next", "#1", "todo"]);
+    const refused = call(["record", "#1"], "The issue was merged.");
+    assert.equal(refused.status, 1);
+    assert.match(refused.stderr, /not valid JSON/);
+    assert.match(call(["record", "#1"], { ...MERGED, links: {} }).stderr, /report\.links\.issue: required/);
+    assert.deepEqual(call(["record", "#1", "--phase", "in-progress"]).out, { action: "read-phase", id: "#2" });
+    const [first] = call(["status"]).out.issues;
+    assert.deepEqual([first.status, first.reason], ["failed", "no valid report from the runner; the issue is in-progress"]);
+  });
+});
+
+test("an ID that could change a command is refused", () => {
+  withProject(({ call }) => {
+    assert.match(call(["start"], { ...REQUEST, issues: [{ id: "#1; rm -rf x", phase: "todo" }] }).stderr, /issues\.0\.id: does not match/);
+    call(["start"], REQUEST);
+    call(["next", "#1", "todo"]);
+    call(["record", "#1"], { ...MERGED, bugs: [BUG] });
+    assert.equal(call(["filed", "bug-1", "$(id)"]).status, 1);
+  });
+});
+
+test("exit codes: 1 refused input or queue file, 2 wrong arguments, 3 no run", () => {
+  withProject(({ directory, call }) => {
+    assert.equal(call(["next"]).status, 3);
+    assert.equal(call(["status"]).status, 3);
+    assert.equal(call([]).status, 2);
+    assert.equal(call(["next", "#1"]).status, 2);
+    assert.equal(call(["start"], { ...REQUEST, scope: "some" }).status, 1);
+    assert.equal(existsSync(directory), false);
+    call(["start"], REQUEST);
+    assert.equal(call(["next", "#1", "closed"]).status, 2);
+    assert.equal(call(["record", "#2"], MERGED).status, 1);
+    writeFileSync(join(directory, "autopilot.json"), "{");
+    for (const args of [["next"], ["status"]]) assert.equal(call(args).status, 1);
+    const refused = call(["start"], REQUEST);
+    assert.equal(refused.status, 1);
+    assert.match(refused.stderr, /autopilot\.json[^]*move it away/);
+    assert.equal(readFileSync(join(directory, "autopilot.json"), "utf8"), "{");
+  });
+});

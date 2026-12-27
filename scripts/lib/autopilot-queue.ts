@@ -216,6 +216,8 @@ function allowRetry(item: QueueItem | undefined, bugId: string): void {
 
 export function recordFiled(current: QueueState, key: string, id: string): QueueState {
   const state = structuredClone(current);
+  const errors = validateAgainstSchema(id, ID, "id");
+  if (errors.length > 0) throw new Error(errors.join("\n"));
   const bug = state.bugs.find((candidate) => candidate.key === key);
   if (bug?.status !== "to file") throw new Error(`${key} is not waiting to be filed`);
   Object.assign(bug, { status: "filed", id });
@@ -256,6 +258,22 @@ const TEXT: SectionSchema = { type: "string", minLength: 1 };
 
 function strictObject(properties: Record<string, SectionSchema>, optional: string[] = []): SectionSchema {
   return { type: "object", properties, required: Object.keys(properties).filter((key) => !optional.includes(key)), additionalProperties: false };
+}
+
+const ID: SectionSchema = { type: "string", pattern: "^[A-Za-z0-9_./#-]+$" };
+
+const REQUEST_SCHEMA = strictObject({
+  scope: { type: "string", enum: ["all", "named"] },
+  visibility: { type: "string", enum: ["public", "private", "unknown"] },
+  issues: {
+    type: "array",
+    items: strictObject({ id: ID, phase: { type: "string", enum: [...PHASES, "unknown"] }, named: { type: "boolean" }, blockedBy: { type: "array", items: ID } }, ["named", "blockedBy"]),
+  },
+});
+
+export function parseRequest(raw: unknown): Parsed<Omit<RunRequest, "startedAt">> {
+  const errors = validateAgainstSchema(raw, REQUEST_SCHEMA, "request");
+  return errors.length > 0 ? { errors } : { value: raw as Omit<RunRequest, "startedAt"> };
 }
 
 const REPORT_SCHEMA = strictObject({
@@ -301,7 +319,6 @@ export function queueFile(repoRoot: string, env: NodeJS.ProcessEnv): string {
   return path;
 }
 
-const ID: SectionSchema = { type: "string", pattern: "^[A-Za-z0-9_./#-]+$" };
 const ITEM_STATUSES: ItemStatus[] = ["waiting", "running", "done", "skipped", ...OUTCOMES];
 
 const STATE_SCHEMA: SectionSchema = {

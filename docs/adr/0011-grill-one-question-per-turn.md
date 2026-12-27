@@ -1,5 +1,7 @@
 # Grill asks one question per turn, as a menu
 
+*Amended by [ADR-0040](0040-autopilot-runs-many-issues-without-asking.md): a caller the user left to decide passes `answers: recommended`, and the grill then asks nothing, takes the recommended options and parks a risky decision. Every other session stays as described here.*
+
 `nerdway:grill` took from Matt Pocock's grilling the idea of asking every
 question that can be answered now in one batch, numbered, each with a
 recommended answer on the same line, so a plain "tak" accepted the whole

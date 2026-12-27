@@ -1,0 +1,110 @@
+# ADR-0040: One start takes many issues to merge without a question
+
+## Status
+
+Accepted (2026-12-27)
+
+## Context
+
+`auto-issue-mode` runs one issue without questions, but only once somebody has
+given it an ID, and it adds tens of thousands of tokens per issue to the
+conversation that runs it. `nerd-orchestrate` works through a backlog and asks
+before every issue. Nobody could leave a list of issues running and come back
+to merged pull requests.
+
+Three rules stood in the way. The user, not the agent, approves an issue before
+it is written, moves it to In Progress, and answers the questions of the grill
+([ADR-0011](0011-grill-one-question-per-turn.md)). A run without the user needs
+a clear statement of who decides what in their place, and of what nobody
+decides.
+
+A run on one issue in a test repository came first. It showed that a subagent
+of Claude Code can start the stages of `auto-issue-mode` and the review agents
+itself, and that the review can then judge a change against choices the agent
+made for itself. In that run the sceptics refuted a real defect because the
+agent had declared it out of scope.
+
+## Decision
+
+**`nerd-autopilot` works through a queue of issues, one at a time, each to its
+merge.** Without arguments the queue is every open issue in Backlog or Todo.
+Issues given by ID are taken in any open phase.
+
+**Starting the skill is the consent to the whole run.** Only the user can start
+it. The start covers the recommended answers, every phase, every merge and the
+bugs the run files. The contract states this as data: a `nerd-autopilot` node
+with exemptions from three frozen rules. The merge rule has no exemption, so a
+merge still needs green tests and validators.
+
+**The agent answers open decisions with the recommended option.** `grill` takes
+the line `answers: recommended`, only from a caller. It asks nothing then, and
+marks every answer `(chosen by the agent)`. Such an answer never narrows or
+widens the scope the issue states, and the reviewers are told that nobody
+approved it: it is no reason to refute a finding.
+
+**A risky decision parks the issue.** A choice is risky when it cannot be
+undone, breaks compatibility, or changes the goal, the scope or an acceptance
+criterion. The question and its options go on the issue under
+`## Parked issue`, and the queue goes on. The answer is given on the issue, so
+any machine can continue. When the risk shows up only after code was written,
+the branch and the draft PR stay.
+
+**One runner per issue.** The agent `nerdway:issue-runner` plays the
+orchestrator of `auto-issue-mode` for one issue and returns one JSON report.
+The main conversation keeps the queue and short reports, and reads no code. The
+instructions of the runner are its system prompt, because that is what survives
+compaction; it reads the stages again from the skill file and the state from
+the tracker.
+
+**A script holds the queue.** `scripts/autopilot-queue.ts` decides the order,
+the retry and the end of the run, and the skill does what it prints. Rules in
+prose could not be tested. The file lies in the user's config directory, next
+to the project's config, so a run survives a closed session and leaves nothing
+in the repository.
+
+**Bugs found on the way become issues.** Only the main conversation files them.
+A bug that breaks the default branch, stops an issue of the queue, loses data
+or opens a security hole goes to the front; the rest wait in the backlog. An
+issue that a bug stopped gets one more try after the bug is merged, and never a
+second one.
+
+**A security hole is not published.** Unless the repository is known to be
+private, the hole is neither filed nor fixed: it is in the final report and in
+the queue file only. No adapter operation reads the visibility today, and an
+unknown one counts as public.
+
+**The run ends by itself** when the queue is empty, after three failures in a
+row, or when the repair of a broken default branch fails.
+
+## Considered options
+
+- **Run `auto-issue-mode` in the main conversation, issue after issue**:
+  rejected. The conversation would compact several times a night and lose the
+  thread of the run.
+- **A `general-purpose` subagent with a long prompt as the runner**: rejected.
+  A prompt is a message, so compaction may drop it; an agent file is the system
+  prompt.
+- **Several issues at once in worktrees**: left out. The merges would conflict,
+  and a broken default branch would hit every issue in work.
+- **Let the agent decide risky questions too, and list them at the end**:
+  rejected. A merged breaking change is already with its users when the list is
+  read.
+- **File security holes as issues everywhere**: rejected. In a public
+  repository that tells everybody before there is a fix.
+
+## Consequences
+
+- The skill runs only on Claude Code, and only where subagents can start
+  subagents. It checks both before the first write, and names
+  `nerd-orchestrate` for every other host.
+- The user may find a merged change they would have decided differently. Every
+  such decision is on the issue, marked as the agent's.
+- A permission prompt stops the run until somebody answers it. The user guide
+  says how to prepare a session.
+- Two runs on one project at the same time are not supported. The phase of an
+  issue is read again before it starts, and issues already in progress are left
+  alone unless the user names them.
+- The manual path of the review, written for Cursor, now also serves Claude
+  Code subagents, which have the `Agent` tool but no `Workflow` tool.
+- `grill` is still an interview. Without the new line it never answers for the
+  user.

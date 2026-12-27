@@ -97,6 +97,7 @@ test("a host without a shell has one recipe for choosing an adapter, By hand in 
   assert.match(byHand, /`agent_tracker`/);
   assert.match(byHand, /never fall back to another platform/);
   assert.match(byHand, /`statuses`[^.]*`## Statuses`/);
+  assert.match(byHand, /skip text under the heading of another strategy \(`### native`, `### label`, `### comment`\)/);
   assert.match(byHand, /`## Issue ID`/);
   assert.match(byHand, /goes into no command/);
   assert.match(byHand, /`grok-bot`, `hermes`, `claude-code`, `cursor`/);

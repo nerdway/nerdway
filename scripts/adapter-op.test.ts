@@ -293,6 +293,72 @@ test("one strategy prints its row, its own subsection and the recipes those two 
   assert.ok(!unsupported.ok && /strategy label is not supported by this adapter/.test(unsupported.error));
 });
 
+const GROUPED = `## CLI
+
+- Shared fact.
+
+### native
+
+- Board fact.
+
+### comment
+
+- Marker fact.
+
+## Operations
+
+| Operation | Command | Notes |
+|-----------|---------|-------|
+| \`issue.list\` | the list recipe below | every issue |
+
+Paging recipe:
+
+\`\`\`bash
+tool page
+\`\`\`
+
+### native
+
+List recipe for \`issue.list\` with the paging
+recipe below:
+
+\`\`\`bash
+tool board
+\`\`\`
+
+### comment
+
+List recipe for \`issue.list\`:
+
+\`\`\`bash
+tool notes
+\`\`\`
+
+## Status strategies
+
+| Strategy | Read | Write |
+|----------|------|-------|
+| \`native\` | \`tool read\` | \`tool write\` |
+| \`label\` | — | — |
+| \`comment\` | \`tool notes\` | \`tool comment\` |
+`;
+
+test("a recipe or a CLI fact under a strategy heading is printed for that strategy, and for none under its heading", () => {
+  const adapter = parseAdapter(GROUPED) as NonNullable<ReturnType<typeof parseAdapter>>;
+  const print = (strategy?: string) => {
+    const result = resolveOperation(adapter, "issue.list", { withCli: true, strategy });
+    assert.ok(result.ok, JSON.stringify(result));
+    return result.text;
+  };
+  const native = print("native");
+  assert.match(native, /tool board[\s\S]*tool page[\s\S]*Shared fact[\s\S]*Board fact/);
+  assert.doesNotMatch(native, /tool notes|Marker fact|^### /m);
+  const comment = print("comment");
+  assert.match(comment, /tool notes[\s\S]*Shared fact[\s\S]*Marker fact/);
+  assert.doesNotMatch(comment, /tool board|tool page|Board fact|^### /m);
+  assert.match(print(), /### native\n\nList recipe[\s\S]*tool board[\s\S]*### comment\n\nList recipe[\s\S]*tool notes[\s\S]*### native\n\n- Board fact/);
+});
+
 test("every tracker prints the read and write of one supported strategy and nothing of the others", () => {
   for (const file of readdirSync(join(root, "adapters", "trackers"))) {
     const source = readFileSync(join(root, "adapters", "trackers", file), "utf8");
@@ -521,7 +587,64 @@ test("under each strategy a tracker supports, no config placeholder is left and 
         for (const other of ["native", "label", "comment"].filter((candidate) => candidate !== strategy)) {
           assert.ok(!result.text.includes(`| \`${other}\` |`), `${where} prints the row of ${other}`);
         }
-        if (/set-status|read-status/.test(op)) assert.ok(result.text.startsWith(`Status strategy \`${strategy}\`: backlog \``), where);
+        if (/set-status|read-status|list-active|list-open/.test(op)) assert.ok(result.text.startsWith(`Status strategy \`${strategy}\`: backlog \``), where);
+      }
+    }
+  }
+});
+
+const ONE_STRATEGY_ONLY: Record<string, Record<string, RegExp>> = {
+  github: {
+    native: /gh project |projectV2|projectItems|Status (?:name|option|field)/,
+    label: /--(?:add-|remove-)?label\b|labels\[\]|label:"/,
+    comment: /`Status: |collaborators\//,
+  },
+  gitlab: {
+    label: /--unlabel|any\(\.labels|scoped-label|mapped name/i,
+    comment: /`Status: |members\/all/,
+  },
+  ado: {
+    native: /Kanban|columnField|<FIELD>|stateMappings|board recipe/i,
+    label: /System\.Tags|tag (?:read|write)|mapped tag/,
+    comment: /`Status: /,
+  },
+  jira: {
+    native: /workitem transition|AND status (?:in|=)|--status/,
+    comment: /`Status: |statusCategory != Done/,
+  },
+  linear: {
+    native: /--status '<map\.|--status '<value>'/,
+    comment: /`Status: |"Status: |--status 'Backlog'/,
+  },
+};
+
+const OWN_WAY: Record<string, RegExp> = { comment: /`Status: |`issue\.read-status`/, label: /labels?\b|System\.Tags|`issue\.read-status`/ };
+
+const CHOOSES_A_STRATEGY = ["status.list", "status.create", "label.list", "label.create", "board.rights"];
+
+test("no tracker operation prints a command, an instruction or a recipe of another strategy", () => {
+  for (const [name, source] of trackerAdapterSources(root)) {
+    const adapter = parseAdapter(source) as NonNullable<ReturnType<typeof parseAdapter>>;
+    const supported = supportedStrategies(source);
+    assert.deepEqual(Object.keys(ONE_STRATEGY_ONLY[name]), supported, name);
+    for (const strategy of supported) {
+      for (const op of operationsOf("trackers").filter((id) => !CHOOSES_A_STRATEGY.includes(id))) {
+        const where = `${name} ${strategy} ${op}`;
+        const result = resolveOperation(adapter, op, { withCli: true, strategy });
+        if (!result.ok) {
+          assert.match(result.error, /not supported by this adapter \(—\)/, where);
+          continue;
+        }
+        for (const other of ["native", "label", "comment"].filter((candidate) => candidate !== strategy)) {
+          assert.ok(!result.text.includes(`\`${other}\``), `${where} names ${other}`);
+          assert.doesNotMatch(result.text, ONE_STRATEGY_ONLY[name][other] ?? /(?!)/, `${where} prints what only ${other} needs`);
+        }
+        if (/^issue\.(?:list-active|list-open|read-status|set-status)$/.test(op)) {
+          const bare = resolveOperation(adapter, op, { withCli: false, strategy });
+          assert.ok(bare.ok, where);
+          assert.match(bare.text, /(?:^|`)(?:gh|glab|az|acli|linearis) /m, `${where} prints no command`);
+          assert.match(bare.text, OWN_WAY[strategy] ?? ONE_STRATEGY_ONLY[name][strategy], `${where} lacks its own way`);
+        }
       }
     }
   }
@@ -548,6 +671,9 @@ test("--role, --issue-repo and --section work on the configured tracker", () => 
   assert.equal(section.status, 0, section.stderr);
   assert.match(section.stdout, /^<!-- adapters\/trackers\/github\.md · ## Children on close -->\n## Children on close\n/);
   assert.match(inProject(project, "vcs", "--section", "CLI").stdout, /^<!-- adapters\/vcs\/github\.md · ## CLI -->/);
+  const cliSection = inProject(project, "trackers", "--section", "CLI").stdout;
+  assert.match(cliSection, /updateProjectV2Field/);
+  assert.doesNotMatch(cliSection, /--remove-label|collaborators/);
 });
 
 test("GitLab takes its host from the origin remote", () => {

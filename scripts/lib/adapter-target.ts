@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { AXES, parseAdapter, resolveOperation, type Axis, type Resolution } from "./adapter-op.ts";
+import { AXES, forStrategy, parseAdapter, resolveOperation, strategiesOf, type Axis, type Resolution } from "./adapter-op.ts";
 import { adapterValues, fillValues, type AdapterValues, type Filled } from "./adapter-values.ts";
 import type { HostId } from "./host-detect.ts";
 import { trackerRoles } from "./tracker-roles.ts";
@@ -28,7 +28,6 @@ export interface Target {
 export type TargetResult = { ok: true; target: Target } | { ok: false; error: string };
 
 const NOTHING_TO_FILL: AdapterValues = { values: new Map(), problems: new Map() };
-const STRATEGY_DEPENDENT = /`(?:native|label|comment)`|<map\./;
 const EXPLAINS_PLACEHOLDERS = "Issue ID";
 
 export function axesOf(pluginRoot: string, op: string): Axis[] {
@@ -76,14 +75,16 @@ export function renderOperation(source: string, target: Target, op: string, opti
   const result = resolveOperation(adapter, op, { ...options, axis, strategy: statuses?.strategy });
   if (!result.ok) return result;
   const phases = Object.keys(statuses?.map ?? {}).map((phase) => `${phase} \`<map.${phase}>\``);
-  const strategy = statuses !== undefined && STRATEGY_DEPENDENT.test(result.text) ? `Status strategy \`${statuses.strategy}\`: ${phases.join(", ")}.\n\n` : "";
+  const strategy = statuses !== undefined && result.dependsOnPhase ? `Status strategy \`${statuses.strategy}\`: ${phases.join(", ")}.\n\n` : "";
   return { ...result, text: withNotes(fillValues(`${strategy}${result.text}`, values)) };
 }
 
 export function renderSection(source: string, target: Target, heading: string): string | undefined {
   const body = sectionBody(source, heading);
   if (body === undefined) return undefined;
-  const text = `## ${heading}\n${body.trimEnd()}\n`;
+  const strategy = target.statuses?.strategy;
+  const printed = strategy === undefined ? body : forStrategy(body, strategiesOf(source), strategy);
+  const text = `## ${heading}\n${printed.trimEnd()}\n`;
   return heading === EXPLAINS_PLACEHOLDERS ? text : withNotes(fillValues(text, target.values));
 }
 

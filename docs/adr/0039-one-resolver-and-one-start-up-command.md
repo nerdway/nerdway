@@ -46,9 +46,17 @@ leftover `## Platform` section needs a decision. On 3 the skill runs
 error leads to another platform's command.
 
 **The printed command is ready to run.** Placeholders that come from the config
-are filled in, and only the configured status strategy is printed. The
-repository of an issue and the repository of the code are different
-placeholders: `--issue-repo` changes the first one only.
+are filled in. The repository of an issue and the repository of the code are
+different placeholders: `--issue-repo` changes the first one only.
+
+**Only the configured status strategy is printed, in every operation.** A
+tracker adapter puts whatever one strategy alone needs under a `### native`,
+`### label` or `### comment` heading: in the recipes below its Operations table,
+in `## CLI` and in `## Status strategies`. A table row says what all strategies
+share and names the recipe. The resolver prints the shared text and the group of
+the configured strategy, and all groups with their headings when it reads no
+config. A command of another strategy in the Command column would be run by
+mistake, whatever a note next to it says.
 
 **A config value is untrusted input.** A config may lie in the repository, so a
 pull request can change it. A value with a character that could end a quoted
@@ -109,8 +117,10 @@ flow lists by hand only the operations of the skills it calls.
 - Every core flow of `issue-workflow` got smaller, although the flows now also
   count the tracker roles recipe, which they left out before. The old ceilings
   counted whole adapter files, so they overstate the saving. Measured on the
-  same operations with the scripts of both versions, the core reads 14 to 17
-  percent less and a phase on GitHub 4 to 12 percent less.
+  same operations with the scripts of both versions, the core reads 14 to 22
+  percent less and a phase on GitHub 8 to 16 percent less.
+- A tracker adapter repeats a list command under more than one strategy where
+  the commands differ, so the file itself is slightly longer than before.
 - A new adapter works in every core skill without a change to any of them. A
   new placeholder needs an entry in `scripts/lib/adapter-values.ts` when its
   value comes from the config.

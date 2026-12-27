@@ -92,14 +92,14 @@ const ADAPTER = `## Issue ID
 | Operation | Command | Notes |
 |-----------|---------|-------|
 | \`issue.read\` | \`tool <n> -R <REPO>\` | |
-| \`issue.create\` | \`tool create -R <REPO>\` | under \`native\` set the state |
+| \`issue.create\` | \`tool create -R <REPO>\` | then \`issue.set-status\` with \`backlog\` |
 
 ## Bugs
 
 Label in \`<CODE_REPO>\`.
 `;
 
-test("an operation that depends on the strategy says which one and its five values", () => {
+test("an operation that reads or writes a phase says which strategy applies and its five values", () => {
   const target = tracker(dual);
   const create = renderOperation(ADAPTER, target, "issue.create", { withCli: false });
   assert.ok(create.ok);

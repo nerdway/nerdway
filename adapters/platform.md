@@ -77,8 +77,10 @@ than 24):
    never fall back to another platform.
 3. **Values.** The adapter's `## Issue ID` says what each placeholder stands
    for. The strategy and map are the `statuses` block, else the adapter's
-   `## Statuses`. A value with a quote, backtick, `$`, `;`, backslash or line
-   break, or a leading `-`, goes into no command: stop and report its key.
+   `## Statuses`; skip text under the heading of another strategy
+   (`### native`, `### label`, `### comment`). A value with a quote, backtick,
+   `$`, `;`, backslash or line break, or a leading `-`, goes into no command:
+   stop and report its key.
 4. **Host.** `adapters/hosts/<host>.md`: the first of `grok-bot`, `hermes`,
    `claude-code`, `cursor` whose `## Detection` fits, else `claude-code`.
 5. **Vault.** `## Tier` of `adapters/vault/mcp.md`.

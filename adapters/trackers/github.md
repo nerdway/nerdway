@@ -33,22 +33,12 @@ confirmation-bypassing flags.
   `state` is `OPEN` or `CLOSED`; each comment carries `author.login`,
   `authorAssociation`, `createdAt` and `body`. Relations: `parent`,
   `subIssues`, `blockedBy`, `blocking` (`gh` ≥ 2.94).
-- `gh issue edit --remove-label <name>` is a no-op for a label the issue does
-  not carry, but **fails** (`'<name>' not found`, exit 1) for a label that
-  does not exist in the repo — remove only labels read from the issue.
-- `gh api repos/<REPO>/collaborators/<login>/permission --jq .permission`
-  gives the author's access to the repo: `admin`, `write` (maintainers
-  included), `read` (triage included) or `none`. It exits 1 with HTTP 404 for
-  a deleted account, and with HTTP 403 when the caller itself has no push
-  access to `<REPO>`.
 - `gh issue close` / `gh issue reopen` on an issue already in that state
   print a `!` warning and exit 0.
 - `gh label create` fails (exit 1) when the label already exists.
-- `gh issue list --label a --label b` means **a and b**; an OR over labels
-  goes through `--search 'label:"a","b"'`.
-- `gh issue list` (with `--label` or `--search`) reads a search index that
-  trails a label write by a few seconds; `gh issue view` is immediate. Read
-  one issue's phase with `issue.read-status`, never by listing.
+- `gh issue list` with a filter reads a search index that trails a write by
+  a few seconds; `gh issue view` is immediate. Read one issue's phase with
+  `issue.read-status`, never by listing.
 - **`gh issue develop` does not fail when the branch already exists** — it
   exits 0 and checks the existing branch out. Its `--list` stops showing a
   linked branch once a PR is open from it, so it cannot tell whether a branch
@@ -61,9 +51,13 @@ confirmation-bypassing flags.
 - Token scopes: a classic token from `gh auth login` needs `repo`
   (`read:org` for organisation repos). A fine-grained token needs **Issues:
   read and write**, **Contents: read and write** (`gh issue develop` creates
-  a branch) and **Pull requests: read and write**. Driving a Project Status
-  field also needs **Projects: read and write** (classic: `project` or
-  `read:project` + `write:project`).
+  a branch) and **Pull requests: read and write**.
+
+### native
+
+- Driving the Status field of a Project needs the token permission
+  **Projects: read and write** (classic: `project` or `read:project` +
+  `write:project`).
 - **Projects (v2).** `gh project list --owner <github.owner> --format json
   --limit 100` lists the owner's projects (`number`, `title`, `url`).
   `determine-platform` records `github.project` (that number) when the
@@ -75,6 +69,22 @@ confirmation-bypassing flags.
   `updateProjectV2Field` **replaces** the Status option list: every write
   must send existing options with their ids, then snapshot every item's
   Status, verify after, and re-apply.
+
+### label
+
+- `gh issue edit --remove-label <name>` is a no-op for a label the issue does
+  not carry, but **fails** (`'<name>' not found`, exit 1) for a label that
+  does not exist in the repo — remove only labels read from the issue.
+- `gh issue list --label a --label b` means **a and b**; an OR over labels
+  goes through `--search 'label:"a","b"'`.
+
+### comment
+
+- `gh api repos/<REPO>/collaborators/<login>/permission --jq .permission`
+  gives the author's access to the repo: `admin`, `write` (maintainers
+  included), `read` (triage included) or `none`. It exits 1 with HTTP 404 for
+  a deleted account, and with HTTP 403 when the caller itself has no push
+  access to `<REPO>`.
 
 ## Issue ID
 
@@ -112,11 +122,11 @@ it.
 | `issue.url` | the recipe in `## URL` | the issue link to print for the human; `url` from any issue JSON already read, else built |
 | `issue.create-branch` | the create-branch recipe below | `gh issue develop` links the branch to the issue; stops when `<branchName>` exists locally or on `origin` |
 | `issue.resolve-from-branch` | the loop below | prints `#<n>`, nothing when the branch carries no issue number |
-| `issue.list-active` | `label`: `gh issue list -R <CODE_REPO> --state open --search 'label:"<map.todo>","<map.in-progress>","<map.in-review>"' --limit 200 --json number,title,labels,url` | under `native`: the project-items recipe below, keeping issues whose Status name is `map.todo`, `map.in-progress` or `map.in-review`. Under `comment`: `gh issue list -R <CODE_REPO> --state open --limit 200 --json number,title,url` and keep the issues whose phase (`issue.read-status`) is `todo`, `in-progress` or `in-review` |
-| `issue.list-open` | `label`: `gh issue list -R <CODE_REPO> --state open --limit 200 --json number,title,labels,url` | every open issue, Backlog included, in tracker order; the phase is read as the `label` row of `## Status strategies` does (the mapped name among `labels[].name`, none → `open`, which is `backlog` under the default map); a value the map does not hold, such as `open` under a map that binds `backlog` to a label, is phase unknown and that issue is dropped. Under `native`: the project-items recipe below, keeping issues whose Status name is `map.backlog`, `map.todo`, `map.in-progress` or `map.in-review` (a closed issue is `done` and dropped). Under `comment`: the same open list, keeping the issues whose phase (`issue.read-status`) is `backlog`, `todo`, `in-progress` or `in-review` |
-| `issue.list-done` | `gh issue list -R <CODE_REPO> --state closed --search 'updated:>=<SINCE>' --limit 200 --json number,title,url` | the issues in phase `done` updated on or after `<SINCE>` (`YYYY-MM-DD`); closing and commenting both count as an update. Under `label` and `native` a closed issue is `done`. Under `comment`: `--state all` with the same search, keeping the issues whose phase (`issue.read-status`) is `done` |
-| `issue.create` | `gh issue create -R <CODE_REPO> --title "<title>" --body-file body.md` | add `--label '<map.backlog>'` only under `label` with a label (not `open`) mapped to `backlog`; `<ID>` = `#` + the last segment of the printed URL. Under `native`: then `gh project item-add <github.project> --owner <github.owner> --url <issue url>` and `issue.set-status` with `backlog` unless the new item already reads as `backlog` |
-| `issue.create-child` | `gh issue create -R <CODE_REPO> --title "<title>" --body-file body.md --parent <PARENT-n>` | native sub-issue; same `--label` rule as `issue.create`; create the parent first |
+| `issue.list-active` | the active-list recipe below | the issues in `<CODE_REPO>` whose phase is `todo`, `in-progress` or `in-review` |
+| `issue.list-open` | the open-list recipe below | every open issue in `<CODE_REPO>`, Backlog included, with its phase; a value the map does not hold is phase unknown and that issue is dropped |
+| `issue.list-done` | the done-list recipe below | the issues in phase `done` updated on or after `<SINCE>` (`YYYY-MM-DD`); closing and commenting both count as an update |
+| `issue.create` | `gh issue create -R <CODE_REPO> --title "<title>" --body-file body.md` | `<ID>` = `#` + the last segment of the printed URL; the backlog recipe below gives the new issue its phase |
+| `issue.create-child` | `gh issue create -R <CODE_REPO> --title "<title>" --body-file body.md --parent <PARENT-n>` | native sub-issue; create the parent first; the backlog recipe below gives the new issue its phase |
 | `issue.add-blocked-by` | `gh api --method POST repos/<REPO>/issues/<n>/dependencies/blocked_by -F issue_id="$(gh api repos/<REPO>/issues/<m> --jq .id)"` | `#<n>` is blocked by `#<m>`; native issue dependencies, read back as `blockedBy` by `issue.read-relations`; `issue_id` takes the blocking issue's database `id`, not its number |
 | `issue.update-description` | `gh issue edit <n> -R <REPO> --body-file body.md` | replaces the whole body |
 | `issue.set-status` | the write recipe of the resolved strategy in `## Status strategies` | writes a canonical phase; never `in-progress` on the agent's own initiative |
@@ -180,32 +190,6 @@ gh project field-list <github.project> --owner <github.owner> --format json \
   | jq -r '.fields[] | select(.name == "Status") | .options[]?.name'
 ```
 
-Project-items recipe for `issue.list-active` / `issue.list-open` under
-`native` — paginate while `hasNextPage` is true. Keep items whose
-`content` is an Issue in `<CODE_REPO>` (drop pull requests and draft
-issues). Closed issues are `done` and never listed.
-
-```bash
-gh api graphql -f owner="<github.owner>" -F number=<github.project> -f query='
-query($owner: String!, $number: Int!, $cursor: String) {
-  organization(login: $owner) {
-    projectV2(number: $number) {
-      items(first: 100, after: $cursor) {
-        nodes {
-          content { ... on Issue { number title url state repository { nameWithOwner } } }
-          fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
-        }
-        pageInfo { hasNextPage endCursor }
-      }
-    }
-  }
-}'
-```
-
-If the organisation field is null, repeat the query with `user(login:
-$owner)` in place of `organization`. Filter `repository.nameWithOwner ==
-"<CODE_REPO>"`.
-
 Status-option create recipe for `status.create` — only with the user's
 consent, one option per call, never a trial write. `<name>` is the option
 to add (e.g. `In Review`). `<color>` is one of `GRAY`, `BLUE`, `GREEN`,
@@ -261,6 +245,95 @@ again. Do not retry.
    `gh project item-edit --id <item-id> --project-id <project-id> --field-id <field-id> --single-select-option-id <optionId>`
    once per lost item. Diff the snapshot against the re-read; a mismatch
    after re-apply is a failure — stop and report it.
+
+Closed-issues recipe — a closed issue is `done`:
+
+```bash
+gh issue list -R <CODE_REPO> --state closed --search 'updated:>=<SINCE>' --limit 200 --json number,title,url
+```
+
+### native
+
+Active-list recipe — the project-items recipe below, keeping the issues whose
+Status name is `<map.todo>`, `<map.in-progress>` or `<map.in-review>`.
+
+Open-list recipe — the project-items recipe below, keeping the issues whose
+Status name is `<map.backlog>`, `<map.todo>`, `<map.in-progress>` or
+`<map.in-review>`.
+
+Project-items recipe for `issue.list-active` / `issue.list-open` — paginate
+while `hasNextPage` is true. Keep items whose `content` is an Issue in
+`<CODE_REPO>` (drop pull requests and draft issues). Closed issues are `done`
+and never listed.
+
+```bash
+gh api graphql -f owner="<github.owner>" -F number=<github.project> -f query='
+query($owner: String!, $number: Int!, $cursor: String) {
+  organization(login: $owner) {
+    projectV2(number: $number) {
+      items(first: 100, after: $cursor) {
+        nodes {
+          content { ... on Issue { number title url state repository { nameWithOwner } } }
+          fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
+        }
+        pageInfo { hasNextPage endCursor }
+      }
+    }
+  }
+}'
+```
+
+If the organisation field is null, repeat the query with `user(login:
+$owner)` in place of `organization`. Filter `repository.nameWithOwner ==
+"<CODE_REPO>"`.
+
+Done-list recipe — the closed-issues recipe.
+
+Backlog recipe — run
+`gh project item-add <github.project> --owner <github.owner> --url <issue url>`,
+then `issue.set-status` with `backlog` unless the new item already reads as
+`backlog`.
+
+### label
+
+Active-list recipe:
+
+```bash
+gh issue list -R <CODE_REPO> --state open --search 'label:"<map.todo>","<map.in-progress>","<map.in-review>"' --limit 200 --json number,title,labels,url
+```
+
+Open-list recipe — in tracker order; as in `issue.read-status`, the value is
+the mapped name among `labels[].name`, none → `open`:
+
+```bash
+gh issue list -R <CODE_REPO> --state open --limit 200 --json number,title,labels,url
+```
+
+Done-list recipe — the closed-issues recipe.
+
+Backlog recipe — add `--label '<map.backlog>'` to the create command, unless
+that value is `open`.
+
+### comment
+
+Active-list recipe — keep the issues whose phase (`issue.read-status`) is
+`todo`, `in-progress` or `in-review`:
+
+```bash
+gh issue list -R <CODE_REPO> --state open --limit 200 --json number,title,url
+```
+
+Open-list recipe — the active-list recipe, keeping the issues whose phase is
+`backlog`, `todo`, `in-progress` or `in-review`.
+
+Done-list recipe — keep the issues whose phase (`issue.read-status`) is
+`done`:
+
+```bash
+gh issue list -R <CODE_REPO> --state all --search 'updated:>=<SINCE>' --limit 200 --json number,title,url
+```
+
+Backlog recipe — nothing to add: an issue without a marker reads as `backlog`.
 
 ## Children on close
 

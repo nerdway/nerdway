@@ -63,7 +63,7 @@
         "adapters/tracker-roles.md",
         "skills/issue-workflow/readiness-description-template.md"
       ],
-      "ceiling": 14850
+      "ceiling": 13959
     },
     {
       "id": "issue-workflow/linear+github",
@@ -74,7 +74,7 @@
         "adapters/tracker-roles.md",
         "skills/issue-workflow/readiness-description-template.md"
       ],
-      "ceiling": 12100
+      "ceiling": 12058
     },
     {
       "id": "issue-workflow/gitlab+gitlab",
@@ -85,7 +85,7 @@
         "adapters/tracker-roles.md",
         "skills/issue-workflow/readiness-description-template.md"
       ],
-      "ceiling": 14003
+      "ceiling": 13523
     },
     {
       "id": "issue-workflow/jira+github",
@@ -96,7 +96,7 @@
         "adapters/tracker-roles.md",
         "skills/issue-workflow/readiness-description-template.md"
       ],
-      "ceiling": 13581
+      "ceiling": 13424
     },
     {
       "id": "issue-workflow/ado+ado",
@@ -107,7 +107,7 @@
         "adapters/tracker-roles.md",
         "skills/issue-workflow/readiness-description-template.md"
       ],
-      "ceiling": 15709
+      "ceiling": 15365
     },
     {
       "id": "issue-workflow/github+github/planning",
@@ -126,7 +126,7 @@
         "page.bump-updated",
         "log.append"
       ],
-      "ceiling": 20840
+      "ceiling": 19949
     },
     {
       "id": "issue-workflow/github+github/implementation",
@@ -145,7 +145,7 @@
         "page.bump-updated",
         "log.append"
       ],
-      "ceiling": 21216
+      "ceiling": 20350
     },
     {
       "id": "issue-workflow/github+github/review",
@@ -164,7 +164,7 @@
         "page.bump-updated",
         "log.append"
       ],
-      "ceiling": 19121
+      "ceiling": 18230
     },
     {
       "id": "issue-workflow/github+github/close-out",
@@ -192,7 +192,7 @@
         "page.bump-updated",
         "log.append"
       ],
-      "ceiling": 18402
+      "ceiling": 17511
     }
   ]
 }

@@ -43,10 +43,27 @@ extension. Pass `--organization <ORG>` on every command and `--project
   (`{project}/_apis/wit/workItems/${type}`); updates that need a JSON Patch
   `replace` go through `--area wit --resource batch` (`_apis/wit/$batch`),
   one request per item.
-- `az boards work-item update --fields "System.Tags=<tags>"` **adds** tags and
-  never removes one, so tag removal is a `replace` through the batch route.
-  ADO creates a project tag the first time a work item carries it; the tags
-  API (`--resource tags`) lists, renames and deletes, but has no create.
+- Comments exist only on the preview API: `az devops invoke --area wit
+  --resource comments --api-version 7.1-preview`. `POST` with
+  `--query-parameters format=markdown` stores markdown; without it the
+  comment is HTML. Each comment carries `id`, `format` (`markdown` or `html`),
+  `text`, `createdDate` and `createdBy.uniqueName`. `GET` pages at most 200
+  comments (`$top=200`); a `continuationToken` in the response names the
+  next page. ADO also posts its own comments (e.g. `Completing Pull Request
+  3 and updating the associated work items.`).
+- A PR whose description contains `Fixes #<n>` moves `<n>` to its
+  `Completed` state when the PR completes; a PR merely linked with
+  `--work-items` does not.
+- Parent links: an item has at most one `Parent`
+  (`System.LinkTypes.Hierarchy-Reverse`); a second one fails with
+  `TF201036`. Creating a child whose parent does not exist fails with
+  `TF401232` and creates nothing.
+- Auth: `az login` or `az devops login` with a PAT holding **Work Items
+  (Read, write & manage)**, **Code (Read & write)** and **Project and Team
+  (Read)**; team admin rights are needed only to add board columns.
+
+### native
+
 - The board column lives in a per-board field
   `WEF_<guid>_Kanban.Column`, named by `fields.columnField.referenceName` of
   the board (`--area work --resource boards`). `System.BoardColumn` is
@@ -64,24 +81,13 @@ extension. Pass `--organization <ORG>` on every command and `--project
   can sit between `New` and `Active` on the stock Agile process.
 - A team created after the project has no board until its backlog iteration
   is set; `work/boards` then fails with HTTP 500.
-- Comments exist only on the preview API: `az devops invoke --area wit
-  --resource comments --api-version 7.1-preview`. `POST` with
-  `--query-parameters format=markdown` stores markdown; without it the
-  comment is HTML. Each comment carries `id`, `format` (`markdown` or `html`),
-  `text`, `createdDate` and `createdBy.uniqueName`. `GET` pages at most 200
-  comments (`$top=200`); a `continuationToken` in the response names the
-  next page. ADO also posts its own comments (e.g. `Completing Pull Request
-  3 and updating the associated work items.`).
-- A PR whose description contains `Fixes #<n>` moves `<n>` to its
-  `Completed` state (and so the `Closed` column) when the PR completes; a PR
-  merely linked with `--work-items` does not.
-- Parent links: an item has at most one `Parent`
-  (`System.LinkTypes.Hierarchy-Reverse`); a second one fails with
-  `TF201036`. Creating a child whose parent does not exist fails with
-  `TF401232` and creates nothing.
-- Auth: `az login` or `az devops login` with a PAT holding **Work Items
-  (Read, write & manage)**, **Code (Read & write)** and **Project and Team
-  (Read)**; team admin rights are needed only to add board columns.
+
+### label
+
+- `az boards work-item update --fields "System.Tags=<tags>"` **adds** tags and
+  never removes one, so tag removal is a `replace` through the batch route.
+  ADO creates a project tag the first time a work item carries it; the tags
+  API (`--resource tags`) lists, renames and deletes, but has no create.
 
 ## Issue ID
 
@@ -121,21 +127,21 @@ it.
 | `issue.list-active` | the active-list recipe below | work items of `<PROJECT>` whose phase is `todo`, `in-progress` or `in-review` |
 | `issue.list-open` | the open-list recipe below | every open work item of `<PROJECT>`, Backlog included, with its phase; a value the map does not hold is phase unknown and that item is dropped |
 | `issue.list-done` | the done-list recipe below | work items of `<PROJECT>` in phase `done` changed on or after `<SINCE>` (`YYYY-MM-DD`); a comment counts as a change |
-| `issue.create` | the create recipe below | a `<TYPE>` work item with a markdown description on `<TEAM>`'s area; under `native` run `issue.set-status` with `backlog` afterwards unless the new item already reads as `backlog` |
+| `issue.create` | the create recipe below | a `<TYPE>` work item with a markdown description on `<TEAM>`'s area; run `issue.set-status` with `backlog` afterwards unless the new item already reads as `backlog` |
 | `issue.create-child` | the create recipe below with the parent link | `<PARENT-n>` must be a work item of `<PROJECT>` (read it first); create the parent first |
 | `issue.add-blocked-by` | `az boards work-item relation add --organization <ORG> --id <n> --relation-type Predecessor --target-id <m> -o none` | `<n>` is blocked by `<m>`: `<m>` becomes its predecessor (`System.LinkTypes.Dependency-Reverse`), shown on both work items; `<m>` must be a work item of `<PROJECT>` |
 | `issue.update-description` | the update-description recipe below | replaces the whole description and keeps it markdown |
 | `issue.set-status` | the write recipe of the resolved strategy in `## Status strategies` | writes a canonical phase; never `in-progress` on the agent's own initiative |
 | `issue.comment` | the comment recipe below | markdown body |
 | `issue.relate` | `az boards work-item relation add --organization <ORG> --id <n> --relation-type Related --target-id <m> -o none` | a `Related` link, shown on both work items; `<m>` must be a work item of `<PROJECT>` |
-| `status.list` | the board recipe below — `columns[].name` | under `native` the phases are the columns of `<BOARD>`, not work item states |
+| `status.list` | the board recipe below — `columns[].name` | the columns of `<BOARD>`, not work item states |
 | `label.list` | `az devops invoke --organization <ORG> --area wit --resource tags --route-parameters project="<PROJECT>" --api-version 7.1-preview -o json` | the tags already used in the project; names in `.value[].name` |
 | `label.create` | — | ADO has no tag create: a tag appears the first time a work item carries it. `board-setup` asks for consent to the tags as it would for labels, and the first `issue.set-status` of that phase creates the tag |
 | `board.rights` | the rights recipe below | `{ native, label, reason }`: `native` yes when the viewer is a team admin of `<TEAM>`; `label` is `yes` — tags need no admin |
 | `status.create` | the add-columns recipe below | add missing board columns with one `PUT`; moved here from `bind-statuses`. Only with the user's consent |
 
 Board recipe — the column field, the columns and their state per work item
-type; every `native` recipe starts from it:
+type; the column recipes start from it:
 
 ```bash
 az devops invoke --organization <ORG> --area work --resource boards \
@@ -233,46 +239,6 @@ n=$(git branch --show-current | grep -oE '^[0-9]+')
   | jq -e '.fields["System.TeamProject"] == "<PROJECT>"' >/dev/null && echo "#$n"
 ```
 
-Active-list recipe for `issue.list-active`. Under `native`, with `<FIELD>`
-the board recipe's `field`:
-
-```bash
-az boards query --organization <ORG> --project "<PROJECT>" -o json \
-  --wiql "SELECT [System.Id], [System.Title], [<FIELD>] FROM WorkItems WHERE [System.TeamProject] = '<PROJECT>' AND [<FIELD>] IN ('<map.todo>', '<map.in-progress>', '<map.in-review>')" \
-  | jq '[.[] | {id, title: .fields["System.Title"], column: .fields["<FIELD>"]}]'
-```
-
-Under `label` the `WHERE` reads `[System.TeamProject] = '<PROJECT>' AND
-([System.Tags] CONTAINS '<map.todo>' OR [System.Tags] CONTAINS
-'<map.in-progress>' OR [System.Tags] CONTAINS '<map.in-review>')`, then keep
-the items whose phase (`issue.read-status`) is one of the three. Under
-`comment` it reads `[System.TeamProject] = '<PROJECT>' AND
-[System.WorkItemType] = '<TYPE>'`, with the same phase filter.
-
-Open-list recipe for `issue.list-open` — the active-list recipe with the
-`backlog` value added, in the order the query returns. Under `native` the
-`IN` list reads `('<map.backlog>', '<map.todo>', '<map.in-progress>',
-'<map.in-review>')`; a column the map does not hold is phase unknown and
-never matches. Under `label` and under `comment` the `WHERE` is the one of
-the active-list recipe's `comment` branch, `[System.TeamProject] =
-'<PROJECT>' AND [System.WorkItemType] = '<TYPE>'`, since a `backlog` item
-carries no tag to search for; then keep the items whose phase
-(`issue.read-status`) is `backlog`, `todo`, `in-progress` or `in-review`,
-which drops the completed ones.
-
-Done-list recipe for `issue.list-done`. Under `native`, with `<FIELD>` the
-board recipe's `field`:
-
-```bash
-az boards query --organization <ORG> --project "<PROJECT>" -o json \
-  --wiql "SELECT [System.Id], [System.Title] FROM WorkItems WHERE [System.TeamProject] = '<PROJECT>' AND [<FIELD>] = '<map.done>' AND [System.ChangedDate] >= '<SINCE>'" \
-  | jq '[.[] | {id, title: .fields["System.Title"]}]'
-```
-
-Under `label` and under `comment` the `WHERE` reads `[System.TeamProject] =
-'<PROJECT>' AND [System.WorkItemType] = '<TYPE>' AND [System.ChangedDate] >=
-'<SINCE>'`, then keep the items whose phase (`issue.read-status`) is `done`.
-
 Create recipe for `issue.create` and `issue.create-child`. `<TEAM>`'s
 default area puts the item on its board; with no `ado.team` drop the
 `AreaPath` entry and the item lands on the project's root area:
@@ -324,6 +290,67 @@ az devops invoke --organization <ORG> --area wit --resource comments \
   --route-parameters project="<PROJECT>" workItemId=<n> --query-parameters format=markdown \
   --http-method POST --in-file comment.json --api-version 7.1-preview -o json | jq '{id, createdDate}'
 ```
+
+All-items recipe — every work item of the type `<TYPE>`:
+
+```bash
+az boards query --organization <ORG> --project "<PROJECT>" -o json \
+  --wiql "SELECT [System.Id], [System.Title] FROM WorkItems WHERE [System.TeamProject] = '<PROJECT>' AND [System.WorkItemType] = '<TYPE>'" \
+  | jq '[.[] | {id, title: .fields["System.Title"]}]'
+```
+
+### native
+
+Active-list recipe — `<FIELD>` is the `field` of the board recipe:
+
+```bash
+az boards query --organization <ORG> --project "<PROJECT>" -o json \
+  --wiql "SELECT [System.Id], [System.Title], [<FIELD>] FROM WorkItems WHERE [System.TeamProject] = '<PROJECT>' AND [<FIELD>] IN ('<map.todo>', '<map.in-progress>', '<map.in-review>')" \
+  | jq '[.[] | {id, title: .fields["System.Title"], column: .fields["<FIELD>"]}]'
+```
+
+Open-list recipe — the active-list recipe with `'<map.backlog>'` added first
+to the `IN` list, in the order the query returns. A column the map does not
+hold never matches.
+
+Done-list recipe — `<FIELD>` is the `field` of the board recipe:
+
+```bash
+az boards query --organization <ORG> --project "<PROJECT>" -o json \
+  --wiql "SELECT [System.Id], [System.Title] FROM WorkItems WHERE [System.TeamProject] = '<PROJECT>' AND [<FIELD>] = '<map.done>' AND [System.ChangedDate] >= '<SINCE>'" \
+  | jq '[.[] | {id, title: .fields["System.Title"]}]'
+```
+
+### label
+
+Active-list recipe — keep the items whose phase (`issue.read-status`) is
+`todo`, `in-progress` or `in-review`:
+
+```bash
+az boards query --organization <ORG> --project "<PROJECT>" -o json \
+  --wiql "SELECT [System.Id], [System.Title] FROM WorkItems WHERE [System.TeamProject] = '<PROJECT>' AND ([System.Tags] CONTAINS '<map.todo>' OR [System.Tags] CONTAINS '<map.in-progress>' OR [System.Tags] CONTAINS '<map.in-review>')" \
+  | jq '[.[] | {id, title: .fields["System.Title"]}]'
+```
+
+Open-list recipe — a `backlog` item may carry no tag, so run the all-items
+recipe and keep the items whose phase (`issue.read-status`) is `backlog`,
+`todo`, `in-progress` or `in-review`.
+
+Done-list recipe — the all-items recipe with
+`AND [System.ChangedDate] >= '<SINCE>'` added to the `WHERE`; keep the items
+whose phase (`issue.read-status`) is `done`.
+
+### comment
+
+Active-list recipe — run the all-items recipe and keep the items whose phase
+(`issue.read-status`) is `todo`, `in-progress` or `in-review`.
+
+Open-list recipe — run the all-items recipe and keep the items whose phase
+(`issue.read-status`) is `backlog`, `todo`, `in-progress` or `in-review`.
+
+Done-list recipe — the all-items recipe with
+`AND [System.ChangedDate] >= '<SINCE>'` added to the `WHERE`; keep the items
+whose phase (`issue.read-status`) is `done`.
 
 ## Children on close
 

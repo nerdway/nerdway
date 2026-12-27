@@ -9,7 +9,7 @@ A skill no longer works out by itself which tracker, code host, wiki and agent h
 - The platform is read only from the nerdway config. If a project has it only on its wiki page, run `/nerdway:determine-platform` there once; it reads the page and saves the platform to the config.
 - If you allowed `skill-extensions.ts load` in your agent's permissions, allow `skill-start.ts` and `adapter-op.ts` as well. Both only print text.
 - A config value that could change a command, such as one with a quote, `$(` or a line break, is left out of the printed command, with a note that names it. A config file inside a repository can be changed by a pull request, so its values are not trusted.
-- Only the way your project tracks statuses is printed, not all three. By our estimate `issue-workflow` reads about 15 percent less text for the same operations, before the files of a phase are added.
+- Only the way your project tracks statuses is printed, not all three, also in the commands that list and create issues. By our estimate `issue-workflow` reads 14 to 22 percent less text for the same operations, depending on the tracker, before the files of a phase are added.
 - An agent without a shell follows one short recipe, *By hand* in `adapters/platform.md`, instead of rules spread over the skills.
 
 [Upgrading](docs/UPGRADING.md#01100-one-start-up-command-and-the-platform-only-from-the-config) has the steps. The reasons are in [ADR-0039](docs/adr/0039-one-resolver-and-one-start-up-command.md).

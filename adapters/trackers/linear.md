@@ -62,11 +62,11 @@ candidate resolves, stop and ask the user for the ID — never guess it.
 | `issue.url` | the recipe in `## URL` | the issue link to print for the human; `<workspace>` from `project.list` when `url` is empty |
 | `issue.create-branch` | `git checkout -b <branchName>` | from the current checkout, which the caller has already put on `<base>`; `<branchName>` from `issue.read-branch`; fails when the branch exists |
 | `issue.resolve-from-branch` | the loop below | prints the first candidate that resolves, nothing when none does |
-| `issue.list-active` | `linearis issues list --team <KEY> --project "<PROJECT>" --status '<map.todo>,<map.in-progress>,<map.in-review>' --fields nodes.identifier,nodes.title,nodes.state.name` | the project's active board; under `comment` drop `--status` and keep the issues whose phase (`issue.read-status`) is `todo`, `in-progress` or `in-review` |
-| `issue.list-open` | `linearis issues list --team <KEY> --project "<PROJECT>" --status '<map.backlog>,<map.todo>,<map.in-progress>,<map.in-review>' --fields nodes.identifier,nodes.title,nodes.state.name` | every open issue of the project, Backlog included, in tracker order with its phase from `state.name`; a state the map does not hold, such as `Canceled`, is phase unknown and never listed; under `comment` drop `--status` and keep the issues whose phase (`issue.read-status`) is `backlog`, `todo`, `in-progress` or `in-review` |
-| `issue.list-done` | `linearis issues list --team <KEY> --project "<PROJECT>" --status '<map.done>' --updated-after <SINCE> --limit 200 --fields nodes.identifier,nodes.title,nodes.url` | the issues in phase `done` updated on or after `<SINCE>` (`YYYY-MM-DD`); completing an issue updates it. Under `comment` drop `--status` and keep the issues whose phase (`issue.read-status`) is `done` |
-| `issue.create` | `linearis issues create "<title>" --team <KEY> --project "<PROJECT>" --status '<map.backlog>' --description "$(cat body.md)"` | under `comment` use `--status 'Backlog'`; pass it explicitly so the team default cannot override it; the JSON carries `.identifier`, no URL |
-| `issue.create-child` | `linearis issues create "<title>" --team <KEY> --project "<PROJECT>" --parent-ticket <PARENT-ID> --status '<map.backlog>' --description "$(cat body.md)"` | the same state as `issue.create`; create the parent first and read its `.identifier` |
+| `issue.list-active` | `linearis issues list --team <KEY> --project "<PROJECT>" --fields nodes.identifier,nodes.title,nodes.state.name` with the active-list recipe below | the issues whose phase is `todo`, `in-progress` or `in-review` |
+| `issue.list-open` | `linearis issues list --team <KEY> --project "<PROJECT>" --fields nodes.identifier,nodes.title,nodes.state.name` with the open-list recipe below | every open issue of the project, Backlog included, in tracker order with its phase |
+| `issue.list-done` | `linearis issues list --team <KEY> --project "<PROJECT>" --updated-after <SINCE> --limit 200 --fields nodes.identifier,nodes.title,nodes.url` with the done-list recipe below | the issues in phase `done` updated on or after `<SINCE>` (`YYYY-MM-DD`); completing an issue updates it |
+| `issue.create` | `linearis issues create "<title>" --team <KEY> --project "<PROJECT>" --description "$(cat body.md)"` with the backlog recipe's `--status` | passed so the team default cannot override it; the JSON carries `.identifier`, no URL |
+| `issue.create-child` | `linearis issues create "<title>" --team <KEY> --project "<PROJECT>" --parent-ticket <PARENT-ID> --description "$(cat body.md)"` with the backlog recipe's `--status` | the same state as `issue.create`; create the parent first and read its `.identifier` |
 | `issue.add-blocked-by` | `linearis issues update <ID> --blocked-by <OTHER-ID>` | `<ID>` is blocked by `<OTHER-ID>`; a native relation shown on both issues, read back by `issue.read-relations` |
 | `issue.update-description` | `linearis issues update <ID> --description "$(cat body.md)"` | replaces the whole description |
 | `issue.set-status` | the write recipe of the resolved strategy in `## Status strategies` | writes a canonical phase; never `in-progress` on the agent's own initiative |
@@ -116,6 +116,33 @@ done
 → report it and stop, no tracker write. All five present → bind the
 adapter default map through `bind-statuses`. Never call
 `workflowStateCreate`.
+
+### native
+
+Active-list recipe — add
+`--status '<map.todo>,<map.in-progress>,<map.in-review>'`.
+
+Open-list recipe — add
+`--status '<map.backlog>,<map.todo>,<map.in-progress>,<map.in-review>'`. The
+phase is read from `state.name`; a state the map does not hold, such as
+`Canceled`, is phase unknown and never listed.
+
+Done-list recipe — add `--status '<map.done>'`.
+
+Backlog recipe — add `--status '<map.backlog>'`.
+
+### comment
+
+Active-list recipe — keep the issues whose phase (`issue.read-status`) is
+`todo`, `in-progress` or `in-review`.
+
+Open-list recipe — keep the issues whose phase (`issue.read-status`) is
+`backlog`, `todo`, `in-progress` or `in-review`.
+
+Done-list recipe — keep the issues whose phase (`issue.read-status`) is
+`done`.
+
+Backlog recipe — add `--status 'Backlog'`.
 
 ## Children on close
 

@@ -2,6 +2,20 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.111.0
+
+A new skill, `/nerdway:nerd-autopilot`, takes many issues from open to merged on Claude Code without asking you anything. Give it issue IDs or an epic, or start it without arguments for every open issue in Backlog or Todo. Starting it is your approval for the whole run, merges included.
+
+- Each issue runs on its own subagent with the stages of `auto-issue-mode`, one issue at a time. The main conversation holds only the queue and short reports.
+- The agent answers the open questions of an issue with the option it recommends and marks each answer on the issue as its own. When a decision cannot be undone, breaks compatibility, or changes the goal or scope, the issue is put aside with the question in a comment, and the run goes on.
+- Bugs found on the way are filed as issues, urgent ones first in the queue. A security hole is not filed unless the repository is known to be private; it is in the final report.
+- The run ends after three failures in a row or when the default branch is broken and cannot be repaired. An interrupted run continues in the same order when you start the skill again without arguments.
+- The four-axis review now also runs from a Claude Code subagent, which has no `Workflow` tool, and its reducer is found in every repository. Until now that path named only Cursor's tool, and its commands worked only inside the nerdway repository.
+
+Read [the user guide](docs/USER-GUIDE.md#nerd-autopilot---many-issues-without-a-question) before you leave a run alone: a permission prompt stops it until you answer. The reasons are in [ADR-0040](docs/adr/0040-autopilot-runs-many-issues-without-asking.md).
+
+[#143](https://github.com/nerdway/nerdway/issues/143)
+
 ## 0.110.0
 
 A skill no longer works out by itself which tracker, code host, wiki and agent host your project uses. One command tells it at the start, and a second one gives it each tracker or code host command ready to run, with your repository, project and status names filled in. Before, the agent read those rules in every skill and replaced the placeholders on its own, and could pick the wrong platform or a wrong value.

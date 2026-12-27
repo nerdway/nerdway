@@ -5,7 +5,8 @@
 // already has it.
 // It only prints; nothing here runs an operation.
 
-import { hasRecipes, sectionBody, tableRows, UNSUPPORTED } from "../types/workflow-graph.ts";
+import { supportedStrategies } from "../types/platform-config.ts";
+import { sectionBody, tableRows, UNSUPPORTED } from "../types/workflow-graph.ts";
 
 export const AXES = ["trackers", "vcs", "vault", "hosts"] as const;
 export type Axis = (typeof AXES)[number];
@@ -97,14 +98,14 @@ export interface ResolveOptions {
 
 const STRATEGIES = "Status strategies";
 
-function strategySection(body: string, strategy: string): string | undefined {
+function strategySection(source: string, body: string, strategy: string): string | undefined {
+  if (!supportedStrategies(source).includes(strategy)) return undefined;
   const [shared, ...subsections] = body.split(/^(?=### )/m);
   const lines = shared.trimEnd().split("\n");
   const tableStart = lines.findIndex((line) => line.startsWith("|"));
-  const row = lines.find((line) => line.startsWith(`| \`${strategy}\` |`));
-  if (row === undefined || !hasRecipes(tableRows([...lines.slice(tableStart, tableStart + 2), row].join("\n"))[0])) return undefined;
+  const row = lines.filter((line) => line.startsWith(`| \`${strategy}\` |`));
   const own = subsections.find((text) => text.startsWith(`### ${strategy}\n`))?.replace(/^.*\n+/, "");
-  return [...lines.slice(0, tableStart + 2), row, ...(own === undefined ? [] : ["", own.trimEnd()])].join("\n");
+  return [...lines.slice(0, tableStart + 2), ...row, ...(own === undefined ? [] : ["", own.trimEnd()])].join("\n");
 }
 
 export function resolveOperation(adapter: ParsedAdapter, op: string, options: ResolveOptions): Resolution {
@@ -146,7 +147,7 @@ export function resolveOperation(adapter: ParsedAdapter, op: string, options: Re
         sections.set(heading, body);
         continue;
       }
-      const printed = options.strategy === undefined ? body : strategySection(body, options.strategy);
+      const printed = options.strategy === undefined ? body : strategySection(adapter.source, body, options.strategy);
       if (printed === undefined) return { ok: false, error: `strategy ${options.strategy} is not supported by this adapter` };
       sections.set(heading, printed);
       queue.push(printed);

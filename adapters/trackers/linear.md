@@ -184,8 +184,7 @@ map:
 
 ## Status strategies
 
-Linear has no open/closed flag separate from its states. `<value>` is `map[<phase>]`; the value read back is looked up in
-the map.
+`<value>` is `map[<phase>]`; the value read back is looked up in the map.
 
 | Strategy | Read | Write |
 |----------|------|-------|
@@ -195,12 +194,12 @@ the map.
 
 ## Author check
 
-`linearis` prints no creator and marks no guests. So only two kinds of author
-may write: the signed-in account (`linearis auth status`, `user.id`) and the
-owners of the team, who cannot be guests (`linearis teams members <KEY>`,
-`owner` true). `linearis issues list --team <KEY> --project "<PROJECT>"
---creator <user id> --limit 250 --fields nodes.identifier,pageInfo` lists the
-issues of one; while `pageInfo.hasNextPage` is true, repeat with
+`linearis` prints no creator and marks no guests; who edited a description is
+unseen. Only two kinds of author may write: the signed-in account
+(`linearis auth status`, `user.id`) and the team's owners, never guests
+(`linearis teams members <KEY>`, `owner` true).
+`linearis issues list --team <KEY> --project "<PROJECT>" --creator <user id> --limit 250 --fields nodes.identifier,pageInfo`
+lists the issues of one; while `pageInfo.hasNextPage` is true, repeat with
 `--after <endCursor>`. A comment has `user.id`. Nobody else can be confirmed.
 
 ## Bugs

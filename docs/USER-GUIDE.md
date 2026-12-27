@@ -397,6 +397,15 @@ How the author is checked depends on the tracker, and an author who cannot be co
 
 So on Linear and Jira name the issues your colleagues wrote.
 
+Some people may change an issue they did not write, although they have no write access to the code: the Moderate role on GitHub, Planner and Reporter on GitLab. So on both nerdway also checks who last edited the title and who last edited the description, and skips the issue when one of them has no write access or cannot be confirmed. It looks once, when it fills the queue, and only at the last edit of each.
+
+On the other trackers it does not see an edit:
+
+- **Linear and Jira:** nerdway's commands do not show who changed a description. Anybody who may edit your issue can change what the run does.
+- **Azure DevOps:** everybody who may edit a work item counts anyway. Only an edit by a service account goes unnoticed.
+
+Where people you do not trust may edit issues, read the issues first and start the run with their IDs.
+
 **What it does not decide.** When a decision cannot be undone, breaks compatibility, or changes the goal or scope of the issue, the run puts the issue aside. A comment headed `## Parked issue` holds the question and its options. Answer in a comment below it, from an account that can write to the project; an answer from anybody else, or from an author nerdway cannot check, leaves the issue parked. Then start the skill with that ID, or start it without IDs when the issue is still in Backlog or Todo.
 
 **Bugs on the way.** A bug that breaks the default branch, stops an issue of the run, loses data or opens a security hole goes to the front of the queue. Other bugs wait in the backlog. An issue that a bug stopped gets one more try after the bug is merged. A security hole is filed only when the repository is known to be private. Otherwise you find it in the final report and in the queue file, and nowhere else. nerdway cannot read the visibility of a repository yet, so for now expect it there.

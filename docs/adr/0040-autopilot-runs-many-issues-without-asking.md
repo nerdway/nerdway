@@ -50,11 +50,23 @@ as one who may not write.
   bug only when its author may write; otherwise the run files its own and names
   the other one in it. The queue command refuses an issue that is not confirmed.
 - Every tracker adapter has one section, `## Author check`, that says who may
-  write. The check runs once per author. GitHub gives the permission and GitLab
+  write. The check runs once per person. GitHub gives the permission and GitLab
   the access level. Azure DevOps lets only members who may edit work items write
   there. `linearis` shows neither a creator nor a guest, so on Linear only the
   signed-in account and the owners of the team are confirmed; `acli` reads
   nobody's rights, so on Jira only the signed-in account is.
+- The author alone is not enough where somebody without write access may edit
+  the issue of another person: the Moderate role on GitHub, Planner and
+  Reporter on GitLab. There the last editors of the title and of the
+  description must be confirmed too, with one call per issue. The other
+  trackers are left with a known limit. Neither `linearis` nor `acli` shows who
+  changed a description, so whoever may edit a trusted issue on Linear or Jira
+  steers the run. On Azure DevOps everybody who may edit a work item counts as
+  an author already, so only the edit of a service account goes unseen; the
+  history of the work item would show it, at one more call for each issue.
+- The check covers the last edit of each and runs once, when the queue is
+  filled. An earlier edit by an outsider, one made during the run and an edited
+  comment are not noticed.
 
 **Starting the skill is the consent to the whole run.** Only the user can start
 it. The start covers the recommended answers, every phase, every merge and the

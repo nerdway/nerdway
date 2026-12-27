@@ -486,8 +486,8 @@ Any author counts, for the reason in `## Author check`.
 ## Author check
 
 The author is `System.CreatedBy`, or `createdBy` of a comment. A person counts
-without a call: even in a public project only members who may edit work items,
-Stakeholders included, create or comment on one. A service account does not.
+without a call: only members who may edit work items, Stakeholders included,
+create, edit or comment on one. A service account does not; its edit is unseen.
 
 ## Bugs
 

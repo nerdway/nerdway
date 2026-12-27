@@ -111,7 +111,7 @@ export interface Step {
 const FAILURE_LIMIT = 3;
 const NOT_STARTED: readonly string[] = ["backlog", "todo"];
 const CLEARED: readonly string[] = ["merged", "done"];
-const OUTSIDER = "its author is not confirmed to have write access to the project";
+const OUTSIDER = "its author or last editor is not confirmed to have write access to the project";
 const IN_WORK: readonly string[] = ["in-progress", "in-review"];
 
 function mayRun(phase: IssueFact["phase"], ownsWork: boolean): boolean {

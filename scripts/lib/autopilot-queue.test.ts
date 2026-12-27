@@ -44,7 +44,7 @@ test("selection: an issue listed twice runs once", () => {
   assert.deepEqual(ids(start([issue("#5", "todo"), issue("#5", "todo")])), ["#5"]);
 });
 
-const OUTSIDER = "its author is not confirmed to have write access to the project";
+const OUTSIDER = "its author or last editor is not confirmed to have write access to the project";
 const standing = (state: QueueState): [string, string, string | undefined][] => summary(state).issues.map(({ id, status, reason }) => [id, status, reason]);
 
 for (const [name, fact] of [["cannot write", { trusted: false }], ["was not checked or could not be confirmed", { trusted: undefined }]] as const) {

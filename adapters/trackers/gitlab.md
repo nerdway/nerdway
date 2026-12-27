@@ -116,7 +116,7 @@ resolves to nothing: stop and ask the user for the ID — never guess it.
 | `issue.update-description` | `glab issue update <n> -R <REPO> --description-file body.md` | replaces the whole description; keep a child's `Parent:` first line |
 | `issue.set-status` | the write recipe of the resolved strategy in `## Status strategies` | writes a canonical phase; never `in-progress` on the agent's own initiative |
 | `issue.comment` | `glab issue note <n> -R <REPO> --message "$(cat body.md)"` | markdown body; prints the note URL |
-| `issue.relate` | `glab api --hostname <HOST> --method POST "projects/<ENC>/issues/<n>/links" -f target_project_id=<ENC> -f target_issue_iid=<m> -f link_type=relates_to` | a `relates_to` link, available on GitLab Free and shown on both issues; `<m>` is the other issue's IID, and `target_project_id` takes the other project's URL-encoded path when it lives elsewhere. Not run: this machine has no GitLab project; the call follows the issue links API |
+| `issue.relate` | `glab api --hostname <HOST> --method POST "projects/<ENC>/issues/<n>/links" -f target_project_id=<ENC> -f target_issue_iid=<m> -f link_type=relates_to` | a `relates_to` link, available on GitLab Free and shown on both issues; `<m>` is the other issue's IID, and `target_project_id` takes the other project's URL-encoded path when it lives elsewhere. Not run live; it follows the issue links API |
 | `status.list` | — | GitLab issues have only opened/closed; phases live in labels or marker comments |
 | `label.list` | `glab api --hostname <HOST> "projects/<ENC>/labels?per_page=100" --paginate` | the project's labels with those inherited from its groups; names in `.[].name` |
 | `label.create` | `glab label create -R <HOST>/<CODE_PROJECT> --name "<name>"` | only with the user's consent; HTTP 409, exit 1 when it already exists |
@@ -328,10 +328,20 @@ JSON) may write to `<PROJECT>`, one call per author:
 glab api --hostname <HOST> "projects/<ENC>/members/all/<author_id>" | jq .access_level
 ```
 
-Inherited group members are included. 30 (Developer) or more may write:
-Guest (10), Planner (15) and Reporter (20) can comment but not push. An HTTP
-404 is no member and may not; any other failure (401, 403) means the caller
-can check nobody.
+Inherited group members are included. 30 (Developer) or more may write: Guest,
+Planner and Reporter can comment but not push. HTTP 404 is no member and
+may not; any other failure (401, 403) means the caller can check nobody.
+
+Planner and Reporter edit anybody's issue, so the last editors of title
+and description count like its author; one call per issue:
+
+```bash
+glab api --hostname <HOST> graphql -f query='{namespace(fullPath:"<PROJECT>"){workItem(iid:"<n>"){widgets(onlyTypes:[DESCRIPTION,NOTES]){...on WorkItemWidgetDescription{edited lastEditedBy{id}} ...on WorkItemWidgetNotes{discussions(filter:ONLY_ACTIVITY,sort:CREATED_DESC,first:100){nodes{notes{nodes{author{id} systemNoteMetadata{action}}}}}}}}}}' \
+  | jq '.data.namespace.workItem.widgets | [.[] | select(.edited).lastEditedBy.id] + [[.[].discussions.nodes[]?.notes.nodes[] | select(.systemNoteMetadata.action == "title")][:1][].author.id]'
+```
+
+`[]`: never edited; an ID ends in the `author_id`. `null` or an error cannot
+be confirmed.
 
 ## Bugs
 

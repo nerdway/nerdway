@@ -443,6 +443,16 @@ caller has no push access and can check nobody. `authorAssociation` cannot
 tell: `MEMBER` is any member of the owning organisation, `COLLABORATOR`
 includes read-only ones.
 
+The role Moderate edits anybody's issue without write access, so the last
+editors of title and body count like its author; one call per issue:
+
+```bash
+gh api graphql -f query='{resource(url:"<url>"){...on Issue{lastEditedAt editor{login} timelineItems(itemTypes:RENAMED_TITLE_EVENT,last:1){nodes{...on RenamedTitleEvent{actor{login}}}}}}}'
+```
+
+`lastEditedAt` null and no node: never edited. An edit whose `editor` or
+`actor` is null cannot be confirmed.
+
 ## Bugs
 
 A bug is an issue with the label `bug`, one of the labels GitHub creates in

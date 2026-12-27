@@ -242,3 +242,43 @@ test("without a glossary file or ADR folder the decision stays in the issue and 
   assert.match(text, /no criterion points at a file/);
   assert.match(text, /no file or folder is created unless the user asks/);
 });
+
+const ANSWERS_HEADING = "Recommended answers";
+
+function answersSection(): string {
+  const body = sectionBody(read(REFERENCE), ANSWERS_HEADING);
+  assert.ok(body !== undefined, `${REFERENCE} has a ## ${ANSWERS_HEADING} section`);
+  return body.replace(/\s+/g, " ");
+}
+
+test("only the line answers: recommended lets the grill answer in the user's place", () => {
+  const argumentsSection = (sectionBody(read(SKILL), "Arguments") ?? "").replace(/\s+/g, " ");
+  assert.match(argumentsSection, /answers: recommended \(only from a caller the user left to decide\)/);
+  assert.match(argumentsSection, /`answers: recommended` → ask nothing: \*Recommended answers\* in `reference\.md` replaces sections 3 and 5/);
+  assert.match(argumentsSection, /Without this line, never answer for the user/);
+});
+
+test("recommended answers are marked as the agent's own in both records and never as the user's", () => {
+  const text = answersSection();
+  assert.match(text, /take the recommended option/);
+  assert.match(text, /`\(chosen by the agent\)` in place of `\(recommended\)` or `\(own answer\)`, in `## Grill state` and in `## Grill decisions`/);
+  assert.match(text, /`Confirmed shared understanding: no, answered by the agent`/);
+  assert.match(text, /A decision a person already took on the issue stands/);
+});
+
+test("an answer the agent chose never moves the scope the issue states", () => {
+  assert.match(answersSection(), /never narrows or widens the goal, the scope or the acceptance criteria the issue states/);
+});
+
+test("a risky decision is parked with its question instead of answered", () => {
+  const text = answersSection();
+  assert.match(text, /cannot be undone/);
+  assert.match(text, /breaks compatibility/);
+  assert.match(text, /changes the goal, the scope or an acceptance criterion of the issue/);
+  assert.match(text, /return `parked` with that question and its options in the shape of section 3/);
+  assert.match(text, /which of the three makes it risky/);
+});
+
+test("in the recommended mode the record is written once, not after every answer", () => {
+  assert.match(answersSection(), /Write both records once, at the end/);
+});

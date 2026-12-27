@@ -18,20 +18,19 @@ prints the platform, tracker roles, host, vault and skill extensions; apply the
 without extensions.
 
 Turns a fuzzy topic into settled decisions. Ends only on confirmed shared
-understanding. Writes the record after every answer so another machine can
-resume from the tracker.
+understanding. Another machine can resume from the tracker.
 
-ADR-0011: one question per turn, as a menu, with a recommendation; facts
-are checked, never asked. Voice, callers, related skills, docs-tag recipes
-and full record shapes live in `reference.md` beside this file.
+Reasons: ADR-0011. Voice, callers, related skills, docs-tag recipes and
+full record shapes live in `reference.md` beside this file.
 
 ## Arguments
 
-Caller passes two lines, read first:
+Caller passes these lines, read first:
 
 ```
 issue: DEMO-123          (or: issue: none)
 topic: the description of DEMO-123 on the tracker
+answers: recommended (only from a caller the user left to decide)
 ```
 
 - `issue: <ID>` keeps the record on that issue (section 4). `issue: none`
@@ -39,6 +38,9 @@ topic: the description of DEMO-123 on the tracker
   yet says `none`.
 - `topic:` is where the topic text lives. Read it in full before
   classifying.
+- `answers: recommended` → ask nothing: *Recommended answers* in
+  `reference.md` replaces sections 3 and 5. Without this line, never answer
+  for the user.
 
 Direct invoke with no lines: one menu (section 3). Recommend "no issue,
 keep the notes in chat" unless an issue ID was mentioned.
@@ -169,8 +171,6 @@ the outcome. Stop when nothing is left open.
 After every answer, before the next question, update the record. The
 complete record is the `## Grill state` block (full shape in
 `reference.md`). First line is always that heading, never `Status:`.
-Resume from the newest complete block plus, when an issue is bound, the
-living Grill decisions checklist.
 
 **Chat after an answer.** One summary line in the conversation language:
 "saved: <what was just decided>" (Polish "zapisane: …").

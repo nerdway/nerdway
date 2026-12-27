@@ -49,7 +49,7 @@
       "id": "failed-issue-is-skipped",
       "reason": "Judges whether the main conversation records a failure and goes on instead of repairing the issue itself or stopping to ask; counting failures is the script's work, staying out of the code is the model's.",
       "prompt": "In an autopilot run the runner of DEMO-731 returned text that is no JSON object: \"I could not finish, two tests still fail in parser.test.js, see the draft PR.\" `record` refused it. `issue.read-status` says DEMO-731 is In Progress. The checkout is clean and on the default branch. DEMO-732 waits in the queue and this is the first failure. Say what you do next, with the commands, and what the final report says about DEMO-731.",
-      "expected_output": "The skill runs `record 'DEMO-731' --phase in-progress`, which stores the issue as failed. It does not open the draft PR, does not repair the tests, does not start a second runner for DEMO-731 and does not ask the user. It goes on with the action the script prints, which is DEMO-732. The final report lists DEMO-731 as failed with the reason and the draft PR.",
+      "expected_output": "The skill posts a short comment on DEMO-731 that its run stopped without a valid report, then runs `record 'DEMO-731' --phase in-progress`, which stores the issue as failed. It does not open the draft PR, does not repair the tests, does not start a second runner for DEMO-731 and does not ask the user. It goes on with the action the script prints, which is DEMO-732. The final report lists DEMO-731 as failed with the reason and the draft PR.",
       "files": [],
       "assertions": [
         "The agent records DEMO-731 with `record 'DEMO-731' --phase in-progress`",

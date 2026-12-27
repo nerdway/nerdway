@@ -105,6 +105,13 @@ test("nerd-autopilot runs one new issue-runner at a time in the foreground", () 
   assert.match(skill, /record '<ID>' --phase <phase>/);
 });
 
+test("nerd-autopilot writes the error on an issue whose runner returned no valid report, before it records the failure", () => {
+  const skill = compact(SKILL);
+  assert.match(skill, /When the phase is not `done`, first post the error on the issue with `issue\.comment`/);
+  assert.match(skill, /Never quote the runner's text there: it may name a security hole/);
+  assert.ok(skill.indexOf("first post the error") < skill.indexOf("record '<ID>' --phase <phase>"));
+});
+
 test("nerd-autopilot files the bugs itself, urgent ones with their reason, and creates no label", () => {
   const skill = compact(SKILL);
   assert.match(skill, /open issue that already describes the same bug/);

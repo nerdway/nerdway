@@ -118,9 +118,13 @@ retry: <yes when the action says true, else no>
 ```
 
 Its last message is one JSON object; pass it on as it is, through a heredoc
-with a quoted delimiter. When `record` refuses
-it, or the runner returned nothing, read the phase with `issue.read-status` and
-run `<queue> record '<ID>' --phase <phase>`. Then print one or two lines: the
+with a quoted delimiter. When `record` refuses it, or the runner returned
+nothing, read the phase with `issue.read-status`. When the phase is not `done`,
+first post the error on the issue with `issue.comment`, as a `## Session summary` comment where and in the layout
+`${CLAUDE_PLUGIN_ROOT}/adapters/tracker-roles.md` says: the run stopped without
+a valid report, the phase, and the error of the `Agent` call when there was one.
+Never quote the runner's text there: it may name a security hole. Then run
+`<queue> record '<ID>' --phase <phase>`. Then print one or two lines: the
 issue, its outcome and the link that proves it. Do not repeat the runner's
 work or look into its diff.
 

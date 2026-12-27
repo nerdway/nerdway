@@ -1,0 +1,166 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { nextAction, recordReport, startQueue, summary, type Action, type IssueFact, type QueueState, type ReportedBug, type RunnerReport } from "./autopilot-queue.ts";
+
+const STARTED_AT = "2026-01-02T03:04:05.000Z";
+const issue = (id: string, phase: IssueFact["phase"], rest: Partial<IssueFact> = {}): IssueFact => ({ id, phase, ...rest });
+const start = (issues: IssueFact[], visibility: "public" | "private" | "unknown" = "private"): QueueState => startQueue({ issues, visibility, startedAt: STARTED_AT });
+const ids = (state: QueueState): string[] => state.items.map((item) => item.id);
+
+test("selection: a run over open issues takes backlog and todo in the order of the tracker, and nothing already in work", () => {
+  const state = start([issue("#5", "todo"), issue("#2", "in-progress"), issue("#9", "backlog"), issue("#3", "in-review"), issue("#4", "done")]);
+  assert.deepEqual(ids(state), ["#5", "#9"]);
+});
+
+test("selection: an issue the user named is taken from in-progress and in-review too, never from done", () => {
+  const state = start([issue("#2", "in-progress", { named: true }), issue("#3", "in-review", { named: true }), issue("#4", "done", { named: true })]);
+  assert.deepEqual(ids(state), ["#2", "#3"]);
+});
+
+test("selection: an issue listed twice runs once", () => {
+  assert.deepEqual(ids(start([issue("#5", "todo"), issue("#5", "todo")])), ["#5"]);
+});
+
+function reading(state: QueueState, phases: Record<string, IssueFact["phase"]>): { state: QueueState; action: Action } {
+  let step = nextAction(state);
+  while (step.action.action === "read-phase") {
+    const { id } = step.action;
+    step = nextAction(step.state, { id, phase: phases[id] ?? "todo" });
+  }
+  return step;
+}
+
+test("next: an issue is dispatched only after its phase was read again", () => {
+  const first = nextAction(start([issue("#5", "todo"), issue("#9", "backlog")]));
+  assert.deepEqual(first.action, { action: "read-phase", id: "#5" });
+  const second = nextAction(first.state, { id: "#5", phase: "todo" });
+  assert.deepEqual(second.action, { action: "dispatch", id: "#5", retry: false });
+  assert.equal(second.state.items[0].status, "running");
+});
+
+test("next: an issue another session took since the start is left alone and the queue goes on", () => {
+  const { state, action } = reading(start([issue("#5", "todo"), issue("#9", "backlog")]), { "#5": "in-progress" });
+  assert.deepEqual(action, { action: "dispatch", id: "#9", retry: false });
+  assert.deepEqual([state.items[0].status, state.items[0].reason], ["skipped", "in-progress in another session"]);
+});
+
+test("next: an issue closed since the start counts as done", () => {
+  const { state } = reading(start([issue("#5", "todo"), issue("#9", "todo")]), { "#5": "done" });
+  assert.equal(state.items[0].status, "done");
+});
+
+test("next: an issue whose phase the status map does not know is left alone", () => {
+  const { state } = reading(start([issue("#5", "todo"), issue("#9", "todo")]), { "#5": "unknown" });
+  assert.deepEqual([state.items[0].status, state.items[0].reason], ["skipped", "phase unknown"]);
+});
+
+test("next: a run interrupted while an issue was running takes that issue up again from its phase", () => {
+  const { state } = reading(start([issue("#5", "todo"), issue("#9", "todo")]), {});
+  const resumed = nextAction(JSON.parse(JSON.stringify(state)));
+  assert.deepEqual(resumed.action, { action: "read-phase", id: "#5" });
+  assert.deepEqual(nextAction(resumed.state, { id: "#5", phase: "in-review" }).action, { action: "dispatch", id: "#5", retry: false });
+});
+
+test("next: an issue that was merged before its report was recorded counts as merged", () => {
+  const { state } = reading(start([issue("#5", "todo"), issue("#9", "todo")]), {});
+  const { state: after, action } = nextAction(state, { id: "#5", phase: "done" });
+  assert.equal(after.items[0].status, "merged");
+  assert.deepEqual(action, { action: "read-phase", id: "#9" });
+});
+
+test("next: a phase given for any issue but the next one is refused", () => {
+  assert.throws(() => nextAction(start([issue("#5", "todo"), issue("#9", "todo")]), { id: "#9", phase: "todo" }), /#9 is not the next issue, #5 is/);
+});
+
+test("next: an empty queue is finished, and stays finished", () => {
+  const { state, action } = nextAction(start([]));
+  assert.deepEqual(action, { action: "finished" });
+  assert.deepEqual(nextAction(state).action, { action: "finished" });
+});
+
+const report = (outcome: RunnerReport["outcome"], bugs: ReportedBug[] = []): RunnerReport => ({
+  outcome,
+  links: { issue: "https://example.com/issues/1", pr: null, merge: null, comment: null },
+  reason: `${outcome} for a reason`,
+  bugs,
+});
+
+function run(state: QueueState, outcomes: Record<string, RunnerReport["outcome"]>): { order: string[]; state: QueueState; action: Action } {
+  const order: string[] = [];
+  let step = reading(state, {});
+  while (step.action.action === "dispatch") {
+    const { id } = step.action;
+    order.push(id);
+    step = reading(recordReport(step.state, id, report(outcomes[id] ?? "merged")), {});
+  }
+  return { order, ...step };
+}
+
+test("record: the outcome, the reason and the links of the report stay on the issue, and the next one follows", () => {
+  const { state } = reading(start([issue("#5", "todo"), issue("#9", "todo")]), {});
+  const recorded = recordReport(state, "#5", report("merged"));
+  const { id, status, reason, links } = recorded.items[0];
+  assert.deepEqual({ id, status, reason, links }, { id: "#5", status: "merged", reason: "merged for a reason", links: report("merged").links });
+  assert.deepEqual(nextAction(recorded).action, { action: "read-phase", id: "#9" });
+});
+
+test("record: a report for an issue that is not running is refused", () => {
+  assert.throws(() => recordReport(start([issue("#5", "todo")]), "#5", report("merged")), /#5 is not running/);
+});
+
+test("blockers: an issue waits for the open blocker the queue holds, whatever the order", () => {
+  const state = start([issue("#5", "todo", { blockedBy: ["#9"] }), issue("#7", "todo"), issue("#9", "todo")]);
+  assert.deepEqual(run(state, {}).order, ["#7", "#9", "#5"]);
+});
+
+test("blockers: an issue whose blocker was parked, failed or is outside the queue never runs and is reported as blocked", () => {
+  const state = start([
+    issue("#1", "todo"),
+    issue("#2", "todo", { blockedBy: ["#1"] }),
+    issue("#3", "todo", { blockedBy: ["#99"] }),
+    issue("#4", "todo", { blockedBy: ["#2"] }),
+    issue("#5", "todo"),
+    issue("#6", "todo", { blockedBy: ["#5"] }),
+  ]);
+  const { order, action, state: after } = run(state, { "#1": "parked", "#5": "failed" });
+  assert.deepEqual(order, ["#1", "#5"]);
+  assert.deepEqual(action, { action: "finished" });
+  assert.deepEqual(
+    summary(after).issues.map(({ id, status, waitsFor }) => [id, status, waitsFor]),
+    [
+      ["#1", "parked", undefined],
+      ["#2", "blocked", ["#1"]],
+      ["#3", "blocked", ["#99"]],
+      ["#4", "blocked", ["#2"]],
+      ["#5", "failed", undefined],
+      ["#6", "blocked", ["#5"]],
+    ],
+  );
+});
+
+test("blockers: issues that block each other end as blocked instead of holding the run", () => {
+  const { order, action } = run(start([issue("#1", "todo", { blockedBy: ["#2"] }), issue("#2", "todo", { blockedBy: ["#1"] })]), {});
+  assert.deepEqual([order, action], [[], { action: "finished" }]);
+});
+
+test("failures: the run stops after three in a row and names the issues it did not reach", () => {
+  const { order, action, state } = run(start(["#1", "#2", "#3", "#4"].map((id) => issue(id, "todo"))), { "#1": "failed", "#2": "failed", "#3": "failed" });
+  assert.deepEqual(order, ["#1", "#2", "#3"]);
+  assert.deepEqual(action, { action: "stop", reason: "three issues failed in a row" });
+  assert.deepEqual(nextAction(state).action, action);
+  assert.equal(summary(state).issues[3].status, "not started");
+});
+
+for (const between of ["merged", "parked"] as const) {
+  test(`failures: a ${between} issue between two failures starts the count again`, () => {
+    const queue = ["#1", "#2", "#3", "#4", "#5"].map((id) => issue(id, "todo"));
+    const { order } = run(start(queue), { "#1": "failed", "#2": "failed", "#3": between, "#4": "failed", "#5": "failed" });
+    assert.deepEqual(order, ["#1", "#2", "#3", "#4", "#5"]);
+  });
+}
+
+test("parked: a parked issue is left out and never counts as a failure", () => {
+  const { order, action } = run(start(["#1", "#2", "#3", "#4"].map((id) => issue(id, "todo"))), { "#1": "parked", "#2": "parked", "#3": "parked" });
+  assert.deepEqual([order, action], [["#1", "#2", "#3", "#4"], { action: "finished" }]);
+});

@@ -157,11 +157,12 @@ Other starting points:
 
 - A new repo from an empty directory: say *"start a new project"* ([`new-project-workflow`](skills/new-project-workflow/SKILL.md)).
 - One issue, unattended after you approve the draft: `/nerdway:auto-issue-mode` plus a description or an existing ID ([`auto-issue-mode`](skills/auto-issue-mode/SKILL.md)).
+- Many issues, unattended to the merge, on Claude Code: `/nerdway:nerd-autopilot`, with IDs or without ([before you start one](docs/USER-GUIDE.md#nerd-autopilot---many-issues-without-a-question)).
 - "What's next for this issue?": type the ID with that intent ([`issue-next-step`](skills/issue-next-step/SKILL.md)).
 
 ## Skills
 
-Twenty-two skills ship in `skills/`. Invoke one with `/<name>` or `/nerdway:<name>`.
+Twenty-three skills ship in `skills/`. Invoke one with `/<name>` or `/nerdway:<name>`.
 
 ### Workflow
 
@@ -184,6 +185,7 @@ Twenty-two skills ship in `skills/`. Invoke one with `/<name>` or `/nerdway:<nam
 | [`new-project-workflow`](skills/new-project-workflow/SKILL.md) | Bootstrap a new development project end-to-end: git, README, GitHub repo, Linear project, optional wiki, then a spec-creating skill. |
 | [`project-continue`](skills/project-continue/SKILL.md) | Answer "where are we" for the current project: verify the newest checkpoint against the repo and tracker, and record a fresh one with consent. |
 | [`nerd-orchestrate`](skills/nerd-orchestrate/SKILL.md) | Orchestrate a project's unplanned issues: report progress, plan every open issue without a plan comment, then ask before auto-issue-mode. |
+| [`nerd-autopilot`](skills/nerd-autopilot/SKILL.md) | Work through every open issue, or the ones you name, to merged pull requests without asking anything; an issue with a risky decision is put aside with a question. Claude Code only. |
 | [`determine-platform`](skills/determine-platform/SKILL.md) | Establish which tracker holds the project's issues and which VCS host holds its code, and record that in the user-owned nerdway config store. |
 | [`bind-statuses`](skills/bind-statuses/SKILL.md) | Bind the five canonical workflow phases to how the project's tracker shows them and record the map in the user-owned nerdway config store. Mapping only. |
 | [`board-setup`](skills/board-setup/SKILL.md) | Decide native / label / comment from the viewer's rights, create missing statuses, columns or labels with consent, then bind the map through `bind-statuses`. On Linear it only reads the five default workflow states. |

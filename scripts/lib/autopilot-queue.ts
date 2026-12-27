@@ -214,12 +214,14 @@ function putInFront(state: QueueState, id: string, reported: Urgency): void {
   if (known !== undefined && known.status !== "waiting") return;
   const urgency = known !== undefined && isLessUrgent(reported, known.urgency) ? known.urgency : reported;
   const others = state.items.filter((item) => item !== known);
-  const after = others.findIndex((item) => item.status === "waiting" && isLessUrgent(item.urgency, urgency));
+  const waitsForRetry = (item: QueueItem): boolean => item.retried && openBlockers(state, item).length > 0;
+  const after = others.findIndex((item) => item.status === "waiting" && !waitsForRetry(item) && isLessUrgent(item.urgency, urgency));
   others.splice(after === -1 ? others.length : after, 0, { ...(known ?? newItem(id, {})), urgency });
   state.items = others;
 }
 
-function allowRetry(item: QueueItem | undefined, bugId: string): void {
+function retryAfter(item: QueueItem | undefined, bugId: string): void {
+  if (item?.status === "waiting") item.blockedBy.push(bugId);
   if (item?.status !== "failed" || item.retried) return;
   Object.assign(item, { status: "waiting", retried: true, blockedBy: [bugId] });
 }
@@ -232,7 +234,7 @@ export function recordFiled(current: QueueState, key: string, id: string): Queue
   if (bug?.status !== "to file") throw new Error(`${key} is not waiting to be filed`);
   Object.assign(bug, { status: "filed", id });
   if (bug.urgency !== "none") putInFront(state, id, bug.urgency);
-  if (bug.stopped) allowRetry(state.items.find((item) => item.id === bug.foundIn), id);
+  if (bug.stopped) retryAfter(state.items.find((item) => item.id === bug.foundIn), id);
   return state;
 }
 

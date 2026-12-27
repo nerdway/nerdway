@@ -297,6 +297,18 @@ test("retry: without the merged bug there is no second try, and the issue is rep
   assert.deepEqual([first.id, first.status, first.waitsFor], ["#1", "blocked", ["#50"]]);
 });
 
+test("retry: a less urgent bug of the same report waits for the bug that stopped the issue and for its retry", () => {
+  const { state } = afterReport(start(queueOf("#1", "#2")), "failed", [bug("blocker", "blocks-queue", { stopped: true }), bug("other", "data-loss")]);
+  const filed = recordFiled(recordFiled(state, "bug-1", "#50"), "bug-2", "#51");
+  assert.deepEqual(run(filed, {}).order, ["#50", "#1", "#51", "#2"]);
+});
+
+test("retry: an issue that stopped on two bugs waits for both", () => {
+  const { state } = afterReport(start(queueOf("#1", "#2")), "failed", [bug("a", "blocks-queue", { stopped: true }), bug("b", "data-loss", { stopped: true })]);
+  const filed = recordFiled(recordFiled(state, "bug-1", "#50"), "bug-2", "#51");
+  assert.deepEqual(run(filed, {}).order, ["#50", "#51", "#1", "#2"]);
+});
+
 test("retry: a failed issue that did not stop on the reported bug is not tried again", () => {
   const { state } = afterReport(start(queueOf("#1", "#2")), "failed", [bug("other", "data-loss")]);
   assert.deepEqual(run(recordFiled(state, "bug-1", "#50"), {}).order, ["#50", "#2"]);

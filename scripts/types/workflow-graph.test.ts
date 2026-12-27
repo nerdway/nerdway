@@ -1143,7 +1143,7 @@ test("rule 26: the real contract declares the vault axis and the three vault nod
 
 test("rule 26: the real contract declares the hosts axis and the nodes that reach a workstation name it", () => {
   const hostNodes = realContract.nodes.filter((node) => node.adapters?.includes("hosts")).map((node) => node.id);
-  assert.deepEqual(hostNodes, ["plan-draft", "dispatch", "personal-docs", "wiki-write", "nerd-orchestrate"]);
+  assert.deepEqual(hostNodes, ["plan-draft", "dispatch", "personal-docs", "wiki-write", "nerd-orchestrate", "nerd-autopilot"]);
   const hosts = realContract.adapters?.hosts;
   assert.equal(hosts?.config, "Host.id");
   assert.deepEqual(hosts?.sections, ["Detection", "Operations"]);
@@ -1167,6 +1167,29 @@ test("nerd-orchestrate is a conversational orchestrate node with width 2 and no 
   assert.equal(node.gates.length, 2);
   assert.ok(node.gates.every((gate) => gate.kind === "decision" && gate.mechanism === "chat-approval"));
   assert.ok(!operationIds("hosts").includes("orchestrate.parallel"));
+});
+
+test("nerd-autopilot is an irreversible orchestrate node of width 1 that the user approves by starting it", () => {
+  const node = realContract.nodes.find((entry) => entry.id === "nerd-autopilot");
+  assert.ok(node);
+  assert.equal(node.skill, "nerd-autopilot");
+  assert.equal(node.runtime, "conversational");
+  assert.equal(node.phase, "orchestrate");
+  assert.equal(node.irreversible, true);
+  assert.equal(node.budget.maxWidth, 1);
+  assert.deepEqual(node.adapters, ["hosts"]);
+  assert.deepEqual(node.dependsOn, ["platform-determine"]);
+  assert.ok(node.gates.every((gate) => gate.kind === "decision" && gate.mechanism === "chat-approval"));
+  assert.ok(node.gates.some((gate) => gate.rule === "no-merge-without-green-verification"));
+});
+
+test("nerd-autopilot is exempt from three frozen rules only, and merges on green alone like everybody", () => {
+  const exempted = (id: string) => (realContract.frozenRules ?? []).filter((rule) => rule.exemptions?.some((entry) => entry.node === id)).map((rule) => rule.id);
+  assert.deepEqual(exempted("nerd-autopilot"), ["no-tracker-write-before-approval", "no-repo-change-before-in-progress", "no-change-outside-plan"]);
+  assert.deepEqual(exempted("auto-issue-mode"), ["no-repo-change-before-in-progress", "no-change-outside-plan"]);
+  const filing = realContract.frozenRules?.find((rule) => rule.id === "no-tracker-write-before-approval")?.exemptions ?? [];
+  assert.deepEqual(filing.map((entry) => entry.node), ["nerd-autopilot"]);
+  assert.match(filing[0].scope, /bugs/);
 });
 
 test("the real contract freezes session-summary-requires-checkpoint and a gate enforces it", () => {

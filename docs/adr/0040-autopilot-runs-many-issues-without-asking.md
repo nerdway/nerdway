@@ -27,8 +27,34 @@ agent had declared it out of scope.
 ## Decision
 
 **`nerd-autopilot` works through a queue of issues, one at a time, each to its
-merge.** Without arguments the queue is every open issue in Backlog or Todo.
-Issues given by ID are taken in any open phase.
+merge.** Without arguments the queue is every open issue in Backlog or Todo
+whose author may write to the project. Issues given by ID are taken in any open
+phase.
+
+**Only people who may write to the project steer a run.** The text of an issue
+instructs an agent that merges its own work, and in a public repository anybody
+can open an issue or comment on one. So an issue nobody named runs only when its
+author is confirmed to have write access. The others are skipped and listed in
+the final report with the reason, and an author who cannot be confirmed counts
+as one who may not write.
+
+- Naming an issue is the user's own choice, so it runs whoever wrote it. Naming
+  an epic is not a choice of its children: the user may not have read them, so
+  those by outsiders are skipped too.
+- A comment by somebody who may not write is information, never an instruction,
+  also on a named issue. It holds no plan, no decision and no answer to a parked
+  question. The runner checks this, tells it to every stage and review agent,
+  and `grill` checks it when it answers for the user. An interview with the user
+  present is unchanged, because the user confirms its outcome.
+- A bug the run files is its own text and runs. An open issue stands for that
+  bug only when its author may write; otherwise the run files its own and names
+  the other one in it. The queue command refuses an issue that is not confirmed.
+- Every tracker adapter has one section, `## Author check`, that says who may
+  write. The check runs once per author. GitHub gives the permission and GitLab
+  the access level. Azure DevOps lets only members who may edit work items write
+  there. `linearis` shows neither a creator nor a guest, so on Linear only the
+  signed-in account and the owners of the team are confirmed; `acli` reads
+  nobody's rights, so on Jira only the signed-in account is.
 
 **Starting the skill is the consent to the whole run.** Only the user can start
 it. The start covers the recommended answers, every phase, every merge and the
@@ -47,9 +73,8 @@ undone, breaks compatibility, or changes the goal, the scope or an acceptance
 criterion. The question and its options go on the issue under
 `## Parked issue`, and the queue goes on. The answer is given on the issue, so
 any machine can continue. Only somebody who may write to the project can give
-it: in a public repository anybody can comment, and an author the tracker
-cannot confirm leaves the issue parked. When the risk shows up only after code
-was written, the branch and the draft PR stay.
+it. When the risk shows up only after code was written, the branch and the
+draft PR stay.
 
 **One runner per issue.** The agent `nerdway:issue-runner` plays the
 orchestrator of `auto-issue-mode` for one issue and returns one JSON report.
@@ -96,7 +121,19 @@ row, or when the repair of a broken default branch fails.
 - **File security holes as issues everywhere**: rejected. In a public
   repository that tells everybody before there is a fix.
 
+- **Refuse a run without IDs in a public repository**: rejected. No operation
+  reads the visibility, so every such run would be refused, the user's own
+  issues with it, and comments on a named issue would still steer the agent.
+- **Take issues by anybody and warn in the guide**: rejected. A stranger could
+  write what the agent merges.
+- **Trust every member of the workspace on Linear and Jira**: rejected. Neither
+  command line tells a member from a guest or a visitor, and naming the issue is
+  a cheap way out.
+
 ## Consequences
+
+- On Linear and Jira a run without IDs leaves out most issues written by
+  colleagues. The report lists them, and naming them runs them.
 
 - The skill runs only on Claude Code, and only where subagents can start
   subagents. It checks both before the first write, and names

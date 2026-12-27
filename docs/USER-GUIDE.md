@@ -379,9 +379,23 @@ skills' own text, which binds hook-less agents explicitly.
 ### `nerd-autopilot` - many issues without a question
 
 - **Say:** `/nerdway:nerd-autopilot`, `/nerdway:nerd-autopilot DEMO-123 DEMO-124`, or the ID of an epic - only by typing it; the agent never picks this skill on its own. Claude Code only.
-- **What happens:** the agent takes one issue after another from open to merged and asks you nothing on the way. Without IDs it takes every open issue in Backlog or Todo, in the order of your tracker. An issue in progress or in review is taken only when you name it. For an epic it takes the open sub-issues. An issue that waits for another one runs after it. Each issue runs on its own subagent with the stages of `auto-issue-mode`: plan, branch, draft PR, implementation, review, merge, wiki.
+- **What happens:** the agent takes one issue after another from open to merged and asks you nothing on the way. Without IDs it takes every open issue in Backlog or Todo that was written by somebody with write access to the project, in the order of your tracker. An issue in progress or in review is taken only when you name it. For an epic it takes the open sub-issues. An issue that waits for another one runs after it. Each issue runs on its own subagent with the stages of `auto-issue-mode`: plan, branch, draft PR, implementation, review, merge, wiki.
 
 **What you agree to by starting it.** The run merges every issue it finishes, without showing you the change first. Tests and validators must be green, and the four-axis review runs on every issue. The agent answers the open questions of an issue itself, with the option it would have recommended to you. Each of those answers is on the issue, marked `(chosen by the agent)`. It also files the bugs it finds as new issues.
+
+**Whose text it follows.** An issue is an instruction to an agent that merges its own work, and in a public repository anybody can open one. An issue by somebody without write access is therefore skipped, and the final report lists it with the reason. Read it, then start the skill with its ID if you want it done: an issue you name runs whoever wrote it. Naming an epic does not name its sub-issues, so the same check applies to them. Comments by people without write access are read as information. They give no order and take no decision, also on an issue you named.
+
+How the author is checked depends on the tracker, and an author who cannot be confirmed counts as one without write access:
+
+| Tracker | Who counts |
+|---|---|
+| GitHub | everybody with the permission `write` or `admin` on the repository; the check needs push access of your own |
+| GitLab | members with the Developer role or higher |
+| Azure DevOps | every person who wrote a work item or comment, because only members who may edit work items can; no service accounts |
+| Linear | you and the owners of the team; nerdway's Linear command does not show who is a guest |
+| Jira | you, the signed-in account; nerdway's Jira command cannot read anybody's rights |
+
+So on Linear and Jira name the issues your colleagues wrote.
 
 **What it does not decide.** When a decision cannot be undone, breaks compatibility, or changes the goal or scope of the issue, the run puts the issue aside. A comment headed `## Parked issue` holds the question and its options. Answer in a comment below it, from an account that can write to the project; an answer from anybody else, or from an author nerdway cannot check, leaves the issue parked. Then start the skill with that ID, or start it without IDs when the issue is still in Backlog or Todo.
 

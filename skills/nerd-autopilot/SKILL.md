@@ -57,8 +57,8 @@ Never stash or discard the user's changes.
 ## 2. Fill the queue
 
 `<queue>` is `node ${CLAUDE_PLUGIN_ROOT}/scripts/autopilot-queue.ts`. It holds
-the rules (what is taken, the order, retries, when the run ends) and the state,
-in a file outside the repository. Quote every ID: `'#12'`.
+the rules and the state, in a file outside the repository. Quote every ID:
+`'#12'`.
 
 **Without arguments** run `<queue> status`. A run without `ended` is
 unfinished: go on with `<queue> next`, which keeps its order. Otherwise take
@@ -86,10 +86,10 @@ Keep the tracker's order and pipe the request to `<queue> start`:
 ```
 
 `visibility` is `private` only when the output of an operation says so;
-otherwise `unknown`, which counts as public. Do not guess it.
+otherwise `unknown`, which counts as public.
 
-A new run takes over the bugs the run before it could not file, so its first
-action may be `file-bugs`. Print the queue as clickable links.
+A new run takes over the bugs the run before it could not file. Print the queue
+as clickable links.
 
 ## 3. Do what the queue says
 
@@ -120,13 +120,13 @@ retry: <yes when the action says true, else no>
 Its last message is one JSON object; pass it on as it is, through a heredoc
 with a quoted delimiter. When `record` refuses it, or the runner returned
 nothing, read the phase with `issue.read-status`. When the phase is not `done`,
-first post the error on the issue with `issue.comment`, as a `## Session summary` comment where and in the layout
-`${CLAUDE_PLUGIN_ROOT}/adapters/tracker-roles.md` says: the run stopped without
-a valid report, the phase, and the error of the `Agent` call when there was one.
-Never quote the runner's text there: it may name a security hole. Then run
-`<queue> record '<ID>' --phase <phase>`. Then print one or two lines: the
-issue, its outcome and the link that proves it. Do not repeat the runner's
-work or look into its diff.
+first post the error on the issue with `issue.comment`, headed
+`## Session summary`: no valid report, the phase, and the error of the `Agent`
+call if any. Never quote the runner's text there: it may name a security hole.
+Then run `<queue> record '<ID>' --phase <phase>`.
+
+Print one or two lines: the issue, its outcome and the link that proves it. Do
+not repeat the runner's work or look into its diff.
 
 **File a bug.** Look in `issue.list-open` for an open issue that already
 describes the same bug and use it. Otherwise run `issue.create`, marked as
@@ -134,20 +134,20 @@ describes the same bug and use it. Otherwise run `issue.create`, marked as
 without it and say so in the final report. Title and evidence come from the
 action; an urgent bug (`place: front`) also gets the reason for its urgency, in
 the body of the new issue or, for a duplicate, in a comment on the open one.
-Follow `${CLAUDE_PLUGIN_ROOT}/adapters/tracker-roles.md` for the
-layout and the guard. When the action has `blocks`, record it with
-`issue.add-blocked-by` on that issue; a tracker without that operation gets a
-comment. A bug the queue marks `kept private` is in no action: write it on no
-tracker.
+When the action has `blocks`, record it with `issue.add-blocked-by` on that
+issue; a tracker without that operation gets a comment. A bug the queue marks
+`kept private` is in no action: write it on no tracker.
+
+`${CLAUDE_PLUGIN_ROOT}/adapters/tracker-roles.md` says where each comment and
+issue goes, in which layout, and how its text is guarded.
 
 **Stop on a broken environment.** When the tracker or git returns an error, the
 tree is not clean, or the pull is refused, stop with the exact error and go to
-section 4. Nothing is lost: starting the skill again without arguments goes on
-with the run, and when that one had ended, the new run first files the bugs
-still `to file`.
+section 4. Starting the skill again without arguments goes on with the run; when
+that one had ended, the new run first files the bugs still `to file`.
 
 **After compaction** run `<queue> next`: it repeats the open action. An issue
-that was running is dispatched again and goes on from its phase.
+that was running is dispatched again.
 
 ## 4. Final report
 
@@ -159,10 +159,8 @@ in `${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md`:
   and starts the skill with that ID;
 - failed, with the error and the draft PR when there is one;
 - blocked (with what it waits for), skipped and not started, with the reason;
-- bugs filed, urgent ones first, and those still `to file`, which the next start
-  of the skill files;
-- security bugs `kept private`, with their evidence, because they are written
-  nowhere else but in the local queue file;
+- bugs filed, urgent ones first, and those still `to file`;
+- security bugs `kept private`, with their evidence: no tracker has them;
 - why the run ended.
 
 ## Related skills

@@ -1,3 +1,7 @@
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join, relative } from "node:path";
+
+import { projectConfigLocation, projectsDir } from "./config-location.ts";
 import { validateAgainstSchema, type SectionSchema } from "./section-schema.ts";
 
 export const PHASES = ["backlog", "todo", "in-progress", "in-review", "done"] as const;
@@ -278,4 +282,70 @@ export function parseReport(raw: unknown): Parsed<RunnerReport> {
 export function reportFromPhase(phase: IssueFact["phase"]): RunnerReport {
   const outcome = phase === "done" ? "merged" : "failed";
   return { outcome, links: {}, reason: `no valid report from the runner; the issue is ${phase}`, bugs: [] };
+}
+
+export interface RunRequest extends QueueRequest {
+  scope: "all" | "named";
+}
+
+export function openRun(existing: QueueState | undefined, request: RunRequest): { state: QueueState; resumed: boolean } {
+  if (request.scope === "all" && existing !== undefined && existing.ended === undefined) return { state: existing, resumed: true };
+  return { state: startQueue(request), resumed: false };
+}
+
+export function queueFile(repoRoot: string, env: NodeJS.ProcessEnv): string {
+  const { configDir, slug } = projectConfigLocation(repoRoot, env);
+  const path = join(projectsDir(configDir), slug, "autopilot.json");
+  const fromRepo = relative(repoRoot, path);
+  if (!fromRepo.startsWith("..") && !isAbsolute(fromRepo)) throw new Error(`the queue file ${path} would be inside the repository`);
+  return path;
+}
+
+const ID: SectionSchema = { type: "string", pattern: "^[A-Za-z0-9_./#-]+$" };
+const ITEM_STATUSES: ItemStatus[] = ["waiting", "running", "done", "skipped", ...OUTCOMES];
+
+const STATE_SCHEMA: SectionSchema = {
+  type: "object",
+  required: ["version", "startedAt", "publicRepository", "failuresInRow", "items", "bugs"],
+  properties: {
+    version: { const: 1 },
+    startedAt: TEXT,
+    publicRepository: { type: "boolean" },
+    failuresInRow: { type: "integer" },
+    items: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["id", "status", "blockedBy", "urgency"],
+        properties: { id: ID, status: { type: "string", enum: ITEM_STATUSES }, blockedBy: { type: "array", items: ID }, urgency: { type: "string", enum: [...URGENCIES] } },
+      },
+    },
+    bugs: { type: "array", items: { type: "object", required: ["key", "status", "urgency", "foundIn"] } },
+  },
+};
+
+export type QueueRead = { status: "absent" } | { status: "invalid"; errors: string[] } | { status: "found"; state: QueueState };
+
+export function readQueue(path: string): QueueRead {
+  let text: string;
+  try {
+    text = readFileSync(path, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return { status: "absent" };
+    return { status: "invalid", errors: [(error as Error).message] };
+  }
+  try {
+    const state = JSON.parse(text);
+    const errors = validateAgainstSchema(state, STATE_SCHEMA, "queue");
+    return errors.length > 0 ? { status: "invalid", errors } : { status: "found", state };
+  } catch (error) {
+    return { status: "invalid", errors: [(error as Error).message] };
+  }
+}
+
+export function writeQueue(path: string, state: QueueState): void {
+  mkdirSync(dirname(path), { recursive: true });
+  const temporary = `${path}.${process.pid}.tmp`;
+  writeFileSync(temporary, `${JSON.stringify(state, null, 2)}\n`, { mode: 0o600 });
+  renameSync(temporary, path);
 }

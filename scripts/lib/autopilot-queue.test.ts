@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 
 import {
   nextAction,
+  openRun,
   parseReport,
+  queueFile,
+  readQueue,
   recordFiled,
   recordReport,
   reportFromPhase,
@@ -15,6 +21,7 @@ import {
   type ReportedBug,
   type RunnerReport,
   type Step,
+  writeQueue,
 } from "./autopilot-queue.ts";
 
 const STARTED_AT = "2026-01-02T03:04:05.000Z";
@@ -323,4 +330,81 @@ for (const [name, raw, expected] of BROKEN) {
 test("report: without a valid report the phase on the tracker decides between merged and failed", () => {
   assert.equal(reportFromPhase("done").outcome, "merged");
   for (const phase of ["backlog", "todo", "in-progress", "in-review", "unknown"] as const) assert.equal(reportFromPhase(phase).outcome, "failed", phase);
+});
+
+function withProject(body: (repo: string, configDir: string) => void): void {
+  const base = mkdtempSync(join(tmpdir(), "nerdway-autopilot-"));
+  try {
+    const repo = join(base, "repo");
+    mkdirSync(repo);
+    writeFileSync(join(repo, ".nerdbrain-slug"), "demo\n");
+    body(repo, join(base, "config"));
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+}
+
+test("file: the queue lives in the project's directory below the nerdway config directory, outside the repository", () => {
+  withProject((repo, configDir) => {
+    assert.equal(queueFile(repo, { NERDWAY_CONFIG_DIR: configDir }), join(configDir, "projects", "demo", "autopilot.json"));
+  });
+});
+
+test("file: a config directory inside the repository is refused", () => {
+  withProject((repo) => {
+    assert.throws(() => queueFile(repo, { NERDWAY_CONFIG_DIR: join(repo, ".config") }), /inside the repository/);
+  });
+});
+
+test("file: a project config kept under the old layout is moved before the queue takes its directory", () => {
+  withProject((repo, configDir) => {
+    mkdirSync(join(configDir, "demo"), { recursive: true });
+    writeFileSync(join(configDir, "demo", "config.yml"), "tracker: github\n");
+    writeQueue(queueFile(repo, { NERDWAY_CONFIG_DIR: configDir }), start(queueOf("#1")));
+    assert.deepEqual(readdirSync(join(configDir, "projects", "demo")).sort(), ["autopilot.json", "config.yml"]);
+  });
+});
+
+test("file: a written queue reads back as it was, with no temporary file left", () => {
+  withProject((repo, configDir) => {
+    const path = queueFile(repo, { NERDWAY_CONFIG_DIR: configDir });
+    assert.deepEqual(readQueue(path), { status: "absent" });
+    const state = stoppedOn("blocks-queue");
+    writeQueue(path, state);
+    writeQueue(path, state);
+    assert.deepEqual(readQueue(path), { status: "found", state });
+    assert.deepEqual(readdirSync(join(configDir, "projects", "demo")), ["autopilot.json"]);
+  });
+});
+
+for (const [name, text] of [["broken JSON", "{"], ["another version", '{"version":2,"items":[],"bugs":[]}'], ["an item without a status", '{"version":1,"startedAt":"x","publicRepository":true,"failuresInRow":0,"items":[{"id":"#1"}],"bugs":[]}']]) {
+  test(`file: ${name} is reported as invalid and left as it is`, () => {
+    withProject((repo, configDir) => {
+      const path = queueFile(repo, { NERDWAY_CONFIG_DIR: configDir });
+      writeQueue(path, start([]));
+      writeFileSync(path, text);
+      const read = readQueue(path);
+      assert.equal(read.status, "invalid");
+      assert.equal(readFileSync(path, "utf8"), text);
+    });
+  });
+}
+
+const openRequest = (scope: "all" | "named", issues: IssueFact[]) => ({ scope, issues, visibility: "private" as const, startedAt: "2026-02-02T00:00:00.000Z" });
+
+test("resume: a run interrupted halfway goes on in the same order when no issue is named, whatever the tracker lists now", () => {
+  const halfway = reading(start(queueOf("#1", "#2", "#3")), {});
+  const later = recordReport(halfway.state, "#1", report("merged"));
+  const { state, resumed } = openRun(later, openRequest("all", queueOf("#3", "#2", "#4")));
+  assert.equal(resumed, true);
+  assert.deepEqual(state, later);
+  assert.deepEqual(run(state, {}).order, ["#2", "#3"]);
+});
+
+test("resume: named issues start a new run, and so does a run without names after the last one ended", () => {
+  const unfinished = start(queueOf("#1"));
+  assert.deepEqual(ids(openRun(unfinished, openRequest("named", [issue("#7", "todo", { named: true })])).state), ["#7"]);
+  const ended = run(unfinished, {}).state;
+  const next = openRun(ended, openRequest("all", queueOf("#8")));
+  assert.deepEqual([ids(next.state), next.resumed], [["#8"], false]);
 });

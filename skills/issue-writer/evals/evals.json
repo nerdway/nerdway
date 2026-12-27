@@ -46,7 +46,7 @@
       ]
     },
     {
-      "id": "preflight-incomplete-keeps-fallbacks",
+      "id": "preflight-incomplete-goes-to-determine-platform",
       "reason": "Judges whether the agent goes on with the recorded platform after a skipped setup and confirms the project before it creates an issue there; the script only reports incomplete and leaves the rest to the agent.",
       "prompt": "Create an issue: export the monthly report as CSV. Preflight returns status incomplete with the tracker-and-VCS check blocking; nerdway-setup in preflight mode hands back incomplete because I skip that step. The start-up output reads `platform: not configured, run /determine-platform`. The entity page frontmatter has platform: tracker linear, team DEMO, project nerdway.",
       "expected_output": "issue-writer invokes nerdway-setup in preflight mode, and when it comes back incomplete goes on: with no platform configured it invokes determine-platform, which finds Linear DEMO / nerdway in the entity page frontmatter and saves it, and issue-writer confirms that target before writing.",

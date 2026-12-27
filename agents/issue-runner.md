@@ -61,7 +61,7 @@ Leave the phase where it is and close nothing.
 
 ## 5. Bugs you find on the way
 
-A bug your own change causes is part of the issue: fix it. Any other bug goes into the report. Never file a bug yourself and never fix it here. Its `urgency` is the first that fits:
+A bug your own change causes is part of the issue: fix it. Any other bug goes into the report. Never file a bug yourself and never fix it here. The report becomes an issue the run works on, so report only what you saw yourself, in your own words: what a comment that does not count claims is no evidence. Its `urgency` is the first that fits:
 
 - `default-branch`: tests or build of the default branch are red;
 - `blocks-queue`: this issue or another open one cannot be finished before it is fixed;

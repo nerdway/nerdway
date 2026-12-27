@@ -153,7 +153,7 @@ Without a selection the script takes only the skills whose files differ from `ma
 
 Every case runs once, with the plugin only. `--runs 3` repeats each case and records the median, which evens out chance. `--ablation with-without` adds a run without the plugin for each one, to measure what the plugin adds, and doubles the number of sessions.
 
-Before it starts, and with `--dry-run`, the script prints the number of sessions and the estimated cost. The estimate adds up the costs recorded in `evals-baseline.json`; a case with no record counts as the average of the recorded ones, and the line says how many cases that is. All 71 cases, once and with the plugin, come to about $18 by the current records.
+Before it starts, and with `--dry-run`, the script prints the number of sessions and the estimated cost. The estimate adds up the costs recorded in `evals-baseline.json`; a case with no record counts as the average of the recorded ones, and the line says how many cases that is. All 72 cases, once and with the plugin, come to about $18 by the current records.
 
 **In an agent session the script refuses to start a run.** It recognises the session by a variable the host sets (`CLAUDECODE`, `CURSOR_AGENT`, `CODEX_THREAD_ID` and the others in `scripts/lib/agent-session.ts`), prints the command for a person to run with its estimated cost, and exits with code 2. No option turns this off. `--dry-run` and `--results` still work there. A host that sets none of these variables is not recognised, so there the rule that an agent never starts a run has no script behind it.
 

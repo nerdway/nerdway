@@ -221,9 +221,10 @@ function putInFront(state: QueueState, id: string, reported: Urgency): void {
 }
 
 function retryAfter(item: QueueItem | undefined, bugId: string): void {
-  if (item?.status === "waiting") item.blockedBy.push(bugId);
-  if (item?.status !== "failed" || item.retried) return;
-  Object.assign(item, { status: "waiting", retried: true, blockedBy: [bugId] });
+  if (item?.status === "failed" && !item.retried) Object.assign(item, { status: "waiting", blockedBy: [] });
+  if (item?.status !== "waiting") return;
+  item.retried = true;
+  item.blockedBy.push(bugId);
 }
 
 export function recordFiled(current: QueueState, key: string, id: string): QueueState {
@@ -320,7 +321,9 @@ export interface RunRequest extends QueueRequest {
 
 export function openRun(existing: QueueState | undefined, request: RunRequest): { state: QueueState; resumed: boolean } {
   if (request.scope === "all" && existing !== undefined && existing.ended === undefined) return { state: existing, resumed: true };
-  return { state: startQueue(request), resumed: false };
+  const state = startQueue(request);
+  for (const bug of existing?.bugs ?? []) if (bug.status === "to file") addBug(state, bug, bug.foundIn);
+  return { state, resumed: false };
 }
 
 export function queueFile(repoRoot: string, env: NodeJS.ProcessEnv): string {

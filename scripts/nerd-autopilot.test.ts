@@ -114,6 +114,13 @@ test("nerd-autopilot files the bugs itself, urgent ones with their reason, and c
   assert.match(skill, /kept private/);
 });
 
+test("nerd-autopilot files the bugs an interrupted or ended run left over and names them in the report", () => {
+  const skill = compact(SKILL);
+  assert.match(skill, /A new run takes over the bugs the run before it could not file/);
+  assert.match(skill, /when that one had ended, the new run first files the bugs still `to file`/);
+  assert.match(skill, /bugs filed, urgent ones first, and those still `to file`/);
+});
+
 test("nerd-autopilot ends with the evidence of every issue", () => {
   const skill = compact(SKILL);
   for (const part of [/merged/, /parked, with the question/, /failed, with the error/, /blocked/, /bugs filed/i, /kept private/]) assert.match(skill, part);

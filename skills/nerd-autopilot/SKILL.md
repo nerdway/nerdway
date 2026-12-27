@@ -88,7 +88,8 @@ Keep the tracker's order and pipe the request to `<queue> start`:
 `visibility` is `private` only when the output of an operation says so;
 otherwise `unknown`, which counts as public. Do not guess it.
 
-Print the queue as clickable links.
+A new run takes over the bugs the run before it could not file, so its first
+action may be `file-bugs`. Print the queue as clickable links.
 
 ## 3. Do what the queue says
 
@@ -136,8 +137,9 @@ tracker.
 
 **Stop on a broken environment.** When the tracker or git returns an error, the
 tree is not clean, or the pull is refused, stop with the exact error and go to
-section 4. The run stays unfinished, so starting the skill again without
-arguments goes on with it.
+section 4. Nothing is lost: starting the skill again without arguments goes on
+with the run, and when that one had ended, the new run first files the bugs
+still `to file`.
 
 **After compaction** run `<queue> next`: it repeats the open action. An issue
 that was running is dispatched again and goes on from its phase.
@@ -152,7 +154,8 @@ in `${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md`:
   and starts the skill with that ID;
 - failed, with the error and the draft PR when there is one;
 - blocked (with what it waits for), skipped and not started, with the reason;
-- bugs filed, urgent ones first;
+- bugs filed, urgent ones first, and those still `to file`, which the next start
+  of the skill files;
 - security bugs `kept private`, with their evidence, because they are written
   nowhere else but in the local queue file;
 - why the run ended.

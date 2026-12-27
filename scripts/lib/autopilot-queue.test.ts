@@ -440,3 +440,33 @@ test("resume: named issues start a new run, and so does a run without names afte
   const next = openRun(ended, openRequest("all", queueOf("#8")));
   assert.deepEqual([ids(next.state), next.resumed], [["#8"], false]);
 });
+
+function endedWithBugToFile(): QueueState {
+  const repair = reading(stoppedOn("default-branch"), {});
+  const step = nextAction(recordReport(repair.state, "#50", report("failed", [bug("a", "none"), bug("b", "data-loss")])));
+  assert.equal(step.action.action, "file-bugs");
+  assert.notEqual(step.state.ended, undefined);
+  return recordFiled(step.state, "bug-2", "#60");
+}
+
+for (const scope of ["all", "named"] as const) {
+  test(`resume: a new run with scope ${scope} files first what the run before it could not file`, () => {
+    const { state, resumed } = openRun(endedWithBugToFile(), openRequest(scope, queueOf("#8")));
+    assert.equal(resumed, false);
+    const { action } = nextAction(state);
+    assert.deepEqual(action, {
+      action: "file-bugs",
+      bugs: [{ key: "bug-1", title: "b", evidence: "npm test: 1 fail", reason: "why b", urgency: "data-loss", place: "front", foundIn: "#50" }],
+    });
+    assert.deepEqual(run(recordFiled(state, "bug-1", "#61"), {}).order, ["#61", "#8"]);
+  });
+}
+
+test("resume: an issue of the new run waits for the unfiled bug that stopped it in the run before", () => {
+  const stopped = afterReport(start(queueOf("#1")), "failed", [bug("blocker", "blocks-queue", { stopped: true })]);
+  const { state } = openRun(stopped.state, openRequest("named", [issue("#1", "in-progress", { named: true })]));
+  const filed = recordFiled(state, "bug-1", "#50");
+  assert.deepEqual(run(filed, { "#50": "parked" }).order, ["#50"]);
+  const repaired = reading(recordReport(reading(filed, {}).state, "#50", report("merged")), { "#1": "in-progress" });
+  assert.deepEqual(repaired.action, { action: "dispatch", id: "#1", retry: true });
+});

@@ -37,7 +37,8 @@ Keeps the queue of one autopilot run in <config dir>/projects/<slug>/autopilot.j
 command but status prints the next action: file-bugs, read-phase, dispatch, finished or stop.
 start   {"scope":"all"|"named","visibility":"public"|"private"|"unknown",
         "issues":[{"id","phase","named"?,"blockedBy"?}]}, in the order of the tracker. Scope all
-        goes on with an unfinished run; a new run renames the file of the one before it.
+        goes on with an unfinished run; a new run renames the file of the one before it
+        and takes over the bugs that one could not file.
 next    with an ID and its phase answers a read-phase action.
 record  takes the report of the issue runner, or the phase when there is no valid report.
 filed   names the issue that holds the bug <key>.

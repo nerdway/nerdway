@@ -216,6 +216,11 @@ for (const [tracker, rule] of [
   });
 }
 
+test("the list of a confirmed author's issues reaches every open one, however many the author wrote", () => {
+  assert.match(authorCheck("jira"), /statusCategory != Done AND creator = currentUser\(\)" --fields key --paginate --json/);
+  assert.match(authorCheck("linear"), /--fields nodes\.identifier,pageInfo` lists the issues of one; while `pageInfo\.hasNextPage` is true, repeat with `--after <endCursor>`/);
+});
+
 for (const [tracker, author] of [["github", /\bauthor\b/], ["gitlab", /author_id: \.author\.id/], ["ado", /\[System\.CreatedBy\][^]*author: \.fields\["System\.CreatedBy"\]\.uniqueName/]] as const) {
   test(`the list of open issues names each author on ${tracker}, with every status strategy`, () => {
     const adapter = parseAdapter(read(`adapters/trackers/${tracker}.md`))!;

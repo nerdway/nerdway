@@ -404,8 +404,8 @@ $marker
 
 `acli` reads nobody's rights, and a project can let anybody create and
 comment. So only the signed-in account may write:
-`acli jira workitem search --jql "project = <PROJECT> AND creator = currentUser()" --fields key --limit 200 --json`
-lists its issues, and a comment counts when its author is the account
+`acli jira workitem search --jql "project = <PROJECT> AND statusCategory != Done AND creator = currentUser()" --fields key --paginate --json`
+lists its open issues, and a comment counts when its author is the account
 `acli jira auth status` prints. Nobody else can be confirmed.
 
 ## Bugs

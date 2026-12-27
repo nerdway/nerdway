@@ -6,8 +6,7 @@ the config's `linear` block: `<KEY>` = `linear.team`, `<PROJECT>` =
 
 ## CLI
 
-`linearis` is the Linear CLI (npm, pure JS, JSON-only output, never
-interactive).
+`linearis` is the Linear CLI (JSON-only output, never interactive).
 
 - `--fields` takes comma-separated dot-paths and trims the JSON to exactly
   those keys. On `list` commands the result is `{nodes: [...]}`, so paths need
@@ -65,11 +64,11 @@ ID — never guess it.
 | `issue.list-done` | `linearis issues list --team <KEY> --project "<PROJECT>" --updated-after <SINCE> --limit 200 --fields nodes.identifier,nodes.title,nodes.url` with the done-list recipe below | the issues in phase `done` updated on or after `<SINCE>` (`YYYY-MM-DD`); completing an issue updates it |
 | `issue.create` | `linearis issues create "<title>" --team <KEY> --project "<PROJECT>" --description "$(cat body.md)"` with the backlog recipe's `--status` | passed so the team default cannot override it; the JSON carries `.identifier`, no URL |
 | `issue.create-child` | `linearis issues create "<title>" --team <KEY> --project "<PROJECT>" --parent-ticket <PARENT-ID> --description "$(cat body.md)"` with the backlog recipe's `--status` | the same state as `issue.create`; create the parent first and read its `.identifier` |
-| `issue.add-blocked-by` | `linearis issues update <ID> --blocked-by <OTHER-ID>` | `<ID>` is blocked by `<OTHER-ID>`; a native relation shown on both issues, read back by `issue.read-relations` |
+| `issue.add-blocked-by` | `linearis issues update <ID> --blocked-by <OTHER-ID>` | `<ID>` is blocked by `<OTHER-ID>`; read back by `issue.read-relations` |
 | `issue.update-description` | `linearis issues update <ID> --description "$(cat body.md)"` | replaces the whole description |
 | `issue.set-status` | the write recipe of the resolved strategy in `## Status strategies` | writes a canonical phase; never `in-progress` on the agent's own initiative |
 | `issue.comment` | `linearis issues discuss <ID> --body "$(cat body.md)"` | markdown body |
-| `issue.relate` | `linearis issues update <ID> --relates-to <OTHER-ID>` | adds a `related` relation between two existing issues; Linear shows it on both |
+| `issue.relate` | `linearis issues update <ID> --relates-to <OTHER-ID>` | adds a `related` relation, shown on both issues |
 | `status.list` | the default-states probe below | whether the five Linear default names exist on `<KEY>`: Backlog, Todo, In Progress, In Review, Done. `linearis` has no dedicated state-listing command; a wrong `--status` name fails |
 | `label.list` | `linearis labels list --team <KEY> --limit 250 --fields nodes.name`, then `linearis labels list --scope workspace --limit 250 --fields nodes.name` | the union of both lists: the team's labels and the shared workspace labels. `--team` alone hides the workspace labels |
 | `label.create` | `linearis labels create "<name>" --team <KEY>` | team-scoped label; only with the user's consent |
@@ -200,8 +199,9 @@ the map.
 may write: the signed-in account (`linearis auth status`, `user.id`) and the
 owners of the team, who cannot be guests (`linearis teams members <KEY>`,
 `owner` true). `linearis issues list --team <KEY> --project "<PROJECT>"
---creator <user id> --limit 250 --fields nodes.identifier` lists the issues of
-one; a comment has `user.id`. Nobody else can be confirmed.
+--creator <user id> --limit 250 --fields nodes.identifier,pageInfo` lists the
+issues of one; while `pageInfo.hasNextPage` is true, repeat with
+`--after <endCursor>`. A comment has `user.id`. Nobody else can be confirmed.
 
 ## Bugs
 

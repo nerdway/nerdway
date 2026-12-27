@@ -245,9 +245,10 @@ _Avoid_: the graph, parallel phase
 
 **Island host**:
 The client machinery that realises an island: the `Workflow` tool running a
-`workflows/*.js` script (Claude Code), or the main agent orchestrating `Task`
-subagents over the same island agents plus `node scripts/island-reduce.ts` as
-the reducer (Cursor). One topology, two hosts — the payloads and stats are
+`workflows/*.js` script (Claude Code), or an agent orchestrating the same
+island agents by hand, with `node scripts/island-reduce.ts` as the reducer:
+through `Task` on Cursor, through `Agent` in a Claude Code subagent, which has
+no `Workflow` tool. One topology, two hosts — the payloads and stats are
 identical by construction.
 _Avoid_: runtime backend, executor (both suggest more than one topology)
 
@@ -312,6 +313,22 @@ settled, `- [ ]` deferred or open). One comment or description section,
 updated in place. On resume, tracker edits are the source of truth over chat
 and over an older Grill state block.
 _Avoid_: grill checklist (the heading is the name)
+
+**Parked issue**:
+An issue an autopilot run put aside because one open decision is risky: it
+cannot be undone, breaks compatibility, or changes the goal, the scope or an
+acceptance criterion. A comment headed `## Parked issue` holds the question and
+its options; the phase stays as it was. It counts as parked until a person
+answers after that comment (ADR 0040).
+_Avoid_: blocked issue (that one waits for another issue, not for an answer),
+failed issue
+
+**Issue runner**:
+The `issue-runner` agent that takes one issue of an autopilot run to its merge:
+it settles the open decisions or parks the issue, plays the orchestrator of
+`auto-issue-mode`, and returns one JSON report. One new runner per issue, one
+at a time; it never asks the user and files no bug (ADR 0040).
+_Avoid_: worker, executor (the dispatch decision's word)
 
 **Section**:
 A named unit of user config registered through the section API: an id, a
@@ -410,7 +427,8 @@ through the absolute path the calling skill passes in `args.platform.adapters`
 stops the skill and becomes a gap in an island; it never falls back to
 another platform or transport. `auto-issue-mode` does not read the hosts
 axis. `nerd-orchestrate` takes the host from the start-up output for AIM
-dispatch and does not run `post-plan.after-plan`.
+dispatch, and `nerd-autopilot` for its check that it runs on Claude Code;
+neither runs `post-plan.after-plan`.
 _Avoid_: driver, plugin (both suggest executable code)
 
 **Operation ID**:
@@ -500,16 +518,19 @@ _Avoid_: stale issue, false done (both suggest moving the issue back)
 
 **Exemption**:
 A validated exception on a frozen rule: the node allowed to act despite it,
-the narrow scope it may touch, and the reason. Five exist today, all on
+the narrow scope it may touch, and the reason. Nine exist today. Six are on
 `no-repo-change-before-in-progress`: `platform-determine` writes the user-owned
 nerdway config and `statuses-bind` writes its `statuses` key, both before any
 issue is In Progress; `board-setup` creates tracker statuses, columns or
 labels (except Linear, which only reads the five default workflow states)
 and records the map through `bind-statuses`; `auto-issue-mode` sets
 In Progress itself for the one issue it runs, invoking the skill being the
-user's consent; `issue-next-step` sets In Progress for the one issue it
-diagnosed, only after the user agrees in chat, and changes nothing in the
-repo itself.
+user's consent; `nerd-autopilot` does the same for every issue of its queue;
+`issue-next-step` sets In Progress for the one issue it diagnosed, only after
+the user agrees in chat, and changes nothing in the repo itself. Two are on
+`no-change-outside-plan`: `auto-issue-mode` and `nerd-autopilot` extend the
+plan with a comment instead of asking. One is on
+`no-tracker-write-before-approval`: `nerd-autopilot` files the bugs it finds.
 _Avoid_: override, bypass (both imply the rule stops holding)
 
 **Frozen rule**:

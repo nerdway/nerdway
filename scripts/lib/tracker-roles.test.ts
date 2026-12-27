@@ -228,6 +228,25 @@ test("guard: a collapsed Grill decisions comment passes", () => {
   assert.deepEqual(guardRules(fold("## Grill decisions\n\n- [x] Archived rows — exclude (recommended)\n")), []);
 });
 
+test("a parked issue is a marked record: collapsed on one tracker, on the agent issue with two", () => {
+  assert.deepEqual(routeWrite("parked-question", trackerRoles({ tracker: "github" })), { issue: "human", tracker: "github", layout: "collapsed", guard: "human-part" });
+  assert.deepEqual(routeWrite("parked-question", trackerRoles(PAIRS[0].config)), { issue: "agent", tracker: "linear", layout: "plain", guard: "none" });
+});
+
+test("guard: a parked question with its options passes above the collapsed record", () => {
+  const question = [
+    "This one needs your decision before anybody changes the code. The endpoint returns a plain list today, and paging needs a second field that existing clients cannot read.",
+    "",
+    "Should the response change?",
+    "",
+    "- Add a second endpoint and leave this one alone (recommended)",
+    "- Change this endpoint and tell the clients first",
+  ].join("\n");
+  const body = composeCollapsed(question, "Reason: breaks compatibility.", "## Parked issue");
+  assert.equal(humanPart(body), question);
+  assert.deepEqual(guardRules(body), []);
+});
+
 test("guard: the collapsed answer to a queued checkpoint passes", () => {
   const verification = "verified entities/projects/acme.md 9 bytes sha256:111111111111 2026-12-22";
   const printed = formatCheckpointOutcome({ page: "entities/projects/acme.md", verification, entry: "- 2026-12-22 #7: plan accepted" });
@@ -261,7 +280,7 @@ test("every skill with tracker writes points at the tracker-roles recipe", () =>
 test("the routing table sends every marker comment to the collapsed layout on a single tracker", () => {
   const recipe = readFileSync(join(pluginRoot, "adapters", "tracker-roles.md"), "utf8");
   const rows = tableRows(sectionBody(recipe, "Where each write goes") ?? "");
-  for (const heading of ["## Grill state", "## Grill decisions", "## Pending checkpoint", "## Checkpoint"]) {
+  for (const heading of ["## Grill state", "## Grill decisions", "## Parked issue", "## Pending checkpoint", "## Checkpoint"]) {
     const row = rows.find((cells) => cells[0].includes(`\`${heading}\``));
     assert.ok(row, heading);
     assert.match(row[1], /collapsed layout/, heading);

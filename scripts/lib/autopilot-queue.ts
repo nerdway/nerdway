@@ -13,6 +13,7 @@ export interface IssueFact {
   id: string;
   phase: Phase | "unknown";
   named?: boolean;
+  trusted?: boolean;
   blockedBy?: string[];
 }
 
@@ -56,6 +57,7 @@ export type ItemStatus = "waiting" | "running" | "done" | "skipped" | Outcome;
 export interface QueueItem {
   id: string;
   named: boolean;
+  trusted: boolean;
   started: boolean;
   status: ItemStatus;
   blockedBy: string[];
@@ -109,25 +111,36 @@ export interface Step {
 const FAILURE_LIMIT = 3;
 const NOT_STARTED: readonly string[] = ["backlog", "todo"];
 const CLEARED: readonly string[] = ["merged", "done"];
+const OUTSIDER = "its author is not confirmed to have write access to the project";
 const IN_WORK: readonly string[] = ["in-progress", "in-review"];
 
 function mayRun(phase: IssueFact["phase"], ownsWork: boolean): boolean {
   return NOT_STARTED.includes(phase) || (ownsWork && IN_WORK.includes(phase));
 }
 
+function mayInstruct({ named, trusted }: Pick<IssueFact, "named" | "trusted">): boolean {
+  return named === true || trusted === true;
+}
+
 function newItem(id: string, rest: Partial<QueueItem>): QueueItem {
-  return { id, named: false, started: false, status: "waiting", blockedBy: [], retried: false, urgency: "none", ...rest };
+  return { id, named: false, trusted: false, started: false, status: "waiting", blockedBy: [], retried: false, urgency: "none", ...rest };
+}
+
+function queueItem({ id, named, trusted, blockedBy = [] }: IssueFact): QueueItem {
+  const item = newItem(id, { named: named === true, trusted: trusted === true, blockedBy });
+  return mayInstruct(item) ? item : { ...item, status: "skipped", reason: OUTSIDER };
 }
 
 export function startQueue({ issues, visibility, startedAt }: QueueRequest): QueueState {
-  const selected = issues.filter((issue) => mayRun(issue.phase, issue.named === true));
-  const unique = [...new Map(selected.map((issue) => [issue.id, issue])).values()];
+  const namedIds = new Set(issues.filter(({ named }) => named === true).map(({ id }) => id));
+  const selected = issues.filter(({ id, phase }) => mayRun(phase, namedIds.has(id)));
+  const unique = [...new Map(selected.map((issue) => [issue.id, { ...issue, named: namedIds.has(issue.id) }])).values()];
   return {
     version: 1,
     startedAt,
     publicRepository: visibility !== "private",
     failuresInRow: 0,
-    items: unique.map((issue) => newItem(issue.id, { named: issue.named === true, blockedBy: issue.blockedBy ?? [] })),
+    items: unique.map(queueItem),
     bugs: [],
   };
 }
@@ -216,7 +229,7 @@ function putInFront(state: QueueState, id: string, reported: Urgency): void {
   const others = state.items.filter((item) => item !== known);
   const waitsForRetry = (item: QueueItem): boolean => item.retried && openBlockers(state, item).length > 0;
   const after = others.findIndex((item) => item.status === "waiting" && !waitsForRetry(item) && isLessUrgent(item.urgency, urgency));
-  others.splice(after === -1 ? others.length : after, 0, { ...(known ?? newItem(id, {})), urgency });
+  others.splice(after === -1 ? others.length : after, 0, { ...(known ?? newItem(id, { trusted: true })), urgency });
   state.items = others;
 }
 
@@ -227,12 +240,15 @@ function retryAfter(item: QueueItem | undefined, bugId: string): void {
   item.blockedBy.push(bugId);
 }
 
-export function recordFiled(current: QueueState, key: string, id: string): QueueState {
+export function recordFiled(current: QueueState, key: string, id: string, trusted = false): QueueState {
   const state = structuredClone(current);
   const errors = validateAgainstSchema(id, ID, "id");
   if (errors.length > 0) throw new Error(errors.join("\n"));
   const bug = state.bugs.find((candidate) => candidate.key === key);
   if (bug?.status !== "to file") throw new Error(`${key} is not waiting to be filed`);
+  if (!mayInstruct(state.items.find((item) => item.id === id) ?? { trusted })) {
+    throw new Error(`${id} is not confirmed to come from somebody who may write to the project; file ${key} as an issue of its own`);
+  }
   Object.assign(bug, { status: "filed", id });
   if (bug.urgency !== "none") putInFront(state, id, bug.urgency);
   if (bug.stopped) retryAfter(state.items.find((item) => item.id === bug.foundIn), id);
@@ -280,7 +296,7 @@ const REQUEST_SCHEMA = strictObject({
   visibility: { type: "string", enum: ["public", "private", "unknown"] },
   issues: {
     type: "array",
-    items: strictObject({ id: ID, phase: { type: "string", enum: [...PHASES, "unknown"] }, named: { type: "boolean" }, blockedBy: { type: "array", items: ID } }, ["named", "blockedBy"]),
+    items: strictObject({ id: ID, phase: { type: "string", enum: [...PHASES, "unknown"] }, named: { type: "boolean" }, trusted: { type: "boolean" }, blockedBy: { type: "array", items: ID } }, ["named", "trusted", "blockedBy"]),
   },
 });
 
@@ -348,8 +364,8 @@ const STATE_SCHEMA: SectionSchema = {
       type: "array",
       items: {
         type: "object",
-        required: ["id", "status", "blockedBy", "urgency"],
-        properties: { id: ID, status: { type: "string", enum: ITEM_STATUSES }, blockedBy: { type: "array", items: ID }, urgency: { type: "string", enum: [...URGENCIES] } },
+        required: ["id", "named", "trusted", "status", "blockedBy", "urgency"],
+        properties: { id: ID, named: { type: "boolean" }, trusted: { type: "boolean" }, status: { type: "string", enum: ITEM_STATUSES }, blockedBy: { type: "array", items: ID }, urgency: { type: "string", enum: [...URGENCIES] } },
       },
     },
     bugs: { type: "array", items: { type: "object", required: ["key", "status", "urgency", "foundIn"] } },

@@ -30,7 +30,7 @@ function withProject(body: (project: Project) => void): void {
   }
 }
 
-const REQUEST = { scope: "all", visibility: "private", issues: [{ id: "#1", phase: "todo" }, { id: "#2", phase: "backlog" }, { id: "#3", phase: "in-progress" }] };
+const REQUEST = { scope: "all", visibility: "private", issues: [{ id: "#1", phase: "todo", trusted: true }, { id: "#2", phase: "backlog", trusted: true }, { id: "#3", phase: "in-progress", trusted: true }] };
 const MERGED = { outcome: "merged", links: { issue: "https://example.com/1", merge: "https://example.com/c/1" }, reason: "done", bugs: [] };
 const BUG = { title: "tests hang", evidence: "npm test never ends", urgency: "blocks-queue", reason: "no issue can be checked", stopped: true, security: false };
 
@@ -38,12 +38,12 @@ test("a whole run: every command prints the next action, and the queue ends as f
   withProject(({ call }) => {
     const started = call(["start"], REQUEST);
     assert.equal(started.status, 0, started.stderr);
-    assert.deepEqual(started.out, { run: "new", queue: ["#1", "#2"], action: "read-phase", id: "#1" });
+    assert.deepEqual(started.out, { run: "new", queue: ["#1", "#2"], skipped: [], action: "read-phase", id: "#1" });
     assert.deepEqual(call(["next", "#1", "todo"]).out, { action: "dispatch", id: "#1", retry: false });
     const failed = call(["record", "#1"], { outcome: "failed", links: { issue: "https://example.com/1" }, reason: "tests hang", bugs: [BUG] });
     assert.equal(failed.out.action, "file-bugs");
     assert.deepEqual([failed.out.bugs[0].key, failed.out.bugs[0].place, failed.out.bugs[0].blocks], ["bug-1", "front", "#1"]);
-    assert.deepEqual(call(["filed", "bug-1", "#9"]).out, { action: "read-phase", id: "#9" });
+    assert.deepEqual(call(["filed", "bug-1", "#9", "--trusted"]).out, { action: "read-phase", id: "#9" });
     call(["next", "#9", "backlog"]);
     assert.deepEqual(call(["record", "#9"], MERGED).out, { action: "read-phase", id: "#1" });
     assert.deepEqual(call(["next", "#1", "in-progress"]).out, { action: "dispatch", id: "#1", retry: true });
@@ -61,7 +61,7 @@ test("resume: start without names prints that the interrupted run goes on, in it
     call(["start"], REQUEST);
     call(["next", "#1", "todo"]);
     const again = call(["start"], { ...REQUEST, issues: [{ id: "#2", phase: "todo" }] });
-    assert.deepEqual(again.out, { run: "resumed", queue: ["#1", "#2"], action: "read-phase", id: "#1" });
+    assert.deepEqual(again.out, { run: "resumed", queue: ["#1", "#2"], skipped: [], action: "read-phase", id: "#1" });
   });
 });
 
@@ -76,6 +76,24 @@ test("a new run keeps the file of the one before it, with the findings that were
     assert.equal(files.length, 1);
     assert.match(files[0], /^autopilot-[0-9TZ-]+\.json$/);
     assert.match(readFileSync(join(directory, files[0]), "utf8"), /tests hang/);
+  });
+});
+
+test("authors: without the trusted fact an issue is skipped, and an issue is refused as the bug's", () => {
+  withProject(({ call }) => {
+    const started = call(["start"], { ...REQUEST, issues: [{ id: "#5", phase: "todo" }, ...REQUEST.issues] });
+    assert.deepEqual([started.out.skipped, started.out.id], [["#5"], "#1"]);
+    assert.match(call(["start"], { ...REQUEST, scope: "named", issues: [{ id: "#5", phase: "todo", trusted: "unknown" }] }).stderr, /issues\.0\.trusted: expected boolean/);
+    call(["next", "#1", "todo"]);
+    call(["record", "#1"], { ...MERGED, bugs: [BUG] });
+    const refused = call(["filed", "bug-1", "#9"]);
+    assert.equal(refused.status, 1);
+    assert.match(refused.stderr, /file bug-1 as an issue of its own/);
+    assert.equal(call(["next"]).out.action, "file-bugs");
+    assert.equal(call(["next", "--trusted"]).status, 2);
+    assert.equal(call(["filed", "bug-1", "#9", "--trusted"]).out.id, "#9");
+    const [first] = call(["status"]).out.issues;
+    assert.deepEqual([first.id, first.status], ["#5", "skipped"]);
   });
 });
 
@@ -99,7 +117,7 @@ test("an ID that could change a command is refused", () => {
     call(["start"], REQUEST);
     call(["next", "#1", "todo"]);
     call(["record", "#1"], { ...MERGED, bugs: [BUG] });
-    assert.equal(call(["filed", "bug-1", "$(id)"]).status, 1);
+    assert.equal(call(["filed", "bug-1", "$(id)", "--trusted"]).status, 1);
   });
 });
 

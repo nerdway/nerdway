@@ -10,7 +10,7 @@ import {
   parseReport,
   queueFile,
   readQueue,
-  recordFiled,
+  recordFiled as recordFiledAs,
   recordReport,
   reportFromPhase,
   startQueue,
@@ -25,9 +25,10 @@ import {
 } from "./autopilot-queue.ts";
 
 const STARTED_AT = "2026-01-02T03:04:05.000Z";
-const issue = (id: string, phase: IssueFact["phase"], rest: Partial<IssueFact> = {}): IssueFact => ({ id, phase, ...rest });
+const issue = (id: string, phase: IssueFact["phase"], rest: Partial<IssueFact> = {}): IssueFact => ({ id, phase, trusted: true, ...rest });
 const start = (issues: IssueFact[], visibility: "public" | "private" | "unknown" = "private"): QueueState => startQueue({ issues, visibility, startedAt: STARTED_AT });
 const ids = (state: QueueState): string[] => state.items.map((item) => item.id);
+const recordFiled = (state: QueueState, key: string, id: string): QueueState => recordFiledAs(state, key, id, true);
 
 test("selection: a run over open issues takes backlog and todo in the order of the tracker, and nothing already in work", () => {
   const state = start([issue("#5", "todo"), issue("#2", "in-progress"), issue("#9", "backlog"), issue("#3", "in-review"), issue("#4", "done")]);
@@ -41,6 +42,33 @@ test("selection: an issue the user named is taken from in-progress and in-review
 
 test("selection: an issue listed twice runs once", () => {
   assert.deepEqual(ids(start([issue("#5", "todo"), issue("#5", "todo")])), ["#5"]);
+});
+
+const OUTSIDER = "its author is not confirmed to have write access to the project";
+const standing = (state: QueueState): [string, string, string | undefined][] => summary(state).issues.map(({ id, status, reason }) => [id, status, reason]);
+
+for (const [name, fact] of [["cannot write", { trusted: false }], ["was not checked or could not be confirmed", { trusted: undefined }]] as const) {
+  test(`authors: an issue whose author ${name} never runs and is reported with the reason`, () => {
+    const { order, state, action } = run(start([issue("#1", "todo", fact), issue("#2", "backlog"), issue("#3", "backlog", fact)]), {});
+    assert.deepEqual([order, action], [["#2"], { action: "finished" }]);
+    assert.deepEqual(standing(state), [["#1", "skipped", OUTSIDER], ["#2", "merged", "merged for a reason"], ["#3", "skipped", OUTSIDER]]);
+  });
+}
+
+test("authors: an issue the user named runs whoever wrote it, also when an epic lists it again", () => {
+  const byOutsider = issue("#1", "in-progress", { trusted: false });
+  const { order } = run(start([{ ...byOutsider, named: true }, byOutsider]), {});
+  assert.deepEqual(order, ["#1"]);
+});
+
+test("authors: an issue another session works on is left out, not reported as an outsider's", () => {
+  assert.deepEqual(ids(start([issue("#1", "in-progress", { trusted: false }), issue("#2", "done", { trusted: false })])), []);
+});
+
+test("authors: an issue that waits for a skipped one is reported as blocked by it", () => {
+  const { order, state } = run(start([issue("#1", "todo", { trusted: false }), issue("#2", "todo", { blockedBy: ["#1"] })]), {});
+  assert.deepEqual(order, []);
+  assert.deepEqual(summary(state).issues[1], { id: "#2", status: "blocked", reason: undefined, links: undefined, waitsFor: ["#1"] });
 });
 
 function reading(state: QueueState, phases: Record<string, IssueFact["phase"]>): { state: QueueState; action: Action } {
@@ -239,6 +267,23 @@ test("bugs: a duplicate keeps the more urgent of its two reasons to go first", (
   assert.deepEqual(ids(filed), ["#1", "#50", "#51", "#2"]);
 });
 
+test("bugs: an open duplicate by an outsider is refused, so its text never runs in place of the bug", () => {
+  const { state } = afterReport(start(queueOf("#1", "#2")), "merged", [bug("urgent", "data-loss")]);
+  assert.throws(() => recordFiledAs(state, "bug-1", "#50"), /#50 is not confirmed .*file bug-1 as an issue of its own/);
+  assert.throws(() => recordFiledAs(state, "bug-1", "#50", false), /#50 is not confirmed/);
+  assert.deepEqual(ids(recordFiledAs(state, "bug-1", "#50", true)), ["#1", "#50", "#2"]);
+});
+
+test("bugs: an issue the queue skipped as an outsider's is no duplicate either, whatever the caller says", () => {
+  const { state } = afterReport(start([issue("#1", "todo"), issue("#2", "todo", { trusted: false })]), "merged", [bug("urgent", "data-loss")]);
+  assert.throws(() => recordFiledAs(state, "bug-1", "#2", true), /#2 is not confirmed/);
+});
+
+test("bugs: an outsider's issue the user named may stand for the bug", () => {
+  const { state } = afterReport(start([issue("#1", "todo"), issue("#2", "todo"), issue("#3", "todo", { named: true, trusted: false })]), "merged", [bug("urgent", "data-loss")]);
+  assert.deepEqual(ids(recordFiledAs(state, "bug-1", "#3")), ["#1", "#3", "#2"]);
+});
+
 for (const visibility of ["public", "unknown"] as const) {
   test(`security: with a ${visibility} repository the hole is never handed out for filing and is kept for the final report`, () => {
     const { state, action } = afterReport(start(queueOf("#1", "#2"), visibility), "merged", [bug("hole", "security")]);
@@ -409,7 +454,7 @@ test("file: a written queue reads back as it was, with no temporary file left", 
   });
 });
 
-for (const [name, text] of [["broken JSON", "{"], ["another version", '{"version":2,"items":[],"bugs":[]}'], ["an item without a status", '{"version":1,"startedAt":"x","publicRepository":true,"failuresInRow":0,"items":[{"id":"#1"}],"bugs":[]}']]) {
+for (const [name, text] of [["broken JSON", "{"], ["another version", '{"version":2,"items":[],"bugs":[]}'], ["an item without a status", '{"version":1,"startedAt":"x","publicRepository":true,"failuresInRow":0,"items":[{"id":"#1"}],"bugs":[]}'], ["an item that does not say whether its author is trusted", '{"version":1,"startedAt":"x","publicRepository":true,"failuresInRow":0,"items":[{"id":"#1","status":"waiting","blockedBy":[],"urgency":"none"}],"bugs":[]}']]) {
   test(`file: ${name} is reported as invalid and left as it is`, () => {
     withProject((repo, configDir) => {
       const path = queueFile(repo, { NERDWAY_CONFIG_DIR: configDir });
@@ -469,4 +514,19 @@ test("resume: an issue of the new run waits for the unfiled bug that stopped it 
   assert.deepEqual(run(filed, { "#50": "parked" }).order, ["#50"]);
   const repaired = reading(recordReport(reading(filed, {}).state, "#50", report("merged")), { "#1": "in-progress" });
   assert.deepEqual(repaired.action, { action: "dispatch", id: "#1", retry: true });
+});
+
+test("resume: skipped issues stay skipped with their reason and a filed bug still runs, in a run read back from its file", () => {
+  withProject((repo, configDir) => {
+    const path = queueFile(repo, { NERDWAY_CONFIG_DIR: configDir });
+    const stopped = afterReport(start([issue("#1", "todo"), issue("#2", "todo", { trusted: false })]), "merged", [bug("urgent", "data-loss")]);
+    writeQueue(path, recordFiled(stopped.state, "bug-1", "#50"));
+    const read = readQueue(path);
+    assert.equal(read.status, "found");
+    const { state, resumed } = openRun((read as { state: QueueState }).state, openRequest("all", [issue("#2", "todo")]));
+    assert.equal(resumed, true);
+    const { order, state: after } = run(state, {});
+    assert.deepEqual(order, ["#50"]);
+    assert.deepEqual(standing(after).find(([id]) => id === "#2"), ["#2", "skipped", OUTSIDER]);
+  });
 });

@@ -18,6 +18,7 @@ import {
   type IssueFact,
   type Parsed,
   type PhaseReading,
+  type QueueItem,
   type QueueState,
 } from "./lib/autopilot-queue.ts";
 import { repoRootOf } from "./lib/repo-root.ts";
@@ -30,18 +31,22 @@ const USAGE = `usage: node scripts/autopilot-queue.ts start < request.json
        node scripts/autopilot-queue.ts next ['<ID>' <phase>]
        node scripts/autopilot-queue.ts record '<ID>' < report.json
        node scripts/autopilot-queue.ts record '<ID>' --phase <phase>
-       node scripts/autopilot-queue.ts filed <key> '<ID>'
+       node scripts/autopilot-queue.ts filed <key> '<ID>' --trusted
        node scripts/autopilot-queue.ts status
 
 Keeps the queue of one autopilot run in <config dir>/projects/<slug>/autopilot.json. Every
 command but status prints the next action: file-bugs, read-phase, dispatch, finished or stop.
 start   {"scope":"all"|"named","visibility":"public"|"private"|"unknown",
-        "issues":[{"id","phase","named"?,"blockedBy"?}]}, in the order of the tracker. Scope all
-        goes on with an unfinished run; a new run renames the file of the one before it
-        and takes over the bugs that one could not file.
+        "issues":[{"id","phase","named"?,"trusted"?,"blockedBy"?}]}, in the order of the
+        tracker. trusted: the author is confirmed to have write access to the project; an
+        issue neither named nor trusted is skipped with that reason. Scope all goes on with
+        an unfinished run; a new run renames the file of the one before it and takes over
+        the bugs that one could not file.
 next    with an ID and its phase answers a read-phase action.
 record  takes the report of the issue runner, or the phase when there is no valid report.
-filed   names the issue that holds the bug <key>.
+filed   names the issue that holds the bug <key>; --trusted: this run filed it, or its author
+        is confirmed to have write access. Without it only a named or trusted issue of the
+        queue is accepted.
 status  prints every issue and every reported bug of the run.
 --repo <dir>  the project directory; default: the current one.
 Quote every ID: an unquoted #12 is a comment to the shell.
@@ -54,7 +59,7 @@ function stop(code: number, message: string): never {
 
 function parse() {
   try {
-    return parseArgs({ options: { help: { type: "boolean", short: "h" }, phase: { type: "string" }, repo: { type: "string" } }, allowPositionals: true });
+    return parseArgs({ options: { help: { type: "boolean", short: "h" }, phase: { type: "string" }, trusted: { type: "boolean" }, repo: { type: "string" } }, allowPositionals: true });
   } catch (error) {
     return stop(EXIT_USAGE, (error as Error).message);
   }
@@ -86,7 +91,9 @@ function start(path: string): void {
   const existing = existingRun(path);
   const { state, resumed } = openRun(existing, { ...readInput(parseRequest), startedAt: new Date().toISOString() });
   if (existing !== undefined && !resumed) renameSync(path, join(dirname(path), `autopilot-${existing.startedAt.replace(/[^0-9TZ]/g, "-")}.json`));
-  save(path, state, { run: resumed ? "resumed" : "new", queue: state.items.map((item) => item.id) });
+  const idsOf = (items: QueueItem[]) => items.map((item) => item.id);
+  const skipped = state.items.filter((item) => item.status === "skipped");
+  save(path, state, { run: resumed ? "resumed" : "new", queue: idsOf(state.items.filter((item) => !skipped.includes(item))), skipped: idsOf(skipped) });
 }
 
 function save(path: string, changed: QueueState, extra: Record<string, unknown> = {}, reading?: PhaseReading): void {
@@ -102,6 +109,7 @@ function main(): void {
   const form = `${command}/${positionals.length - 1}`;
   if (!["start/0", "next/0", "next/2", "record/1", "filed/2", "status/0"].includes(form)) stop(EXIT_USAGE, "expected one of the forms below");
   if (values.phase !== undefined && command !== "record") stop(EXIT_USAGE, "--phase belongs to record");
+  if (values.trusted !== undefined && command !== "filed") stop(EXIT_USAGE, "--trusted belongs to filed");
 
   const path = queueFile(repoRootOf(resolve(values.repo ?? process.cwd())), process.env);
   if (command === "start") return start(path);
@@ -109,7 +117,7 @@ function main(): void {
   const state = existingRun(path) ?? stop(EXIT_NO_RUN, "no autopilot run for this project");
   if (command === "status") return console.log(JSON.stringify(summary(state), null, 2));
   if (command === "next") return save(path, state, {}, reading);
-  if (command === "filed") return save(path, recordFiled(state, first, second));
+  if (command === "filed") return save(path, recordFiled(state, first, second, values.trusted));
   const report = values.phase === undefined ? readInput(parseReport) : reportFromPhase(phaseOf(values.phase));
   save(path, recordReport(state, first, report));
 }

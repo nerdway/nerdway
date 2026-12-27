@@ -1,7 +1,21 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { nextAction, recordReport, startQueue, summary, type Action, type IssueFact, type QueueState, type ReportedBug, type RunnerReport } from "./autopilot-queue.ts";
+import {
+  nextAction,
+  parseReport,
+  recordFiled,
+  recordReport,
+  reportFromPhase,
+  startQueue,
+  summary,
+  type Action,
+  type IssueFact,
+  type QueueState,
+  type ReportedBug,
+  type RunnerReport,
+  type Step,
+} from "./autopilot-queue.ts";
 
 const STARTED_AT = "2026-01-02T03:04:05.000Z";
 const issue = (id: string, phase: IssueFact["phase"], rest: Partial<IssueFact> = {}): IssueFact => ({ id, phase, ...rest });
@@ -81,7 +95,7 @@ test("next: an empty queue is finished, and stays finished", () => {
 
 const report = (outcome: RunnerReport["outcome"], bugs: ReportedBug[] = []): RunnerReport => ({
   outcome,
-  links: { issue: "https://example.com/issues/1", pr: null, merge: null, comment: null },
+  links: { issue: "https://example.com/issues/1", pr: "https://example.com/pull/2", merge: "https://example.com/commit/3", comment: "https://example.com/issues/1#c4" },
   reason: `${outcome} for a reason`,
   bugs,
 });
@@ -163,4 +177,150 @@ for (const between of ["merged", "parked"] as const) {
 test("parked: a parked issue is left out and never counts as a failure", () => {
   const { order, action } = run(start(["#1", "#2", "#3", "#4"].map((id) => issue(id, "todo"))), { "#1": "parked", "#2": "parked", "#3": "parked" });
   assert.deepEqual([order, action], [["#1", "#2", "#3", "#4"], { action: "finished" }]);
+});
+
+const bug = (title: string, urgency: ReportedBug["urgency"], rest: Partial<ReportedBug> = {}): ReportedBug => ({ title, evidence: "npm test: 1 fail", urgency, reason: `why ${title}`, stopped: false, ...rest });
+
+function afterReport(state: QueueState, outcome: RunnerReport["outcome"], bugs: ReportedBug[]): Step {
+  const running = reading(state, {});
+  assert.equal(running.action.action, "dispatch");
+  return nextAction(recordReport(running.state, (running.action as { id: string }).id, report(outcome, bugs)));
+}
+
+const queueOf = (...names: string[]): IssueFact[] => names.map((id) => issue(id, "todo"));
+
+test("bugs: every reported bug is asked for before the next issue, until its filed issue is known", () => {
+  const first = afterReport(start(queueOf("#1", "#2")), "merged", [bug("slow", "none")]);
+  assert.deepEqual(first.action, {
+    action: "file-bugs",
+    bugs: [{ key: "bug-1", title: "slow", evidence: "npm test: 1 fail", reason: "why slow", urgency: "none", place: "backlog", foundIn: "#1" }],
+  });
+  assert.deepEqual(nextAction(first.state).action, first.action);
+  assert.deepEqual(nextAction(recordFiled(first.state, "bug-1", "#50")).action, { action: "read-phase", id: "#2" });
+});
+
+test("bugs: a bug that is not urgent stays out of the queue and is listed at the end", () => {
+  const filed = recordFiled(afterReport(start(queueOf("#1", "#2")), "merged", [bug("slow", "none")]).state, "bug-1", "#50");
+  assert.deepEqual(ids(filed), ["#1", "#2"]);
+  assert.deepEqual(
+    summary(filed).bugs.map(({ id, title, urgency, status }) => ({ id, title, urgency, status })),
+    [{ id: "#50", title: "slow", urgency: "none", status: "filed" }],
+  );
+});
+
+for (const urgency of ["default-branch", "blocks-queue", "data-loss", "security"] as const) {
+  test(`bugs: ${urgency} puts the filed bug in front of the waiting issues`, () => {
+    const filed = recordFiled(afterReport(start(queueOf("#1", "#2")), "merged", [bug("urgent", urgency)]).state, "bug-1", "#50");
+    assert.deepEqual(ids(filed), ["#1", "#50", "#2"]);
+  });
+}
+
+test("bugs: several urgent bugs run in the order default branch, queue, data loss, security, then as they were found", () => {
+  let { state } = afterReport(start(queueOf("#1", "#2")), "merged", [bug("a", "security"), bug("b", "data-loss"), bug("c", "data-loss"), bug("d", "default-branch"), bug("e", "blocks-queue")]);
+  for (const [key, id] of [["bug-1", "#a"], ["bug-2", "#b"], ["bug-3", "#c"], ["bug-4", "#d"], ["bug-5", "#e"]]) state = recordFiled(state, key, id);
+  assert.deepEqual(ids(state), ["#1", "#d", "#e", "#b", "#c", "#a", "#2"]);
+});
+
+test("bugs: an open duplicate that already waits in the queue moves to the front instead of running twice", () => {
+  const filed = recordFiled(afterReport(start(queueOf("#1", "#2", "#3")), "merged", [bug("urgent", "data-loss")]).state, "bug-1", "#3");
+  assert.deepEqual(ids(filed), ["#1", "#3", "#2"]);
+});
+
+test("bugs: a duplicate keeps the more urgent of its two reasons to go first", () => {
+  const { state } = afterReport(start(queueOf("#1", "#2")), "merged", [bug("a", "default-branch"), bug("b", "data-loss"), bug("a again", "data-loss")]);
+  const filed = [["bug-1", "#50"], ["bug-2", "#51"], ["bug-3", "#50"]].reduce((before, [key, id]) => recordFiled(before, key, id), state);
+  assert.deepEqual(ids(filed), ["#1", "#50", "#51", "#2"]);
+});
+
+for (const visibility of ["public", "unknown"] as const) {
+  test(`security: with a ${visibility} repository the hole is never handed out for filing and is kept for the final report`, () => {
+    const { state, action } = afterReport(start(queueOf("#1", "#2"), visibility), "merged", [bug("hole", "security")]);
+    assert.deepEqual(action, { action: "read-phase", id: "#2" });
+    assert.deepEqual(summary(state).bugs.map(({ title, status, id }) => [title, status, id]), [["hole", "kept private", undefined]]);
+    assert.throws(() => recordFiled(state, "bug-1", "#50"), /bug-1 is not waiting to be filed/);
+  });
+}
+
+function stoppedOn(urgency: ReportedBug["urgency"]): QueueState {
+  const { state } = afterReport(start(queueOf("#1", "#2")), "failed", [bug("blocker", urgency, { stopped: true })]);
+  return recordFiled(state, "bug-1", "#50");
+}
+
+test("retry: an issue that stopped on a bug runs again right after that bug was merged", () => {
+  const { order } = run(stoppedOn("blocks-queue"), {});
+  assert.deepEqual(order, ["#50", "#1", "#2"]);
+});
+
+test("retry: the second dispatch says that it is the retry", () => {
+  const bugFix = reading(stoppedOn("blocks-queue"), {});
+  const again = reading(recordReport(bugFix.state, "#50", report("merged")), { "#1": "in-progress" });
+  assert.deepEqual(again.action, { action: "dispatch", id: "#1", retry: true });
+});
+
+test("retry: an issue gets one more try, never a second one", () => {
+  let step = reading(stoppedOn("blocks-queue"), {});
+  step = reading(recordReport(step.state, "#50", report("merged")), {});
+  step = nextAction(recordReport(step.state, "#1", report("failed", [bug("another", "blocks-queue", { stopped: true })])));
+  assert.deepEqual(run(recordFiled(step.state, "bug-2", "#51"), {}).order, ["#51", "#2"]);
+});
+
+test("retry: without the merged bug there is no second try, and the issue is reported as blocked by it", () => {
+  const { order, state } = run(stoppedOn("blocks-queue"), { "#50": "parked" });
+  assert.deepEqual(order, ["#50", "#2"]);
+  const [first] = summary(state).issues;
+  assert.deepEqual([first.id, first.status, first.waitsFor], ["#1", "blocked", ["#50"]]);
+});
+
+test("retry: a failed issue that did not stop on the reported bug is not tried again", () => {
+  const { state } = afterReport(start(queueOf("#1", "#2")), "failed", [bug("other", "data-loss")]);
+  assert.deepEqual(run(recordFiled(state, "bug-1", "#50"), {}).order, ["#50", "#2"]);
+});
+
+test("retry: a bug the issue stopped on is urgent even when the report calls it none", () => {
+  assert.deepEqual(run(stoppedOn("none"), {}).order, ["#50", "#1", "#2"]);
+});
+
+for (const outcome of ["failed", "parked"] as const) {
+  test(`default branch: a repair that ends as ${outcome} ends the run`, () => {
+    const { order, action } = run(stoppedOn("default-branch"), { "#50": outcome });
+    assert.deepEqual(order, ["#50"]);
+    assert.deepEqual(action, { action: "stop", reason: "the default branch is broken and #50 did not repair it" });
+  });
+}
+
+test("default branch: a repair another session holds ends the run too", () => {
+  const { action } = reading(stoppedOn("default-branch"), { "#50": "in-progress" });
+  assert.deepEqual(action, { action: "stop", reason: "the default branch is broken and #50 did not repair it" });
+});
+
+const VALID = { ...report("merged"), bugs: [{ title: "t", evidence: "e", urgency: "none", reason: "r", stopped: false }] };
+
+test("report: the fixed shape of the runner's report is accepted as it is", () => {
+  assert.deepEqual(parseReport(VALID), { value: VALID });
+  const { pr: _pr, merge: _merge, comment: _comment, ...onlyIssue } = VALID.links;
+  assert.deepEqual("errors" in parseReport({ ...VALID, outcome: "failed", links: onlyIssue, bugs: [] }), false);
+});
+
+const BROKEN: [string, unknown, RegExp][] = [
+  ["prose instead of an object", "merged it", /report: expected object/],
+  ["an unknown outcome", { ...VALID, outcome: "done" }, /report\.outcome: expected one of "merged", "parked", "failed"/],
+  ["no reason", { ...VALID, reason: "" }, /report\.reason/],
+  ["no list of bugs", { ...VALID, bugs: undefined }, /report\.bugs: expected array/],
+  ["a bug without its urgency", { ...VALID, bugs: [{ title: "t", evidence: "e", reason: "r", stopped: false }] }, /report\.bugs\.0\.urgency: required/],
+  ["a bug that does not say whether it stopped the issue", { ...VALID, bugs: [{ title: "t", evidence: "e", urgency: "none", reason: "r" }] }, /report\.bugs\.0\.stopped: required/],
+  ["a merge without its commit", { ...VALID, links: { issue: "u" } }, /report\.links\.merge: required when the outcome is merged/],
+  ["a parked issue without its question", { ...VALID, outcome: "parked", links: { issue: "u" } }, /report\.links\.comment: required when the outcome is parked/],
+  ["a field outside the shape", { ...VALID, story: "long" }, /report\.story: unexpected property/],
+];
+for (const [name, raw, expected] of BROKEN) {
+  test(`report: ${name} is refused`, () => {
+    const parsed = parseReport(raw);
+    assert.ok("errors" in parsed);
+    assert.match(parsed.errors.join("\n"), expected);
+  });
+}
+
+test("report: without a valid report the phase on the tracker decides between merged and failed", () => {
+  assert.equal(reportFromPhase("done").outcome, "merged");
+  for (const phase of ["backlog", "todo", "in-progress", "in-review", "unknown"] as const) assert.equal(reportFromPhase(phase).outcome, "failed", phase);
 });

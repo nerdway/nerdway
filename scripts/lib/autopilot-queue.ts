@@ -1,3 +1,5 @@
+import { validateAgainstSchema, type SectionSchema } from "./section-schema.ts";
+
 export const PHASES = ["backlog", "todo", "in-progress", "in-review", "done"] as const;
 export type Phase = (typeof PHASES)[number];
 
@@ -19,7 +21,8 @@ export interface QueueRequest {
 export const OUTCOMES = ["merged", "parked", "failed"] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 
-export type Urgency = "default-branch" | "blocks-queue" | "data-loss" | "security" | "none";
+export const URGENCIES = ["default-branch", "blocks-queue", "data-loss", "security", "none"] as const;
+export type Urgency = (typeof URGENCIES)[number];
 
 export interface ReportedBug {
   title: string;
@@ -30,10 +33,10 @@ export interface ReportedBug {
 }
 
 export interface ReportLinks {
-  issue: string | null;
-  pr: string | null;
-  merge: string | null;
-  comment: string | null;
+  issue?: string;
+  pr?: string;
+  merge?: string;
+  comment?: string;
 }
 
 export interface RunnerReport {
@@ -51,15 +54,26 @@ export interface QueueItem {
   started: boolean;
   status: ItemStatus;
   blockedBy: string[];
+  retried: boolean;
+  urgency: Urgency;
   reason?: string;
   links?: ReportLinks;
+}
+
+export interface QueueBug extends ReportedBug {
+  key: string;
+  foundIn: string;
+  status: "to file" | "filed" | "kept private";
+  id?: string;
 }
 
 export interface QueueState {
   version: 1;
   startedAt: string;
+  publicRepository: boolean;
   failuresInRow: number;
   items: QueueItem[];
+  bugs: QueueBug[];
   ended?: { reason?: string };
 }
 
@@ -68,7 +82,15 @@ export interface PhaseReading {
   phase: IssueFact["phase"];
 }
 
+export interface BugToFile extends Omit<ReportedBug, "stopped"> {
+  key: string;
+  place: "front" | "backlog";
+  foundIn: string;
+  blocks?: string;
+}
+
 export type Action =
+  | { action: "file-bugs"; bugs: BugToFile[] }
   | { action: "read-phase"; id: string }
   | { action: "dispatch"; id: string; retry: boolean }
   | { action: "finished" }
@@ -81,25 +103,32 @@ export interface Step {
 
 const FAILURE_LIMIT = 3;
 const NOT_STARTED: readonly string[] = ["backlog", "todo"];
+const CLEARED: readonly string[] = ["merged", "done"];
 const IN_WORK: readonly string[] = ["in-progress", "in-review"];
 
 function mayRun(phase: IssueFact["phase"], ownsWork: boolean): boolean {
   return NOT_STARTED.includes(phase) || (ownsWork && IN_WORK.includes(phase));
 }
 
-export function startQueue({ issues, startedAt }: QueueRequest): QueueState {
+function newItem(id: string, rest: Partial<QueueItem>): QueueItem {
+  return { id, named: false, started: false, status: "waiting", blockedBy: [], retried: false, urgency: "none", ...rest };
+}
+
+export function startQueue({ issues, visibility, startedAt }: QueueRequest): QueueState {
   const selected = issues.filter((issue) => mayRun(issue.phase, issue.named === true));
   const unique = [...new Map(selected.map((issue) => [issue.id, issue])).values()];
   return {
     version: 1,
     startedAt,
+    publicRepository: visibility !== "private",
     failuresInRow: 0,
-    items: unique.map((issue) => ({ id: issue.id, named: issue.named === true, started: false, status: "waiting", blockedBy: issue.blockedBy ?? [] })),
+    items: unique.map((issue) => newItem(issue.id, { named: issue.named === true, blockedBy: issue.blockedBy ?? [] })),
+    bugs: [],
   };
 }
 
 function openBlockers(state: QueueState, item: QueueItem): string[] {
-  const cleared = state.items.filter(({ status }) => status === "merged" || status === "done").map(({ id }) => id);
+  const cleared = state.items.filter(({ status }) => CLEARED.includes(status)).map(({ id }) => id);
   return item.blockedBy.filter((id) => !cleared.includes(id));
 }
 
@@ -118,17 +147,29 @@ function takeUp(item: QueueItem, phase: IssueFact["phase"]): boolean {
   return false;
 }
 
+function endWithoutRepair(state: QueueState, item: QueueItem): void {
+  if (item.urgency !== "default-branch" || CLEARED.includes(item.status)) return;
+  state.ended = { reason: `the default branch is broken and ${item.id} did not repair it` };
+}
+
+function bugToFile({ key, title, evidence, reason, urgency, foundIn, stopped }: QueueBug): BugToFile {
+  return { key, title, evidence, reason, urgency, place: urgency === "none" ? "backlog" : "front", foundIn, ...(stopped ? { blocks: foundIn } : {}) };
+}
+
 function endAction({ reason }: { reason?: string }): Action {
   return reason === undefined ? { action: "finished" } : { action: "stop", reason };
 }
 
 export function nextAction(current: QueueState, reading?: PhaseReading): Step {
   const state = structuredClone(current);
+  const toFile = state.bugs.filter((bug) => bug.status === "to file");
+  if (toFile.length > 0) return { state, action: { action: "file-bugs", bugs: toFile.map(bugToFile) } };
   if (state.ended !== undefined) return { state, action: endAction(state.ended) };
   const item = nextItem(state);
   if (reading !== undefined) {
     if (item === undefined || item.id !== reading.id) throw new Error(`${reading.id} is not the next issue, ${item?.id ?? "none"} is`);
-    if (takeUp(item, reading.phase)) return { state, action: { action: "dispatch", id: item.id, retry: false } };
+    if (takeUp(item, reading.phase)) return { state, action: { action: "dispatch", id: item.id, retry: item.retried } };
+    endWithoutRepair(state, item);
     return nextAction(state);
   }
   if (item !== undefined) return { state, action: { action: "read-phase", id: item.id } };
@@ -143,6 +184,39 @@ export function recordReport(current: QueueState, id: string, report: RunnerRepo
   Object.assign(item, { status: report.outcome, reason: report.reason, links: report.links });
   state.failuresInRow = report.outcome === "failed" ? state.failuresInRow + 1 : 0;
   if (state.failuresInRow === FAILURE_LIMIT) state.ended = { reason: "three issues failed in a row" };
+  endWithoutRepair(state, item);
+  for (const bug of report.bugs) {
+    const urgency = bug.stopped && bug.urgency === "none" ? "blocks-queue" : bug.urgency;
+    const status = urgency === "security" && state.publicRepository ? "kept private" : "to file";
+    state.bugs.push({ ...bug, urgency, status, key: `bug-${state.bugs.length + 1}`, foundIn: id });
+  }
+  return state;
+}
+
+const isLessUrgent = (urgency: Urgency, than: Urgency): boolean => URGENCIES.indexOf(urgency) > URGENCIES.indexOf(than);
+
+function putInFront(state: QueueState, id: string, reported: Urgency): void {
+  const known = state.items.find((item) => item.id === id);
+  if (known !== undefined && known.status !== "waiting") return;
+  const urgency = known !== undefined && isLessUrgent(reported, known.urgency) ? known.urgency : reported;
+  const others = state.items.filter((item) => item !== known);
+  const after = others.findIndex((item) => item.status === "waiting" && isLessUrgent(item.urgency, urgency));
+  others.splice(after === -1 ? others.length : after, 0, { ...(known ?? newItem(id, {})), urgency });
+  state.items = others;
+}
+
+function allowRetry(item: QueueItem | undefined, bugId: string): void {
+  if (item?.status !== "failed" || item.retried) return;
+  Object.assign(item, { status: "waiting", retried: true, blockedBy: [bugId] });
+}
+
+export function recordFiled(current: QueueState, key: string, id: string): QueueState {
+  const state = structuredClone(current);
+  const bug = state.bugs.find((candidate) => candidate.key === key);
+  if (bug?.status !== "to file") throw new Error(`${key} is not waiting to be filed`);
+  Object.assign(bug, { status: "filed", id });
+  if (bug.urgency !== "none") putInFront(state, id, bug.urgency);
+  if (bug.stopped) allowRetry(state.items.find((item) => item.id === bug.foundIn), id);
   return state;
 }
 
@@ -157,6 +231,7 @@ export interface IssueSummary {
 export interface RunSummary {
   startedAt: string;
   issues: IssueSummary[];
+  bugs: QueueBug[];
   ended?: { reason?: string };
 }
 
@@ -168,5 +243,39 @@ export function summary(state: QueueState): RunSummary {
     const status = item.status === "waiting" && state.ended !== undefined ? leftOver : item.status;
     return { id, status, reason, links, waitsFor: blockers.length > 0 ? blockers : undefined };
   });
-  return { startedAt: state.startedAt, issues, ended: state.ended };
+  return { startedAt: state.startedAt, issues, bugs: state.bugs, ended: state.ended };
+}
+
+export type Parsed<T> = { value: T } | { errors: string[] };
+
+const TEXT: SectionSchema = { type: "string", minLength: 1 };
+
+function strictObject(properties: Record<string, SectionSchema>, optional: string[] = []): SectionSchema {
+  return { type: "object", properties, required: Object.keys(properties).filter((key) => !optional.includes(key)), additionalProperties: false };
+}
+
+const REPORT_SCHEMA = strictObject({
+  outcome: { type: "string", enum: [...OUTCOMES] },
+  links: strictObject({ issue: TEXT, pr: TEXT, merge: TEXT, comment: TEXT }, ["pr", "merge", "comment"]),
+  reason: TEXT,
+  bugs: {
+    type: "array",
+    items: strictObject({ title: TEXT, evidence: TEXT, urgency: { type: "string", enum: [...URGENCIES] }, reason: TEXT, stopped: { type: "boolean" } }),
+  },
+});
+
+const PROOF: Partial<Record<Outcome, keyof ReportLinks>> = { merged: "merge", parked: "comment" };
+
+export function parseReport(raw: unknown): Parsed<RunnerReport> {
+  const errors = validateAgainstSchema(raw, REPORT_SCHEMA, "report");
+  if (errors.length > 0) return { errors };
+  const report = raw as RunnerReport;
+  const proof = PROOF[report.outcome];
+  if (proof !== undefined && report.links[proof] === undefined) return { errors: [`report.links.${proof}: required when the outcome is ${report.outcome}`] };
+  return { value: report };
+}
+
+export function reportFromPhase(phase: IssueFact["phase"]): RunnerReport {
+  const outcome = phase === "done" ? "merged" : "failed";
+  return { outcome, links: {}, reason: `no valid report from the runner; the issue is ${phase}`, bugs: [] };
 }

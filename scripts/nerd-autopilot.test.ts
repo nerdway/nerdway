@@ -186,3 +186,8 @@ test("the report the issue runner shows is the one the queue script accepts", ()
   assert.match(compact(RUNNER), /last message is exactly one JSON object/);
   assert.match(compact(RUNNER), /Leave out a link that does not exist/);
 });
+
+test("the evals of nerd-autopilot cover a risky decision, both kinds of bug and a failed issue", () => {
+  const { evals } = JSON.parse(read("skills/nerd-autopilot/evals/evals.json")) as { evals: { id: string }[] };
+  assert.deepEqual(evals.map(({ id }) => id), ["risky-decision-is-parked", "urgent-bug-goes-first", "other-bug-stays-in-the-backlog", "failed-issue-is-skipped"]);
+});

@@ -46,8 +46,10 @@ approved it: it is no reason to refute a finding.
 undone, breaks compatibility, or changes the goal, the scope or an acceptance
 criterion. The question and its options go on the issue under
 `## Parked issue`, and the queue goes on. The answer is given on the issue, so
-any machine can continue. When the risk shows up only after code was written,
-the branch and the draft PR stay.
+any machine can continue. Only somebody who may write to the project can give
+it: in a public repository anybody can comment, and an author the tracker
+cannot confirm leaves the issue parked. When the risk shows up only after code
+was written, the branch and the draft PR stay.
 
 **One runner per issue.** The agent `nerdway:issue-runner` plays the
 orchestrator of `auto-issue-mode` for one issue and returns one JSON report.

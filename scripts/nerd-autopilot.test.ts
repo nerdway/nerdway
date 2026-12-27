@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -150,12 +151,29 @@ test("the issue runner settles the open decisions with recommended answers befor
 test("the issue runner parks a risky decision without changing code, and goes on after an answer", () => {
   const runner = compact(RUNNER);
   assert.match(runner, /whose first line is `## Parked issue`/);
-  assert.match(runner, /no later answer from a person: return `parked` at once/);
+  assert.match(runner, /Without an answer that counts return `parked` at once/);
   assert.match(runner, /is the user's own decision/);
   assert.match(runner, /change no code and leave the phase alone/);
   assert.match(runner, /shows up only after code was written[^.]*`parked`/);
   assert.match(runner, /keep the branch and the draft PR/);
 });
+
+test("only somebody who may decide releases a parked issue, and an answer nobody can verify does not", () => {
+  const runner = compact(RUNNER);
+  assert.match(runner, /counts only when its author may write to the project/);
+  assert.match(runner, /adapter-op\.ts trackers <tracker> issue\.read-status`, with the tracker named/);
+  assert.match(runner, /a customer, a guest, an app or a sync, or does not name, does not count/);
+  assert.match(runner, /When the check fails or gives no clear yes, the comment does not count/);
+  assert.match(runner, /name in `reason` an answer that did not count/);
+});
+
+for (const [tracker, check] of [["github", /collaborators\/<author\.login>\/permission/], ["gitlab", /members\/all\/<author_id>/]] as const) {
+  test(`the command the issue runner reads the author check from prints it for ${tracker}, whatever status strategy the project uses`, () => {
+    const { status, stdout } = spawnSync(process.execPath, [join(root, "scripts/adapter-op.ts"), "trackers", tracker, "issue.read-status"], { encoding: "utf8" });
+    assert.equal(status, 0);
+    assert.match(stdout, check);
+  });
+}
 
 test("the issue runner follows auto-issue-mode from entry B and finds its way back after compaction", () => {
   const runner = compact(RUNNER);

@@ -318,8 +318,8 @@ _Avoid_: grill checklist (the heading is the name)
 An issue an autopilot run put aside because one open decision is risky: it
 cannot be undone, breaks compatibility, or changes the goal, the scope or an
 acceptance criterion. A comment headed `## Parked issue` holds the question and
-its options; the phase stays as it was. It counts as parked until a person
-answers after that comment (ADR 0040).
+its options; the phase stays as it was. It counts as parked until a person who
+may write to the project answers after that comment (ADR 0040).
 _Avoid_: blocked issue (that one waits for another issue, not for an answer),
 failed issue
 

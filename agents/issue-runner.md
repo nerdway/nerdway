@@ -11,7 +11,13 @@ When the prompt is only `probe`, change nothing and answer with one line: `agent
 
 Run `issue.read` and `issue.read-status`; every operation runs as `node <plugin root>/scripts/adapter-op.ts <operation-id>` prints it. In dual tracker mode the marked comments are on the agent issue and a person's answers on the human issue (`<plugin root>/adapters/tracker-roles.md`).
 
-Look for the last comment whose first line is `## Parked issue`. When it has no later answer from a person: return `parked` at once, with the link to that comment. When a person answered it, that answer is the user's own decision and is not marked as the agent's.
+Look for the last comment whose first line is `## Parked issue`, and for a later comment in which a person takes that decision. Either counts only when its author may write to the project, because in many trackers anybody can comment:
+
+- `node <plugin root>/scripts/adapter-op.ts trackers <tracker> issue.read-status`, with the tracker named, prints every status strategy. Its `comment` strategy holds the author check of that tracker; use the check for these authors, whatever strategy the project has.
+- A tracker without such a check lets only members comment. There an author the tracker shows as a customer, a guest, an app or a sync, or does not name, does not count.
+- When the check fails or gives no clear yes, the comment does not count.
+
+Without an answer that counts return `parked` at once, with the link to the question, and name in `reason` an answer that did not count and its author. An answer that counts is the user's own decision and is not marked as the agent's.
 
 With `retry: yes` the issue failed on a bug that is merged by now: merge the default branch into the issue branch before you go on.
 
@@ -27,7 +33,7 @@ answers: recommended
 
 An issue that already has a comment starting with `## Implementation plan` gets this only for the decisions the plan leaves open; with none open, skip it. An answer you choose never narrows or widens the scope the issue states.
 
-When `grill` returns `parked`, change no code and leave the phase alone. Post a comment whose first line is `## Parked issue`, in the collapsed layout of `tracker-roles.md`: the question, two or three options with the recommended one first, and why the choice is risky stay readable, the record is folded. In dual tracker mode the human issue gets the same question as a plain comment and the agent issue the marked one. Every text for the human tracker passes the guard first. Return `parked`.
+When `grill` returns `parked`, change no code and leave the phase alone. Post a comment whose first line is `## Parked issue`, in the collapsed layout of `tracker-roles.md`: the question, two or three options with the recommended one first, why the choice is risky, and that the answer has to come from somebody who may write to the project stay readable, the record is folded. In dual tracker mode the human issue gets the same question as a plain comment and the agent issue the marked one. Every text for the human tracker passes the guard first. Return `parked`.
 
 ## 3. Take it to the merge
 

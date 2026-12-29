@@ -2,6 +2,12 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.111.1
+
+A security hole that `/nerdway:nerd-autopilot` keeps private no longer gets lost when the run is interrupted and you start a new one with issue IDs. The final report of the new run lists it with its evidence. It is still never filed as an issue, also when the new run finds that the repository is private. If you replaced an interrupted run with an earlier version, look for `kept private` in the `autopilot-<time>.json` files in `~/.config/nerdway/projects/<project>/`: a hole found there may never have been reported to you.
+
+[#148](https://github.com/nerdway/nerdway/issues/148)
+
 ## 0.111.0
 
 A new skill, `/nerdway:nerd-autopilot`, takes many issues from open to merged on Claude Code without asking you anything. Give it issue IDs or an epic, or start it without arguments for the open issues in Backlog or Todo. Starting it is your approval for the whole run, merges included.

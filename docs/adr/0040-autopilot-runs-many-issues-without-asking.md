@@ -123,16 +123,19 @@ set aside when a new run starts, and nobody reads it again. So the new run keeps
 - the merged issues with decisions callers can notice, when the old run was
   interrupted.
 
-Everything else is on the tracker or was in the final report. The script does not
-see a report, only whether a run came to its end. So decisions already shown can
-appear a second time when a run was continued by a reply and then interrupted.
-They are missing when the session broke off between the end of a run and its
-report; the old queue file still has them. Who may instruct
-the run is never taken over when the new run has checked the issue again. An
-issue that fails the check is skipped with that reason, its question next to it.
-An answer to the question does not run it: an outsider may have changed the text
-since, so the user has to name the issue. The queue command refuses anything
-else.
+Everything else is on the tracker or was in the final report, with one
+exception: a hole kept private by an interrupted run stays in the old queue
+file only. The script does not see a report, only whether a run came to its
+end. So decisions already shown can appear a second time when a run was
+continued by a reply and then interrupted. They are missing when the session
+broke off between the end of a run and its report; the old queue file still has
+them.
+
+Who may instruct the run is never taken over when the new run has checked the
+issue again. An issue that fails the check is skipped with that reason, its
+question next to it. An answer to the question does not run it: an outsider may
+have changed the text since, so the user has to name the issue. The queue
+command refuses anything else.
 
 **One runner per issue.** The agent `nerdway:issue-runner` plays the
 orchestrator of `auto-issue-mode` for one issue and returns one JSON report.

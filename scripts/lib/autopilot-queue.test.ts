@@ -69,7 +69,7 @@ test("authors: an issue another session works on is left out, not reported as an
 test("authors: an issue that waits for a skipped one is reported as blocked by it", () => {
   const { order, state } = run(start([issue("#1", "todo", { trusted: false }), issue("#2", "todo", { blockedBy: ["#1"] })]), {});
   assert.deepEqual(order, []);
-  assert.deepEqual(summary(state).issues[1], { id: "#2", status: "blocked", reason: undefined, links: undefined, decisions: undefined, question: undefined, waitsFor: ["#1"] });
+  assert.deepEqual(summary(state).issues[1], { id: "#2", status: "blocked", reason: undefined, links: undefined, decisions: undefined, question: undefined, answered: undefined, waitsFor: ["#1"] });
 });
 
 function reading(state: QueueState, phases: Record<string, IssueFact["phase"]>): { state: QueueState; action: Action } {
@@ -660,6 +660,39 @@ for (const scope of ["all", "named"] as const) {
     assert.deepEqual(run(reopen(after, ["#1"]), {}).order, ["#1"]);
   });
 }
+
+const questions = (state: QueueState) => summary(state).issues.map(({ id, status, question }) => [id, status, question]);
+
+test("resume: an open question stays with an issue the new run takes up but does not reach, over any number of runs", () => {
+  const listed = [issue("#8", "todo"), issue("#9", "todo"), issue("#7", "todo"), issue("#1", "todo"), issue("#2", "todo", { blockedBy: ["#99"] })];
+  const failing = { "#8": "failed", "#9": "failed", "#7": "failed" } as const;
+  let state = endedWithParked();
+  for (let runs = 0; runs < 2; runs += 1) state = run(openRun(state, openRequest("all", listed)).state, failing).state;
+  assert.deepEqual(questions(state).slice(3), [["#1", "not started", QUESTION], ["#2", "blocked", QUESTION]]);
+  assert.equal(summary(state).issues[3].links?.comment, "https://example.com/issues/1#c4");
+  assert.deepEqual(questions(openRun(state, openRequest("named", [issue("#6", "todo", { named: true })])).state), [["#6", "waiting", undefined], ["#1", "parked", QUESTION], ["#2", "parked", QUESTION]]);
+});
+
+test("resume: the report of the runner settles a question taken over from an earlier run", () => {
+  for (const outcome of ["merged", "failed"] as const) {
+    const { state } = run(openRun(endedWithParked(), openRequest("all", queueOf("#1", "#2"))).state, { "#1": outcome });
+    assert.deepEqual(questions(state), [["#1", outcome, undefined], ["#2", "merged", undefined]]);
+  }
+  const { state } = reading(openRun(endedWithParked(), openRequest("all", queueOf("#1", "#2"))).state, { "#1": "done", "#2": "done" });
+  assert.deepEqual(questions(state), [["#1", "done", undefined], ["#2", "done", undefined]]);
+});
+
+test("resume: an answered issue the run did not reach is not asked about again and runs in the next run, also when it is in progress", () => {
+  const held = reopen(brokenBranch("failed"), ["#1"]);
+  assert.deepEqual([summary(held).issues[0].question, summary(held).issues[0].answered], [undefined, true]);
+  for (const request of [openRequest("all", [issue("#8", "todo"), issue("#1", "in-progress")]), openRequest("named", [issue("#8", "todo", { named: true })])]) {
+    let step = reading(openRun(held, request).state, {});
+    assert.deepEqual(step.action, { action: "dispatch", id: "#8", retry: false });
+    step = reading(recordReport(step.state, "#8", report("merged")), { "#1": "in-progress" });
+    assert.deepEqual(step.action, { action: "dispatch", id: "#1", retry: false });
+    assert.equal(summary(recordReport(step.state, "#1", report("merged"))).issues[1].answered, undefined);
+  }
+});
 
 test("resume: a parked issue the new run takes up again is not listed twice, and one that is done is dropped", () => {
   const { state } = openRun(endedWithParked(), openRequest("all", [issue("#1", "todo"), issue("#2", "done")]));

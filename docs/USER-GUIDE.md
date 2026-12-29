@@ -412,7 +412,7 @@ Where people you do not trust may edit issues, read the issues first and start t
 
 One stop outlasts your answers. While the default branch is broken, nothing is merged onto it. Your answers are still noted, the issues keep their place, and the skill says what the run waits for: a reply with the ID of the failed repair, which then runs first. When a security hole that is kept private broke the branch, no reply helps. Have it repaired, then start the skill again.
 
-Questions you leave open are shown again in the final report of the next run.
+Questions you leave open are shown again in the final report of the next run, also when that run does not reach the issue. An issue you answered that did not run any more runs in the next one.
 
 **Bugs on the way.** A bug that breaks the default branch, stops an issue of the run, loses data or opens a security hole goes to the front of the queue. Other bugs wait in the backlog. An issue that a bug stopped gets one more try after the bug is merged. A security hole is filed only when the repository is known to be private. Otherwise you find it in the final report and in the queue file, and nowhere else. nerdway cannot read the visibility of a repository yet, so for now expect it there.
 

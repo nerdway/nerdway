@@ -44,7 +44,7 @@ start   {"scope":"all"|"named","visibility":"public"|"private"|"unknown",
         confirmed to have write access to the project; an issue neither named nor trusted
         is skipped with that reason. Scope all goes on with an unfinished run; a new run
         renames the file of the one before it and takes over the bugs that one could not
-        file and the questions of its parked issues that nobody has answered.
+        file, the questions nobody has answered, and the answered issues it did not run.
 next    with an ID and its phase answers a read-phase action.
 record  takes the report of the issue runner, or the phase when there is no valid report.
 filed   names the issue that holds the bug <key>; --trusted: this run filed it, or it is

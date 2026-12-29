@@ -154,8 +154,8 @@ in `${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md`:
 - failed, with the error and any draft PR;
 - blocked (with what it waits for), skipped and not started, with the reason;
 - the `decisions` of the merged issues: issue, choice, and the PR to revert;
-- parked issues, an earlier run's included: the whole `question` and what each
-  option does, numbered, the recommended one first; none that is `done` by now;
+- parked: every open `question`, an earlier run's included, its whole text and
+  what each option does, numbered, the recommended one first; none `done` by now;
 - bugs filed, urgent ones first, and those still `to file`;
 - security bugs `kept private`, with their evidence;
 - why the run ended.

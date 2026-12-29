@@ -71,7 +71,9 @@ test("a reply in the session: the answered issues go on in the ended run, and a 
     assert.deepEqual(call(["record", "#1"], MERGED).out, { action: "finished" });
     const next = call(["start"], { ...REQUEST, issues: [] }).out;
     assert.deepEqual([next.queue, next.parked, next.action], [[], ["#2"], "finished"]);
-    assert.deepEqual(call(["reopen", "#2", "#1"]).status, 1);
+    assert.deepEqual(call(["start"], REQUEST).out.queue, ["#1", "#2"]);
+    assert.deepEqual(call(["status"]).out.issues[1].question, question);
+    assert.deepEqual(call(["reopen", "#2", "#7"]).status, 1);
     assert.equal(call(["reopen"]).status, 2);
   });
 });

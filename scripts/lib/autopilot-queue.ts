@@ -74,6 +74,7 @@ export interface QueueItem {
   links?: ReportLinks;
   decisions?: string[];
   question?: ParkedQuestion;
+  answered?: boolean;
 }
 
 export interface QueueBug extends ReportedBug {
@@ -171,13 +172,20 @@ function nextItem(state: QueueState): QueueItem | undefined {
   return running ?? ready.find(({ urgency }) => urgency === "default-branch") ?? ready[0];
 }
 
+function settleQuestion(item: QueueItem): void {
+  delete item.question;
+  delete item.answered;
+}
+
 function takeUp(item: QueueItem, phase: IssueFact["phase"]): boolean {
   if (mayRun(phase, item.named || item.started)) {
     Object.assign(item, { status: "running", started: true });
     return true;
   }
-  if (phase === "done") item.status = item.status === "running" ? "merged" : "done";
-  else Object.assign(item, { status: "skipped", reason: phase === "unknown" ? "phase unknown" : `${phase} in another session` });
+  if (phase === "done") {
+    item.status = item.status === "running" ? "merged" : "done";
+    settleQuestion(item);
+  } else Object.assign(item, { status: "skipped", reason: phase === "unknown" ? "phase unknown" : `${phase} in another session` });
   return false;
 }
 
@@ -231,6 +239,7 @@ export function recordReport(current: QueueState, id: string, report: RunnerRepo
   if (item?.status !== "running") throw new Error(`${id} is not running`);
   const { outcome, bugs, ...told } = report;
   delete item.decisions;
+  settleQuestion(item);
   Object.assign(item, { status: outcome, ...told });
   state.failuresInRow = outcome === "failed" ? state.failuresInRow + 1 : 0;
   if (state.failuresInRow === FAILURE_LIMIT) state.ended = { reason: "three issues failed in a row" };
@@ -249,7 +258,7 @@ export function reopen(current: QueueState, ids: string[]): QueueState {
     if (!REOPENABLE.includes(item.status)) throw new Error(`${id} is ${item.status}`);
     Object.assign(item, { status: "waiting", named: true, blockedBy: [] });
     delete item.reason;
-    delete item.question;
+    if (item.question !== undefined) item.answered = true;
   }
   state.failuresInRow = 0;
   const liftedBy = state.ended?.liftedBy ?? ids;
@@ -299,6 +308,7 @@ export interface IssueSummary {
   links?: ReportLinks;
   decisions?: string[];
   question?: ParkedQuestion;
+  answered?: boolean;
   waitsFor?: string[];
 }
 
@@ -311,11 +321,12 @@ export interface RunSummary {
 
 export function summary(state: QueueState): RunSummary {
   const issues = state.items.map((item): IssueSummary => {
-    const { id, reason, links, decisions, question } = item;
+    const { id, reason, links, decisions, answered } = item;
+    const question = answered ? undefined : item.question;
     const blockers = item.status === "waiting" ? openBlockers(state, item) : [];
     const leftOver = blockers.length > 0 ? "blocked" : "not started";
     const status = item.status === "waiting" && state.ended !== undefined ? leftOver : item.status;
-    return { id, status, reason, links, decisions, question, waitsFor: blockers.length > 0 ? blockers : undefined };
+    return { id, status, reason, links, decisions, question, answered, waitsFor: blockers.length > 0 ? blockers : undefined };
   });
   return { startedAt: state.startedAt, issues, bugs: state.bugs, ended: state.ended };
 }
@@ -381,20 +392,22 @@ export interface RunRequest extends QueueRequest {
   scope: "all" | "named";
 }
 
-function carryParked(state: QueueState, previous: QueueItem[], issues: IssueFact[]): void {
-  const waiting = state.items.filter(({ status }) => status === "waiting");
-  const done = issues.filter(({ phase }) => phase === "done");
-  const takenUp = new Set([...waiting, ...done].map(({ id }) => id));
-  const open = previous.filter(({ id, status }) => status === "parked" && !takenUp.has(id));
-  const openIds = new Set(open.map(({ id }) => id));
-  state.items = [...state.items.filter(({ id }) => !openIds.has(id)), ...open];
+function takeOver(state: QueueState, previous: QueueState, issues: IssueFact[]): void {
+  const done = issues.filter(({ phase }) => phase === "done").map(({ id }) => id);
+  for (const { id, named, trusted, urgency, question, answered, links } of previous.items) {
+    if (question === undefined || done.includes(id)) continue;
+    const listed = state.items.find((item) => item.id === id && item.status === "waiting");
+    const item = listed ?? newItem(id, { named, trusted, urgency, started: true, status: answered ? "waiting" : "parked" });
+    if (listed === undefined) state.items = [...state.items.filter((other) => other.id !== id), item];
+    Object.assign(item, { question, answered, links });
+  }
+  for (const bug of previous.bugs) if (bug.status === "to file") addBug(state, bug, bug.foundIn);
 }
 
 export function openRun(existing: QueueState | undefined, request: RunRequest): { state: QueueState; resumed: boolean } {
   if (request.scope === "all" && existing !== undefined && existing.ended === undefined) return { state: existing, resumed: true };
   const state = startQueue(request);
-  carryParked(state, existing?.items ?? [], request.issues);
-  for (const bug of existing?.bugs ?? []) if (bug.status === "to file") addBug(state, bug, bug.foundIn);
+  if (existing !== undefined) takeOver(state, existing, request.issues);
   return { state, resumed: false };
 }
 
@@ -421,7 +434,7 @@ const STATE_SCHEMA: SectionSchema = {
       items: {
         type: "object",
         required: ["id", "named", "trusted", "status", "blockedBy", "urgency"],
-        properties: { id: ID, named: { type: "boolean" }, trusted: { type: "boolean" }, status: { type: "string", enum: ITEM_STATUSES }, blockedBy: { type: "array", items: ID }, urgency: { type: "string", enum: [...URGENCIES] }, decisions: DECISIONS, question: QUESTION },
+        properties: { id: ID, named: { type: "boolean" }, trusted: { type: "boolean" }, status: { type: "string", enum: ITEM_STATUSES }, blockedBy: { type: "array", items: ID }, urgency: { type: "string", enum: [...URGENCIES] }, decisions: DECISIONS, question: QUESTION, answered: { type: "boolean" } },
       },
     },
     bugs: { type: "array", items: { type: "object", required: ["key", "status", "urgency", "foundIn"] } },

@@ -160,7 +160,7 @@ test("nerd-autopilot opens the report, after the outcomes, with the decisions ca
 
 test("nerd-autopilot shows every open question whole in the session, an earlier run's included, and says how one reply settles all", () => {
   const skill = compact(SKILL);
-  assert.match(skill, /parked issues, an earlier run's included: the whole `question` and what each option does, numbered, the recommended one first/);
+  assert.match(skill, /parked: every open `question`, an earlier run's included, its whole text and what each option does, numbered, the recommended one first/);
   assert.match(skill, /`DEMO-5: 1, DEMO-8: 2`/);
   assert.match(skill, /"take the recommended ones"/);
   assert.match(skill, /the ID of a skipped, blocked or failed issue, which then runs/);

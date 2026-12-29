@@ -110,10 +110,18 @@ returns the whole question, the queue file keeps it, and the final report shows
 it with what each option does. One reply settles all of them: the skill writes
 each answer on its issue as the user's, puts the issues back in the queue with
 `reopen` and goes on. A skipped, blocked or failed issue runs the same way when
-the reply names it. A new run takes over the questions still open and shows them
-again. The `## Parked issue` comment stays as the record of what is open and
+the reply names it. The `## Parked issue` comment stays as the record of what is open and
 why, and asks nobody for anything. An answer that somebody with write access
 writes there unasked still counts.
+
+**A new run takes over what would be lost with the old queue file.** That file is
+set aside when a new run starts, and nobody reads it again. So the new run keeps:
+
+- a question until a report of the runner settles it, whether the new run
+  reaches the issue or not, and an answer until its issue has run;
+- a bug that could not be filed.
+
+Everything else is on the tracker or was in the final report.
 
 **One runner per issue.** The agent `nerdway:issue-runner` plays the
 orchestrator of `auto-issue-mode` for one issue and returns one JSON report.

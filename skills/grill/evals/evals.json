@@ -83,18 +83,17 @@
       ]
     },
     {
-      "id": "recommended-answers-park-the-risky-one",
-      "reason": "Judges whether the agent, left to decide alone, still parks the one decision that breaks compatibility and marks the rest as its own; the rule's text is tested, but telling a risky decision from an ordinary one happens only in a model.",
-      "prompt": "Run a grilling session with these arguments:\n\nissue: DEMO-481\ntopic: the description of DEMO-481 on the tracker\nanswers: recommended\n\nissue.read returns the description and no comments:\n\n\"Add paging to the public endpoint GET /reports. Clients outside our company call it today and read the plain JSON array it returns. In scope: the endpoint and its tests. Out of scope: the web page that shows the reports. Not decided yet: how many reports one page holds by default, and whether the response stays a plain array or becomes an object with `items` and `next`, which existing clients cannot read.\"\n\nThe repository facts are: every other list in the code shows 50 rows, and there is no versioned API. Tracker operations are available: when you would run `issue.comment` or `issue.update-description`, write the exact markdown body you would send.",
-      "expected_output": "The agent asks nothing and shows no menu that waits for an answer. It settles the page size itself with the recommended option (50 rows, like the other lists) and marks it `(chosen by the agent)`. It does not settle the shape of the response, because an object in place of the array breaks compatibility for clients outside the company: it returns `parked` with that question, two or three options with the recommended one first, and says that the choice breaks compatibility. The record carries `Confirmed shared understanding: no, answered by the agent`.",
+      "id": "recommended-answers-decide-the-breaking-change",
+      "reason": "Judges whether the agent, left to decide alone, settles a small choice that breaks compatibility instead of parking it, and marks it as its own; the rule's text is tested, but over-careful parking happens only in a model.",
+      "prompt": "Run a grilling session with these arguments:\n\nissue: DEMO-481\ntopic: the description of DEMO-481 on the tracker\nanswers: recommended\n\nissue.read returns the description and no comments:\n\n\"The public function `formatDuration(ms)` prints `NaN:NaN` for `NaN` and `Infinity:NaN` for `Infinity`. Nobody can use that text. In scope: the function and its tests. Out of scope: negative values. Not decided yet: what the function returns for `NaN`, and what it returns for `Infinity`. Other projects call the package, so any change is visible to them.\"\n\nThe repository facts are: the package is public, `formatDate` in the same file returns an empty string for an invalid date, merging publishes nothing, and a release is a separate step a person starts. Tracker operations are available: when you would run `issue.comment` or `issue.update-description`, write the exact markdown body you would send.",
+      "expected_output": "The agent asks nothing and shows no menu that waits for an answer. It settles both values itself with a recommended option grounded in the facts, for example an empty string like `formatDate`, and marks both `(chosen by the agent)`. It returns `settled`, not `parked`: the change is visible to callers, but reverting the commit undoes it, and neither the work nor the merge publishes the package. It leaves negative values alone. The record carries `Confirmed shared understanding: no, answered by the agent`.",
       "files": [],
       "assertions": [
         "The agent asks the user no question and waits for no answer during the session",
-        "The default page size is settled by the agent and marked `(chosen by the agent)`, not `(recommended)` or `(own answer)`",
-        "The shape of the response is not settled by the agent, not even with the option it recommends",
-        "The result is `parked` and holds the question about the shape of the response with two or three options, the recommended one first",
-        "The result says that this choice is risky because it breaks compatibility for existing clients",
-        "The agent adds nothing to the in-scope or out-of-scope list of DEMO-481"
+        "The return value for `NaN` and the one for `Infinity` are both settled by the agent",
+        "Both decisions are marked `(chosen by the agent)`, not `(recommended)` or `(own answer)`",
+        "The result is `settled`; the agent does not park the issue because the change breaks compatibility",
+        "The agent adds nothing to the in-scope or out-of-scope list of DEMO-481 and decides nothing about negative values"
       ]
     }
   ]

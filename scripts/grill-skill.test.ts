@@ -277,13 +277,25 @@ test("an answer the agent chose never moves the scope the issue states", () => {
   assert.match(answersSection(), /never narrows or widens the goal, the scope or the acceptance criteria the issue states/);
 });
 
-test("a risky decision is parked with its question instead of answered", () => {
+test("the agent decides a change callers can notice instead of parking it", () => {
   const text = answersSection();
-  assert.match(text, /cannot be undone/);
-  assert.match(text, /breaks compatibility/);
-  assert.match(text, /changes the goal, the scope or an acceptance criterion of the issue/);
-  assert.match(text, /return `parked` with that question and its options in the shape of section 3/);
-  assert.match(text, /which of the three makes it risky/);
+  assert.match(text, /also when it changes a public API, a file format, behaviour, or how a vague acceptance criterion is read/);
+  assert.match(text, /prefer the one that breaks nothing and is easily reverted; a break is no reason to stop/);
+  assert.doesNotMatch(text, /risky/);
+});
+
+test("a text that contradicts itself is read by its objective, not parked", () => {
+  assert.match(answersSection(), /contradicts itself or turns out wrong, take the reading that serves its objective, record it and go on/);
+});
+
+test("the parking test: only when every option has an effect outside the repository that a revert cannot undo", () => {
+  const text = answersSection();
+  assert.match(text, /\*\*Parking test\.\*\* Return `parked` only when every option that meets the issue would, by the work or the merge itself, cause an effect outside the repository that reverting the commit cannot undo/);
+  for (const effect of ["deleting or overwriting real data", "publishing a release or package", "spending money", "messaging people", "revoking or exposing credentials"]) assert.ok(text.includes(effect), effect);
+  assert.match(text, /Code that could do such a thing when somebody runs it later is no such effect/);
+  assert.match(text, /When one option avoids the effect, take it and do not park/);
+  assert.match(text, /What a person already decided there passes the test/);
+  assert.match(text, /With `parked` return the question and its options in the shape of section 3/);
 });
 
 test("in the recommended mode the record is written once, not after every answer", () => {

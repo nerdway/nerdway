@@ -45,7 +45,7 @@ start   {"scope":"all"|"named","visibility":"public"|"private"|"unknown",
         is skipped with that reason. Scope all goes on with an unfinished run; a new run
         renames the file of the one before it and takes over the bugs that one could not
         file, the questions nobody has answered, the answered issues it did not run and, when it
-        was interrupted, the merged issues with decisions.
+        was interrupted, the merged issues with decisions and the security bugs kept private.
 next    with an ID and its phase answers a read-phase action.
 record  takes the report of the issue runner, or the phase when there is no valid report.
 filed   names the issue that holds the bug <key>; --trusted: this run filed it, or it is

@@ -226,10 +226,14 @@ function rank({ urgency, stopped, security }: ReportedBug): Urgency {
   return security ? "security" : "none";
 }
 
+function pushBug(state: QueueState, bug: Omit<QueueBug, "key">): void {
+  state.bugs.push({ ...bug, key: `bug-${state.bugs.length + 1}` });
+}
+
 function addBug(state: QueueState, bug: ReportedBug, foundIn: string): void {
   const urgency = rank(bug);
   const isPrivate = state.publicRepository && (bug.security || urgency === "security");
-  state.bugs.push({ ...bug, urgency, status: isPrivate ? "kept private" : "to file", key: `bug-${state.bugs.length + 1}`, foundIn });
+  pushBug(state, { ...bug, urgency, status: isPrivate ? "kept private" : "to file", foundIn });
   if (isPrivate && urgency === "default-branch") state.ended = { reason: PRIVATE_BREAKAGE, liftedBy: [] };
 }
 
@@ -408,7 +412,10 @@ function takeOver(state: QueueState, previous: QueueState, issues: IssueFact[]):
     else if (listed === undefined && mayInstruct(item)) item.status = answered ? "waiting" : "parked";
     Object.assign(item, { question, answered, decisions, links });
   }
-  for (const bug of previous.bugs) if (bug.status === "to file") addBug(state, bug, bug.foundIn);
+  for (const bug of previous.bugs) {
+    if (bug.status === "to file") addBug(state, bug, bug.foundIn);
+    else if (bug.status === "kept private" && previous.ended === undefined) pushBug(state, bug);
+  }
 }
 
 export function openRun(existing: QueueState | undefined, request: RunRequest): { state: QueueState; resumed: boolean } {

@@ -1,9 +1,11 @@
 import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { hasProjectConfigPath, projectConfigLocation } from "./lib/config-location.ts";
 import { readSection, writeSection } from "./lib/config-sections.ts";
 import { moveProjectConfig } from "./lib/nerdway-config.ts";
+import { pluginVocabulary, trackerAdapterSources } from "./lib/platform-read.ts";
 
 // The config edits nerdway-setup owns, with a before/after on stdout as JSON.
 //
@@ -82,8 +84,16 @@ if (command === "where") {
   const repo = resolve(positional[2] ?? process.cwd());
   const before = wikiKeyAt(repo, layer, field);
   const current = readSection("wiki", { repoRoot: repo, env: process.env, layer });
+  if (current.status === "invalid") refuse(current.errors);
   const rest = current.status === "found" && typeof current.value === "object" && current.value !== null ? current.value : {};
-  const written = writeSection("wiki", { ...rest, [field]: value }, { repoRoot: repo, env: process.env, target: layer });
+  const pluginRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
+  const written = writeSection("wiki", { ...rest, [field]: value }, {
+    repoRoot: repo,
+    env: process.env,
+    target: layer,
+    vocabulary: pluginVocabulary(pluginRoot),
+    trackerAdapters: trackerAdapterSources(pluginRoot),
+  });
   if (written.status !== "ok") refuse(written.errors);
   console.log(JSON.stringify({ status: "set", key, layer, path: written.path, before, after: value }));
 } else {

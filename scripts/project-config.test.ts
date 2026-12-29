@@ -21,6 +21,10 @@ function fixture(): { root: string; repo: string; configDir: string } {
   return { root, repo, configDir: join(root, "config") };
 }
 
+function configPath(configDir: string, layer: "defaults" | "project"): string {
+  return layer === "defaults" ? join(configDir, "config.yml") : join(configDir, "projects", "demo", "config.yml");
+}
+
 test("where reports the strategy, the path and whether the file exists", () => {
   const { root, repo, configDir } = fixture();
   try {
@@ -120,6 +124,92 @@ test("set wiki.enabled writes a boolean and set wiki.connector a name, each keep
     assert.equal(run(["set", "wiki.enabled", "maybe", "--layer", "defaults", repo], configDir).status, 2);
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+const CONFIG_WITH_PLATFORM = `# team settings
+tracker: github # issues live here
+vcs: github
+github:
+  owner: example
+  repo: demo
+  project: "1"
+statuses:
+  strategy: native
+  map:
+    backlog: Backlog
+    todo: Todo
+    in-progress: In Progress
+    in-review: In Review
+    done: Done
+wiki:
+  path: ~/vault
+  connector: old-notes
+  enabled: true
+`;
+
+test("set changes only the named wiki key in a config that names a tracker and a VCS host", () => {
+  const changes = [
+    { key: "wiki.enabled", value: "false", from: "  enabled: true\n", to: "  enabled: false\n" },
+    { key: "wiki.path", value: "~/vault/wiki", from: "  path: ~/vault\n", to: "  path: ~/vault/wiki\n" },
+    { key: "wiki.connector", value: "team-notes", from: "  connector: old-notes\n", to: "  connector: team-notes\n" },
+  ];
+  for (const layer of ["defaults", "project"] as const) {
+    for (const { key, value, from, to } of changes) {
+      const { root, repo, configDir } = fixture();
+      try {
+        const path = configPath(configDir, layer);
+        mkdirSync(dirname(path), { recursive: true });
+        writeFileSync(path, CONFIG_WITH_PLATFORM);
+        const result = run(["set", key, value, "--layer", layer, repo], configDir);
+        assert.equal(result.status, 0, `${key} in ${layer}: ${result.stderr}`);
+        assert.equal(readFileSync(path, "utf8"), CONFIG_WITH_PLATFORM.replace(from, to), `${key} in ${layer}`);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    }
+  }
+});
+
+test("set refuses a config with an unknown tracker, writes nothing and lists the allowed trackers", () => {
+  const graph = JSON.parse(readFileSync(join(dirname(script), "..", "workflow-graph.json"), "utf8")) as {
+    schemas: { id: string; schema: { properties: { tracker: { enum: string[] } } } }[];
+  };
+  const trackers = graph.schemas.find((entry) => entry.id === "PlatformConfig")?.schema.properties.tracker.enum ?? [];
+  assert.ok(trackers.includes("github"));
+  const original = "tracker: nope\nvcs: github\nwiki:\n  enabled: true\n";
+  for (const layer of ["defaults", "project"] as const) {
+    const { root, repo, configDir } = fixture();
+    try {
+      const path = configPath(configDir, layer);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, original);
+      const result = run(["set", "wiki.enabled", "false", "--layer", layer, repo], configDir);
+      assert.equal(result.status, 4, layer);
+      assert.equal(readFileSync(path, "utf8"), original, layer);
+      const listed = result.stderr.match(/tracker nope is not one of (.*)/)?.[1].split(", ");
+      assert.deepEqual(listed, trackers, layer);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+});
+
+test("set refuses a config whose wiki section is invalid, writes nothing and names the invalid key", () => {
+  const original = "tracker: github\nvcs: github\nwiki:\n  path: ~/vault\n  connector: notes\n  enabled: \"yes\"\n";
+  for (const layer of ["defaults", "project"] as const) {
+    const { root, repo, configDir } = fixture();
+    try {
+      const path = configPath(configDir, layer);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, original);
+      const result = run(["set", "wiki.connector", "team-notes", "--layer", layer, repo], configDir);
+      assert.equal(readFileSync(path, "utf8"), original, layer);
+      assert.equal(result.status, 4, layer);
+      assert.match(result.stderr, /enabled/, layer);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   }
 });
 

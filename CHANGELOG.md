@@ -2,6 +2,12 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.111.2
+
+You can now change `wiki.enabled`, `wiki.path` and `wiki.connector` when your config file names a tracker or a VCS host. Until now `project-config.ts set`, which `/nerdway:nerdway-setup` uses, refused every such file and printed an empty list of allowed trackers, so the wiki could not be turned off for one project. A config with a tracker that does not exist is still refused, and the message now lists the allowed ones.
+
+[#149](https://github.com/nerdway/nerdway/issues/149)
+
 ## 0.111.1
 
 A security hole that `/nerdway:nerd-autopilot` keeps private no longer gets lost when the run is interrupted and you start a new one with issue IDs. The final report of the new run lists it with its evidence. It is still never filed as an issue, also when the new run finds that the repository is private. If you replaced an interrupted run with an earlier version, look for `kept private` in the `autopilot-<time>.json` files in `~/.config/nerdway/projects/<project>/`: a hole found there may never have been reported to you.

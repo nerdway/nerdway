@@ -250,15 +250,18 @@ export function recordReport(current: QueueState, id: string, report: RunnerRepo
 
 const REOPENABLE: readonly ItemStatus[] = ["waiting", "skipped", "parked", "failed"];
 
-export function reopen(current: QueueState, ids: string[]): QueueState {
+export function reopen(current: QueueState, answered: string[], named: string[] = []): QueueState {
   const state = structuredClone(current);
+  const ids = [...answered, ...named];
   for (const id of ids) {
     const item = state.items.find((candidate) => candidate.id === id);
     if (item === undefined) throw new Error(`${id} is not in this run; start a new run with it`);
     if (!REOPENABLE.includes(item.status)) throw new Error(`${id} is ${item.status}`);
+    const isNamed = named.includes(id);
+    if (!isNamed && !mayInstruct(item)) throw new Error(`${id} is skipped: ${OUTSIDER}; an answer does not run it, --named '${id}' does when the user's reply asks for the issue itself`);
     Object.assign(item, { status: "waiting", named: true, blockedBy: [] });
     delete item.reason;
-    if (item.question !== undefined) item.answered = true;
+    if (!isNamed && item.question !== undefined) item.answered = true;
   }
   state.failuresInRow = 0;
   const liftedBy = state.ended?.liftedBy ?? ids;
@@ -393,12 +396,13 @@ export interface RunRequest extends QueueRequest {
 }
 
 function takeOver(state: QueueState, previous: QueueState, issues: IssueFact[]): void {
-  const done = issues.filter(({ phase }) => phase === "done").map(({ id }) => id);
   for (const { id, named, trusted, urgency, question, answered, links } of previous.items) {
-    if (question === undefined || done.includes(id)) continue;
-    const listed = state.items.find((item) => item.id === id && item.status === "waiting");
-    const item = listed ?? newItem(id, { named, trusted, urgency, started: true, status: answered ? "waiting" : "parked" });
-    if (listed === undefined) state.items = [...state.items.filter((other) => other.id !== id), item];
+    const fact = issues.find((issue) => issue.id === id) ?? { id, phase: "unknown", named, trusted };
+    if (question === undefined || fact.phase === "done") continue;
+    const listed = state.items.find((item) => item.id === id);
+    const item = listed ?? { ...queueItem(fact), urgency, started: true };
+    if (listed === undefined) state.items.push(item);
+    if (listed === undefined && mayInstruct(item)) item.status = answered ? "waiting" : "parked";
     Object.assign(item, { question, answered, links });
   }
   for (const bug of previous.bugs) if (bug.status === "to file") addBug(state, bug, bug.foundIn);

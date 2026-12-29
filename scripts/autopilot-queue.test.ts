@@ -116,6 +116,10 @@ test("authors: without the trusted fact an issue is skipped, and an issue is ref
     assert.equal(call(["filed", "bug-1", "#9", "--trusted"]).out.id, "#9");
     const [first] = call(["status"]).out.issues;
     assert.deepEqual([first.id, first.status], ["#5", "skipped"]);
+    assert.match(call(["reopen", "#5"]).stderr, /--named '#5'/);
+    assert.equal(call(["next", "--named", "#5"]).status, 2);
+    assert.equal(call(["reopen", "--named", "#5"]).status, 0);
+    assert.equal(call(["status"]).out.issues[0].status, "waiting");
   });
 });
 

@@ -177,8 +177,14 @@ test("nerd-autopilot records a reply given in the session on the issue and goes 
 
 test("nerd-autopilot says after a reply that lifts no stop that the answers are recorded and what lets the run go on", () => {
   const skill = compact(SKILL);
-  assert.match(skill, /On `stop` say that the answers are recorded, and the reason: why the run waits and for what/);
+  assert.match(skill, /On `stop` say that the answers are recorded, and its whole reason/);
   assert.ok(skill.indexOf("<queue> reopen") < skill.indexOf("On `stop` say"));
+});
+
+test("nerd-autopilot keeps an answer apart from naming an issue skipped for its author or editor", () => {
+  const skill = compact(SKILL);
+  assert.match(skill, /under a skipped issue without numbers: only its ID runs it/);
+  assert.match(skill, /reopen '<ID>'\.\.\.` takes the answered issues, `--named '<ID>'` each one given by its ID alone/);
 });
 
 test("the issue runner may start agents and answers the probe", () => {

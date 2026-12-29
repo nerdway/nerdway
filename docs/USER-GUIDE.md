@@ -414,6 +414,8 @@ One stop outlasts your answers. While the default branch is broken, nothing is m
 
 Questions you leave open are shown again in the final report of the next run, also when that run does not reach the issue. An issue you answered that did not run any more runs in the next one.
 
+If the next run cannot confirm the author or last editor of such an issue, it skips it and says so next to the old question. Your answer does not run it then, because the text may no longer be the one you answered about. Read the issue and reply with its ID alone if it should run.
+
 **Bugs on the way.** A bug that breaks the default branch, stops an issue of the run, loses data or opens a security hole goes to the front of the queue. Other bugs wait in the backlog. An issue that a bug stopped gets one more try after the bug is merged. A security hole is filed only when the repository is known to be private. Otherwise you find it in the final report and in the queue file, and nowhere else. nerdway cannot read the visibility of a repository yet, so for now expect it there.
 
 **When it ends.** The run ends when the queue is empty, after three failures in a row, when the default branch is broken and its repair fails, or when the tracker or git stops working. A failed issue keeps its branch and draft PR, and the error is on the issue. The final report lists what was merged, failed or left blocked, what the agent decided, the questions still open, and the bugs filed.

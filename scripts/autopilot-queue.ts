@@ -33,7 +33,7 @@ const USAGE = `usage: node scripts/autopilot-queue.ts start < request.json
        node scripts/autopilot-queue.ts record '<ID>' < report.json
        node scripts/autopilot-queue.ts record '<ID>' --phase <phase>
        node scripts/autopilot-queue.ts filed <key> '<ID>' --trusted
-       node scripts/autopilot-queue.ts reopen '<ID>'...
+       node scripts/autopilot-queue.ts reopen '<ID>'... [--named '<ID>']...
        node scripts/autopilot-queue.ts status
 
 Keeps the queue of one autopilot run in <config dir>/projects/<slug>/autopilot.json. Every
@@ -53,7 +53,9 @@ filed   names the issue that holds the bug <key>; --trusted: this run filed it, 
 reopen  puts parked, failed, skipped or blocked issues back in the queue because the user
         answered or named them in the session; a run that had ended goes on. One that
         stopped on a broken default branch keeps the issues and prints stop again, until
-        the reply names the issue that repairs it; the reason says which.
+        the reply names the issue that repairs it; the reason says which. --named: the
+        reply gave this ID alone. Only that runs an issue whose author or last editor is
+        not confirmed; an answer to its old question does not.
 status  prints every issue, with the decisions taken in it or its open question, and every
         reported bug of the run.
 --repo <dir>  the project directory; default: the current one.
@@ -67,7 +69,7 @@ function stop(code: number, message: string): never {
 
 function parse() {
   try {
-    return parseArgs({ options: { help: { type: "boolean", short: "h" }, phase: { type: "string" }, trusted: { type: "boolean" }, repo: { type: "string" } }, allowPositionals: true });
+    return parseArgs({ options: { help: { type: "boolean", short: "h" }, named: { type: "string", multiple: true }, phase: { type: "string" }, trusted: { type: "boolean" }, repo: { type: "string" } }, allowPositionals: true });
   } catch (error) {
     return stop(EXIT_USAGE, (error as Error).message);
   }
@@ -115,10 +117,11 @@ function main(): void {
   const { values, positionals } = parse();
   if (values.help) return console.log(USAGE);
   const [command, first, second] = positionals;
-  const isReopen = command === "reopen" && positionals.length > 1;
+  const isReopen = command === "reopen" && (positionals.length > 1 || values.named !== undefined);
   const form = `${command}/${positionals.length - 1}`;
   if (!isReopen && !["start/0", "next/0", "next/2", "record/1", "filed/2", "status/0"].includes(form)) stop(EXIT_USAGE, "expected one of the forms below");
   if (values.phase !== undefined && command !== "record") stop(EXIT_USAGE, "--phase belongs to record");
+  if (values.named !== undefined && command !== "reopen") stop(EXIT_USAGE, "--named belongs to reopen");
   if (values.trusted !== undefined && command !== "filed") stop(EXIT_USAGE, "--trusted belongs to filed");
 
   const path = queueFile(repoRootOf(resolve(values.repo ?? process.cwd())), process.env);
@@ -127,7 +130,7 @@ function main(): void {
   const state = existingRun(path) ?? stop(EXIT_NO_RUN, "no autopilot run for this project");
   if (command === "status") return console.log(JSON.stringify(summary(state), null, 2));
   if (command === "next") return save(path, state, {}, reading);
-  if (isReopen) return save(path, reopen(state, positionals.slice(1)));
+  if (isReopen) return save(path, reopen(state, positionals.slice(1), values.named));
   if (command === "filed") return save(path, recordFiled(state, first, second, values.trusted));
   const report = values.phase === undefined ? readInput(parseReport) : reportFromPhase(phaseOf(values.phase));
   save(path, recordReport(state, first, report));

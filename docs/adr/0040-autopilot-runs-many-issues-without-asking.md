@@ -121,7 +121,12 @@ set aside when a new run starts, and nobody reads it again. So the new run keeps
   reaches the issue or not, and an answer until its issue has run;
 - a bug that could not be filed.
 
-Everything else is on the tracker or was in the final report.
+Everything else is on the tracker or was in the final report. Who may instruct
+the run is never taken over when the new run has checked the issue again. An
+issue that fails the check is skipped with that reason, its question next to it.
+An answer to the question does not run it: an outsider may have changed the text
+since, so the user has to name the issue. The queue command refuses anything
+else.
 
 **One runner per issue.** The agent `nerdway:issue-runner` plays the
 orchestrator of `auto-issue-mode` for one issue and returns one JSON report.

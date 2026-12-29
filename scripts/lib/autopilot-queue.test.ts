@@ -265,7 +265,7 @@ test("reopen: an issue in progress runs, because the user asked for it in the se
 test("reopen: a skipped, a failed and a blocked issue run when the reply names them", () => {
   const issues = [issue("#1", "todo", { trusted: false }), issue("#2", "todo"), issue("#3", "todo", { blockedBy: ["#99"] })];
   const { state } = run(start(issues), { "#2": "failed" });
-  assert.deepEqual(run(reopen(state, ["#1", "#2", "#3"]), {}).order, ["#1", "#2", "#3"]);
+  assert.deepEqual(run(reopen(state, [], ["#1", "#2", "#3"]), {}).order, ["#1", "#2", "#3"]);
 });
 
 test("reopen: after three failures the count starts again", () => {
@@ -699,7 +699,34 @@ test("resume: a parked issue the new run takes up again is not listed twice, and
   assert.deepEqual(summary(state).issues.map(({ id, status }) => [id, status]), [["#1", "waiting"]]);
 });
 
-test("resume: a parked issue keeps its question when the new run would skip it", () => {
-  const { state } = openRun(endedWithParked(), openRequest("all", [issue("#2", "todo", { trusted: false })]));
-  assert.deepEqual(summary(state).issues.map(({ id, status }) => [id, status]), [["#1", "parked"], ["#2", "parked"]]);
+for (const phase of ["todo", "in-progress"] as const) {
+  test(`resume: a parked issue in ${phase} whose text an outsider may have changed is skipped with that reason and keeps its question, over any number of runs`, () => {
+    const untrusted = openRun(endedWithParked(), openRequest("all", [issue("#1", "todo"), issue("#2", phase, { trusted: false })])).state;
+    const later = openRun(run(untrusted, { "#1": "parked" }).state, openRequest("named", [issue("#8", "todo", { named: true })])).state;
+    for (const state of [untrusted, later]) {
+      const skipped = summary(state).issues.find(({ id }) => id === "#2");
+      assert.deepEqual([skipped?.status, skipped?.reason, skipped?.question], ["skipped", OUTSIDER, QUESTION]);
+    }
+  });
+}
+
+test("resume: an answer given before an outsider may have changed the issue does not run it", () => {
+  const held = reopen(brokenBranch("failed"), ["#1"]);
+  const { state } = openRun(held, openRequest("all", [issue("#1", "in-progress", { trusted: false })]));
+  assert.deepEqual(run(state, {}).order, []);
+  assert.deepEqual(standing(state)[0], ["#1", "skipped", OUTSIDER]);
+});
+
+test("resume: a skipped issue with a question is parked again once its author and last editor are confirmed", () => {
+  const untrusted = openRun(endedWithParked(), openRequest("all", [issue("#1", "in-progress", { trusted: false })])).state;
+  const { state } = openRun(run(untrusted, {}).state, openRequest("all", [issue("#1", "in-progress")]));
+  assert.deepEqual(standing(state)[0], ["#1", "parked", undefined]);
+  assert.deepEqual(run(reopen(state, ["#1"]), {}).order, ["#1"]);
+});
+
+test("reopen: an answer never runs an issue skipped for its author or editor, its ID alone does", () => {
+  const { state } = run(openRun(endedWithParked(), openRequest("all", [issue("#1", "todo", { trusted: false }), issue("#2", "in-progress")])).state, {});
+  assert.throws(() => reopen(state, ["#2", "#1"]), /#1 is skipped: its author or last editor is not confirmed .*an answer does not run it/);
+  const named = reopen(state, ["#2"], ["#1"]);
+  assert.deepEqual([questions(named), run(named, {}).order], [[["#1", "waiting", QUESTION], ["#2", "waiting", undefined]], ["#1", "#2"]]);
 });

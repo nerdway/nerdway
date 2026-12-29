@@ -53,6 +53,7 @@ test("the skills that name a tracker or VCS operation are found", () => {
     "issue-start",
     "issue-workflow",
     "issue-writer",
+    "nerd-autopilot",
     "nerd-orchestrate",
     "nerd-personal-docs",
     "nerdbrain-wiki",

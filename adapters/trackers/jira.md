@@ -61,8 +61,7 @@ snippets.
   (or `jira.issueType`); never assume the English names `Task` or `Bug`.
 - Token: an unscoped Atlassian account API token from
   https://id.atlassian.com/manage-profile/security/api-tokens. Never commit
-  it, never put it in the platform config. Scoped tokens (Create API token
-  with scopes) are a different URL shape and are not this adapter's recipe.
+  it, never put it in the platform config. Scoped tokens are not supported.
 - `acli jira workitem delete --key <ID> --yes` is confirmed to work; this
   adapter has no delete operation and does not call it.
 
@@ -370,7 +369,7 @@ Jira work items have no open/closed flag separate from their statuses.
 
 ### comment
 
-Any author counts: on a typical Jira Software project only
+Any author of a marker counts: on a typical Jira Software project only
 members can comment. A project that lets outsiders comment should use
 native statuses instead — the outsider rule of `adapters/statuses.md`.
 
@@ -400,6 +399,14 @@ $marker = $list |
   Select-Object -First 1
 $marker
 ```
+
+## Author check
+
+`acli` reads nobody's rights, and a project can let anybody create and
+comment; who edited an issue is unseen. Only the signed-in account may write:
+`acli jira workitem search --jql "project = <PROJECT> AND statusCategory != Done AND creator = currentUser()" --fields key --paginate --json`
+lists its open issues, and a comment counts when its author is the account
+`acli jira auth status` prints. Nobody else can be confirmed.
 
 ## Bugs
 

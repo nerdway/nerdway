@@ -1,9 +1,16 @@
 {
-  "_comment": "Topology of the issue lifecycle axis: every node, the schema each edge carries, gates, failure policy and width budget. scripts/validate-workflow-graph.ts enforces it; see docs/adr/0003-workflow-graph-contract.md. runtime: conversational = needs mid-run human interaction, stays in the main agent; workflow = graphable island runnable as a Workflow script; chain = sequential and deliberately not a graph. Every registry entry carries its JSON Schema body: it is what `agent({schema})` enforces at runtime, what the markdown renderer builds the skill templates from, and it is self-contained (a $ref may only point into the entry's own $defs) because workflow scripts must inline it verbatim as `const SCHEMA_<Name> = {...}`, which is what the drift check reads. A workflow node whose island is built carries `script`: the repo-relative workflows/*.js file realising it (two sibling nodes may share one script — one island runs both). The contract is host-agnostic: an island is realisable as a Workflow script — Claude Code — or as Task + subagent orchestration over the same agents with `node scripts/island-reduce.ts` as the deterministic reducer — Cursor — emitting the same typed payloads; only the Workflow realisation carries the `script` binding. The binding arms the drift check in the omission direction: every schema in the node's `out` must be inlined in that script (rule 17) and each inline body must be a strict-JSON literal deep-equal to the registry body (rule 18). Inputs are deliberately exempt — they arrive through `args`, validated by their producer. A workflow node without `script` is an island not yet built. The `dispatch` node sits after `plan-draft` and feeds `implement` with a `DispatchDecision`; choosing writes nothing. Irreversible actions on the axis are inventoried as `irreversible: true`: board-setup (creates tracker statuses, columns or labels), statuses-bind (writes the status map), issue-write (creates the Linear issue), implement (pushes commits), close (merges the PR/MR and sets Done), auto-issue-mode (runs one issue from creation to merge on the user's single consent); each must sit behind a gate (rule 6). Gates carry the role split as data: a `decision` gate is the human's call — mechanism `tracker-status` or `chat-approval`, the Linear status being the only carrier of acceptance — while a `deny` gate is a hard prohibition that never asks, mechanism `pretooluse-hook` or `settings-deny`; the kind-mechanism pairing is a closed vocabulary (rule 19), so a new enforcement mechanism must change this contract deliberately. `frozenRules` is the first-class registry of frozen rules: a gate's `rule` points into it (rule 20), a deny gate exists only to enforce one (rule 21), and a rule no gate points to is rejected (rule 22). A frozen rule may carry `exemptions`: each names an existing node, the narrow scope it may touch despite the rule, and why (rule 23) — an exception written only in prose would be invisible to the check. `adapters` is the adapter contract: each key is an axis, a directory under `adapters/`; `config` names an enum property of a registry schema whose values are the legal adapter file names (`PlatformConfig.tracker`, `PlatformConfig.vcs`, `EntityPageUpdate.tier` for the vault axis, whose `file`/`mcp` value is the transport the skill's tier probe found rather than part of the platform config, and `Host.id` for the hosts axis, whose `grok-bot`/`hermes`/`claude-code`/`cursor` value is the runtime the skill's detect heuristic found rather than part of the platform config), and every adapter file must carry each required section as a line-start `## ` heading plus exactly the declared operation ids in the first column of its `## Operations` table — none missing, none twice, none undeclared (rule 24). A node that runs its skill through an axis names it in `adapters`, a non-empty array of declared axis keys; an unknown axis is rejected (rule 26). An axis may add `strategies`, naming the PlatformConfig enum of status strategies: its adapters must then carry a `## Status strategies` table listing exactly those strategies in the first column, each with both a read and a write recipe or `—` in both, and at least one supported (rule 25); what a strategy means is shared prose in `adapters/statuses.md`, and a real config is checked against its adapter by scripts/validate-platform-config.ts. An enum value without an adapter file is legal: the core skill stops with \"adapter not available yet\". Human gates sit on the boundaries between workflows, never inside them — the runtime takes no mid-run decision input (rule 8).",
+  "_comment": "Topology of the issue lifecycle axis: every node, the schema each edge carries, gates, failure policy and width budget. scripts/validate-workflow-graph.ts enforces it; see docs/adr/0003-workflow-graph-contract.md. runtime: conversational = needs mid-run human interaction, stays in the main agent; workflow = graphable island runnable as a Workflow script; chain = sequential and deliberately not a graph. Every registry entry carries its JSON Schema body: it is what `agent({schema})` enforces at runtime, what the markdown renderer builds the skill templates from, and it is self-contained (a $ref may only point into the entry's own $defs) because workflow scripts must inline it verbatim as `const SCHEMA_<Name> = {...}`, which is what the drift check reads. A workflow node whose island is built carries `script`: the repo-relative workflows/*.js file realising it (two sibling nodes may share one script — one island runs both). The contract is host-agnostic: an island is realisable as a Workflow script — Claude Code — or as Task + subagent orchestration over the same agents with `node scripts/island-reduce.ts` as the deterministic reducer — Cursor — emitting the same typed payloads; only the Workflow realisation carries the `script` binding. The binding arms the drift check in the omission direction: every schema in the node's `out` must be inlined in that script (rule 17) and each inline body must be a strict-JSON literal deep-equal to the registry body (rule 18). Inputs are deliberately exempt — they arrive through `args`, validated by their producer. A workflow node without `script` is an island not yet built. The `dispatch` node sits after `plan-draft` and feeds `implement` with a `DispatchDecision`; choosing writes nothing. Irreversible actions on the axis are inventoried as `irreversible: true`: board-setup (creates tracker statuses, columns or labels), statuses-bind (writes the status map), issue-write (creates the Linear issue), implement (pushes commits), close (merges the PR/MR and sets Done), auto-issue-mode (runs one issue from creation to merge on the user's single consent), nerd-autopilot (runs a queue of issues to merge on the user's consent at the start); each must sit behind a gate (rule 6). Gates carry the role split as data: a `decision` gate is the human's call — mechanism `tracker-status` or `chat-approval`, the Linear status being the only carrier of acceptance — while a `deny` gate is a hard prohibition that never asks, mechanism `pretooluse-hook` or `settings-deny`; the kind-mechanism pairing is a closed vocabulary (rule 19), so a new enforcement mechanism must change this contract deliberately. `frozenRules` is the first-class registry of frozen rules: a gate's `rule` points into it (rule 20), a deny gate exists only to enforce one (rule 21), and a rule no gate points to is rejected (rule 22). A frozen rule may carry `exemptions`: each names an existing node, the narrow scope it may touch despite the rule, and why (rule 23) — an exception written only in prose would be invisible to the check. `adapters` is the adapter contract: each key is an axis, a directory under `adapters/`; `config` names an enum property of a registry schema whose values are the legal adapter file names (`PlatformConfig.tracker`, `PlatformConfig.vcs`, `EntityPageUpdate.tier` for the vault axis, whose `file`/`mcp` value is the transport the skill's tier probe found rather than part of the platform config, and `Host.id` for the hosts axis, whose `grok-bot`/`hermes`/`claude-code`/`cursor` value is the runtime the skill's detect heuristic found rather than part of the platform config), and every adapter file must carry each required section as a line-start `## ` heading plus exactly the declared operation ids in the first column of its `## Operations` table — none missing, none twice, none undeclared (rule 24). A node that runs its skill through an axis names it in `adapters`, a non-empty array of declared axis keys; an unknown axis is rejected (rule 26). An axis may add `strategies`, naming the PlatformConfig enum of status strategies: its adapters must then carry a `## Status strategies` table listing exactly those strategies in the first column, each with both a read and a write recipe or `—` in both, and at least one supported (rule 25); what a strategy means is shared prose in `adapters/statuses.md`, and a real config is checked against its adapter by scripts/validate-platform-config.ts. An enum value without an adapter file is legal: the core skill stops with \"adapter not available yet\". Human gates sit on the boundaries between workflows, never inside them — the runtime takes no mid-run decision input (rule 8).",
   "frozenRules": [
     {
       "id": "no-tracker-write-before-approval",
-      "rule": "Nothing is written to the tracker before the user approves the drafted issue in chat."
+      "rule": "Nothing is written to the tracker before the user approves the drafted issue in chat.",
+      "exemptions": [
+        {
+          "node": "nerd-autopilot",
+          "scope": "The bugs found while the run works through its queue, each filed as a new issue with its evidence, or linked to the open issue that already describes it, the record of what is open on the issues it parks, and the answers the user gives to them in the session. A security bug of a repository not known to be private is written on no tracker.",
+          "reason": "Starting the skill is the user's consent to the whole run, and nobody is there to approve a draft; the filed bugs are listed in the final report."
+        }
+      ]
     },
     {
       "id": "no-repo-change-before-in-progress",
@@ -33,6 +40,11 @@
           "node": "board-setup",
           "scope": "The user-owned nerdway project config (`<config dir>/<slug>/config.yml`; config dir is `NERDWAY_CONFIG_DIR`, else `$XDG_CONFIG_HOME/nerdway`, else `~/.config/nerdway` on Linux and macOS, else `%APPDATA%\\nerdway` on Windows), replaced idempotently through `bind-statuses`. No file in the repo is changed.",
           "reason": "Board setup decides how the in-progress gate itself is read — it creates tracker statuses, columns or labels and records the map — so it cannot wait for an issue to reach In Progress."
+        },
+        {
+          "node": "nerd-autopilot",
+          "scope": "Every issue of the run's queue: the open issues in Backlog or Todo, the ones the user named, and the urgent bugs the run files. Its runner writes their `in-progress` phase, then branches, commits, pushes and opens the PR/MR; every issue outside the queue keeps the rule.",
+          "reason": "Starting the skill is the user's explicit consent to the whole run, given in chat, and it stands in for the human setting In Progress on each issue."
         }
       ]
     },
@@ -48,6 +60,11 @@
           "node": "auto-issue-mode",
           "scope": "Files outside the plan's affected files of the one issue the run was invoked for, each added first in a comment that extends the plan with the reason; every other issue keeps the rule.",
           "reason": "The run asks nothing after the drafted issue is approved; invoking it is the user's consent to the whole run, and the extending comment keeps the change visible on the tracker."
+        },
+        {
+          "node": "nerd-autopilot",
+          "scope": "Files outside the plan's affected files of the issues in the run's queue, each added first in a comment that extends the plan of its issue with the reason; every other issue keeps the rule.",
+          "reason": "The run asks nothing; starting it is the user's consent, and the extending comment keeps the change visible on the tracker."
         }
       ]
     },
@@ -75,6 +92,7 @@
         "URL",
         "Statuses",
         "Status strategies",
+        "Author check",
         "Bugs"
       ],
       "strategies": "PlatformConfig.statuses.strategy",
@@ -3176,6 +3194,47 @@
           "kind": "decision",
           "mechanism": "chat-approval",
           "description": "After every posted plan the user agrees in chat before auto-issue-mode runs for that issue; a skip leaves the issue todo and continues the queue."
+        }
+      ]
+    },
+    {
+      "id": "nerd-autopilot",
+      "skill": "nerd-autopilot",
+      "adapters": [
+        "hosts"
+      ],
+      "runtime": "conversational",
+      "phase": "orchestrate",
+      "irreversible": true,
+      "in": [
+        "PlatformConfig"
+      ],
+      "out": [
+        "PlatformConfig"
+      ],
+      "dependsOn": [
+        "platform-determine"
+      ],
+      "failure": {
+        "retries": 0,
+        "fallback": "a failed issue is skipped with the error written on it and the queue goes on; three failures in a row, a failed repair of the default branch, or a tracker or git that does not work end the run with a report, and starting the skill again without arguments goes on with an unfinished queue",
+        "killsRun": true,
+        "reporting": "chat"
+      },
+      "budget": {
+        "maxWidth": 1
+      },
+      "gates": [
+        {
+          "kind": "decision",
+          "mechanism": "chat-approval",
+          "description": "Starting the skill in chat is the user's consent to the whole run: recommended answers in place of theirs, every phase, every merge and the bugs it files. An issue the parking test of `skills/grill/reference.md` holds back is not covered: it is parked, and the user settles it with a reply in the session."
+        },
+        {
+          "kind": "decision",
+          "mechanism": "chat-approval",
+          "rule": "no-merge-without-green-verification",
+          "description": "Starting the skill is the user's decision to close every issue of the queue, taken up front; each merge still runs only after tests and validators are green, and red verification fails that issue."
         }
       ]
     }

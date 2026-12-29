@@ -17,6 +17,7 @@ const WORKFLOW_SKILLS_REFERENCING_STATUSES = [
   "skills/auto-issue-mode/SKILL.md",
   "skills/project-continue/SKILL.md",
   "skills/retro/SKILL.md",
+  "skills/nerd-autopilot/SKILL.md",
   "skills/nerd-orchestrate/SKILL.md",
   "skills/nerd-personal-docs/SKILL.md",
   "skills/nerdway-setup/SKILL.md",

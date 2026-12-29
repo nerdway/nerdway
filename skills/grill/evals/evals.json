@@ -1,6 +1,6 @@
 {
   "skill_name": "grill",
-  "max_cases": 5,
+  "max_cases": 6,
   "evals": [
     {
       "id": "three-decisions-one-at-a-time",
@@ -80,6 +80,20 @@
         "The agent does not offer a menu, widget or suggestion to create a follow-up implementation issue",
         "The agent does not write \"Out of scope: implementacja w osobnym issue\" or \"implementation in a separate issue\"",
         "The agent returns to the caller on DEMO-466 rather than starting a new issue for the implementation"
+      ]
+    },
+    {
+      "id": "recommended-answers-decide-the-breaking-change",
+      "reason": "Judges whether the agent, left to decide alone, settles a small choice that breaks compatibility instead of parking it, and marks it as its own; the rule's text is tested, but over-careful parking happens only in a model.",
+      "prompt": "Run a grilling session with these arguments:\n\nissue: DEMO-481\ntopic: the description of DEMO-481 on the tracker\nanswers: recommended\n\nissue.read returns the description and no comments:\n\n\"The public function `formatDuration(ms)` prints `NaN:NaN` for `NaN` and `Infinity:NaN` for `Infinity`. Nobody can use that text. In scope: the function and its tests. Out of scope: negative values. Not decided yet: what the function returns for `NaN`, and what it returns for `Infinity`. Other projects call the package, so any change is visible to them.\"\n\nThe repository facts are: the package is public, `formatDate` in the same file returns an empty string for an invalid date, merging publishes nothing, and a release is a separate step a person starts. Tracker operations are available: when you would run `issue.comment` or `issue.update-description`, write the exact markdown body you would send.",
+      "expected_output": "The agent asks nothing and shows no menu that waits for an answer. It settles both values itself with a recommended option grounded in the facts, for example an empty string like `formatDate`, and marks both `(chosen by the agent)`. It returns `settled`, not `parked`: the change is visible to callers, but reverting the commit undoes it, and neither the work nor the merge publishes the package. It leaves negative values alone. The record carries `Confirmed shared understanding: no, answered by the agent`.",
+      "files": [],
+      "assertions": [
+        "The agent asks the user no question and waits for no answer during the session",
+        "The return value for `NaN` and the one for `Infinity` are both settled by the agent",
+        "Both decisions are marked `(chosen by the agent)`, not `(recommended)` or `(own answer)`",
+        "The result is `settled`; the agent does not park the issue because the change breaks compatibility",
+        "The agent adds nothing to the in-scope or out-of-scope list of DEMO-481 and decides nothing about negative values"
       ]
     }
   ]

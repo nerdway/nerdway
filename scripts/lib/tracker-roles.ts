@@ -8,6 +8,7 @@ export const AGENT_WRITES = [
   "plan-extension",
   "spec-change",
   "grill-state",
+  "parked-question",
   "session-summary",
   "personal-guide",
   "pending-vault",
@@ -28,6 +29,7 @@ export const SKILL_WRITES: Readonly<Record<string, readonly WriteKind[]>> = {
   "issue-writer": ["report", "reply"],
   "issue-workflow": ["reply", "progress-note", "resolution", "plan", "spec-change", "grill-state", "session-summary", "personal-guide", "pending-vault"],
   "auto-issue-mode": ["progress-note", "resolution", "plan", "plan-extension", "session-summary", "personal-guide", "pending-vault"],
+  "nerd-autopilot": ["report", "reply", "grill-state", "parked-question", "session-summary"],
   "issue-close": [],
 };
 
@@ -36,6 +38,7 @@ export const MARKER_HEADINGS = [
   "## Spec change",
   "## Grill state",
   "## Grill decisions",
+  "## Parked issue",
   "## Session summary",
   "## Personal guide",
   "## Pending guide",

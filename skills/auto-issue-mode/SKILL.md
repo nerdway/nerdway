@@ -23,7 +23,7 @@ description (or an existing issue ID) to a merged PR/MR and the `done` phase.
 Every stage runs on its own subagent (`Agent` tool, `general-purpose`). You
 resolve the platform, dispatch stages, carry each stage's report into the next
 prompt, and print progress. The one thing you run yourself is the review island
-of stage 4, which needs your `Workflow` or `Task` tool. The code, the commits
+of stage 4, which needs your `Workflow`, `Agent` or `Task` tool. The code, the commits
 and the tracker writes of a stage belong to its subagent; you edit no file
 yourself.
 
@@ -196,15 +196,16 @@ takes no model runs stages 1 and 6 on its default model and the run goes on.
    result), and every
    decision, gotcha or command learned on the way.
 4. **Review.** Write phase `in-review` with `issue.set-status`. Then run the
-   review island yourself, before dispatching the stage's subagent: an island
-   needs the `Workflow` or `Task` tool, which a subagent may not have. Run
+   review island yourself, before dispatching the stage's subagent: a subagent
+   may lack the tools an island needs. Run
    `review-verify` exactly as `issue-workflow`'s **Code review phase** does,
    on the range `<base>...<issue branch>` (the PR/MR base, else `main`),
    without the range confirmation: invoking this skill is the user's consent.
-   With `Workflow`, call `nerdway:review-verify`; without it, run the `Task`
-   path stage by stage with `node scripts/island-reduce.ts review`. Keep its
+   With `Workflow`, call `nerdway:review-verify`; without it, run the manual
+   path stage by stage with
+   `node ${CLAUDE_PLUGIN_ROOT}/scripts/island-reduce.ts review`. Keep its
    `ReviewFindings` (`summary`, `findings`, `stats`, `conflicts`) and its
-   `gaps` verbatim. Only with neither tool, the subagent runs
+   `gaps` verbatim. Only with none of these tools, the subagent runs
    `issue-workflow`'s degradation (a), one pass per axis, and its report
    flags the review as degraded.
    The subagent's prompt carries the `ReviewFindings` verbatim and forbids it

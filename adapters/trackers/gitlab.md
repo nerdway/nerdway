@@ -71,13 +71,6 @@ use `--force` or confirmation-bypassing flags other than `--yes` on
 - `glab issue list --label a --label b` means **a and b** and there is no OR;
   `issue.list-active` lists open issues and filters labels in `jq`.
 
-### comment
-
-- `glab api "projects/<ENC>/members/all/<user id>"` returns the member with
-  `access_level` (10 Guest, 15 Planner, 20 Reporter, 30 Developer,
-  40 Maintainer, 50 Owner), inherited group members included; a user who is
-  not a member (or does not exist) fails with HTTP 404, exit 1.
-
 ## Issue ID
 
 Recognised only when the platform config says `tracker: gitlab` — elsewhere
@@ -123,7 +116,7 @@ resolves to nothing: stop and ask the user for the ID — never guess it.
 | `issue.update-description` | `glab issue update <n> -R <REPO> --description-file body.md` | replaces the whole description; keep a child's `Parent:` first line |
 | `issue.set-status` | the write recipe of the resolved strategy in `## Status strategies` | writes a canonical phase; never `in-progress` on the agent's own initiative |
 | `issue.comment` | `glab issue note <n> -R <REPO> --message "$(cat body.md)"` | markdown body; prints the note URL |
-| `issue.relate` | `glab api --hostname <HOST> --method POST "projects/<ENC>/issues/<n>/links" -f target_project_id=<ENC> -f target_issue_iid=<m> -f link_type=relates_to` | a `relates_to` link, available on GitLab Free and shown on both issues; `<m>` is the other issue's IID, and `target_project_id` takes the other project's URL-encoded path when it lives elsewhere. Not run: this machine has no GitLab project; the call follows the issue links API |
+| `issue.relate` | `glab api --hostname <HOST> --method POST "projects/<ENC>/issues/<n>/links" -f target_project_id=<ENC> -f target_issue_iid=<m> -f link_type=relates_to` | a `relates_to` link, available on GitLab Free and shown on both issues; `<m>` is the other issue's IID, and `target_project_id` takes the other project's URL-encoded path when it lives elsewhere. Not run live; it follows the issue links API |
 | `status.list` | — | GitLab issues have only opened/closed; phases live in labels or marker comments |
 | `label.list` | `glab api --hostname <HOST> "projects/<ENC>/labels?per_page=100" --paginate` | the project's labels with those inherited from its groups; names in `.[].name` |
 | `label.create` | `glab label create -R <HOST>/<CODE_PROJECT> --name "<name>"` | only with the user's consent; HTTP 409, exit 1 when it already exists |
@@ -231,7 +224,7 @@ the mapped name among `labels`, none → `open`:
 
 ```bash
 glab api --hostname <HOST> "projects/<CODE_ENC>/issues?state=opened&per_page=100" --paginate \
-  | jq '[.[] | {iid, title, labels, web_url}]'
+  | jq '[.[] | {iid, title, author_id: .author.id, labels, web_url}]'
 ```
 
 Done-list recipe — a closed issue is `done`:
@@ -251,7 +244,7 @@ Active-list recipe — keep the issues whose phase (`issue.read-status`) is
 
 ```bash
 glab api --hostname <HOST> "projects/<CODE_ENC>/issues?state=opened&per_page=100" --paginate \
-  | jq '[.[] | {iid, title, web_url}]'
+  | jq '[.[] | {iid, title, author_id: .author.id, web_url}]'
 ```
 
 Open-list recipe — the active-list recipe, keeping the issues whose phase is
@@ -317,27 +310,38 @@ rules of `adapters/statuses.md`.
 |----------|------|-------|
 | `native` | — | — |
 | `label` | `glab issue view <n> -R <REPO> --output json` — `state` `closed` → value `closed`; `opened` → the mapped names among `labels`, none → `open` | `closed` → `glab issue close <n> -R <REPO>`; a label `<value>` (not `open`) missing from `label.list` → stop: "label `<value>` does not exist — run `/board-setup`"; otherwise `glab issue update <n> -R <REPO> --unlabel '<mapped label on the issue>'` once per other mapped label the read found, plus `--label '<value>'` unless `<value>` is `open` (skip the update when neither applies), then `glab issue reopen <n> -R <REPO>` when the read found `closed` |
-| `comment` | the notes recipe of `issue.read`, then the marker-author check below | `glab issue note <n> -R <REPO> --message "Status: <value>"` |
+| `comment` | the notes recipe of `issue.read`, then `### comment` below | `glab issue note <n> -R <REPO> --message "Status: <value>"` |
 
 ### comment
 
-Marker-author check. Walk the notes newest first and
-keep those whose first line is `Status: <value>`; for each in turn run
+Walk the notes newest first, keep those whose first line is `Status: <value>`
+and take the first whose author may write (`## Author check`); a failed check
+→ stop, phase unknown. No marker left → `backlog`.
+
+## Author check
+
+Anyone who can see an issue can comment on it, and on a public project any
+signed-in user can open one. Whether an `author_id` (`author.id` in the issue
+JSON) may write to `<PROJECT>`, one call per author:
 
 ```bash
 glab api --hostname <HOST> "projects/<ENC>/members/all/<author_id>" | jq .access_level
 ```
 
-and take the first whose author has `access_level` 30 (Developer) or more. A
-lower level or an HTTP 404 (not a member) skips that marker; any other
-failure (401, 403) → stop, phase unknown — the caller cannot verify authors.
-No marker left → `backlog`.
+Inherited group members are included. 30 (Developer) or more may write: Guest,
+Planner and Reporter can comment but not push. HTTP 404 is no member and
+may not; any other failure (401, 403) means the caller can check nobody.
 
-Anyone who can see an issue can comment on it — on a public
-project, any signed-in user — so a marker counts only when its author can
-push to the project, the rule of `adapters/statuses.md`. Developer is the
-lowest role with push access; Guest, Planner and Reporter can comment but not
-push. The check usually costs one call per read (the newest marker's author).
+Planner and Reporter edit anybody's issue, so the last editors of title
+and description count like its author; one call per issue:
+
+```bash
+glab api --hostname <HOST> graphql -f query='{namespace(fullPath:"<PROJECT>"){workItem(iid:"<n>"){widgets(onlyTypes:[DESCRIPTION,NOTES]){...on WorkItemWidgetDescription{edited lastEditedBy{id}} ...on WorkItemWidgetNotes{discussions(filter:ONLY_ACTIVITY,sort:CREATED_DESC,first:100){nodes{notes{nodes{author{id} systemNoteMetadata{action}}}}}}}}}}' \
+  | jq '.data.namespace.workItem.widgets | [.[] | select(.edited).lastEditedBy.id] + [[.[].discussions.nodes[]?.notes.nodes[] | select(.systemNoteMetadata.action == "title")][:1][].author.id]'
+```
+
+`[]`: never edited; an ID ends in the `author_id`. `null` or an error cannot
+be confirmed.
 
 ## Bugs
 

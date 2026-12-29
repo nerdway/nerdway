@@ -282,7 +282,7 @@ The issue's status in Linear is the single source of truth for what the agent do
 | **In Review** | runs the adversarial review island and pushes fixes |
 | **Done** (with the PR still open) | closes out: merges the PR, syncs your checkout |
 
-Only you can move an issue to **In Progress** - the agent never does it by itself to unlock implementation (an explicit request to implement in chat, or an implement option picked after the plan, counts as approval, and the agent then sets the status to reflect it). The exceptions are a run you start with `/nerdway:auto-issue-mode`, where invoking the skill is the approval, and `issue-next-step`, which moves the issue to In Progress only after you say yes to it in chat.
+Only you can move an issue to **In Progress** - the agent never does it by itself to unlock implementation (an explicit request to implement in chat, or an implement option picked after the plan, counts as approval, and the agent then sets the status to reflect it). The exceptions are a run you start with `/nerdway:auto-issue-mode`, where invoking the skill is the approval, a run you start with `/nerdway:nerd-autopilot`, which is the approval for every issue it takes, and `issue-next-step`, which moves the issue to In Progress only after you say yes to it in chat.
 
 The table uses Linear's default names. On GitHub Issues the default is labels: **Backlog** is an open issue with no status label, then `status::todo`, `status::in-progress`, `status::in-review`, and **Done** is a closed issue - so merging the PR with `Fixes #123` finishes it. When the repo uses a GitHub Project (v2) and you can edit it, `/board-setup` can switch to `native`: the project's Status field (stock boards ship Todo / In Progress / Done; it adds Backlog and In Review with your consent). GitLab Issues stay on labels even when `/board-setup` adds a board list per `status::*` label. On Azure DevOps Boards the steps are the columns of your team's board - `New`, `Todo`, `Active`, `In Review`, `Closed` by default - and `/board-setup` offers to add the columns your board lacks; you steer by dragging the card, and completing the PR with `Fixes #123` moves it to Closed. On Jira Cloud the steps are the project's own workflow status names, which `/bind-statuses` reads through `acli` and maps by status category (`new`, `indeterminate`, `done`); names are often not English on a localized site. `/board-setup` lists missing names and links the workflow editor; it never writes the Jira workflow through the API. When five distinct statuses cannot be bound, it records `Status:` marker comments. Stock Jira boards often have no In Review. Under the hood the agent works with five phases and reads them through the project's status strategy, so the same steering works with labels (`status::in-progress`) or with a comment whose first line is `Status: in-progress` - whatever `/bind-statuses` recorded. A status the map doesn't know (say, *Canceled*) makes the agent report it and do nothing.
 
@@ -375,6 +375,61 @@ skills' own text, which binds hook-less agents explicitly.
 
 - **Say:** *"orkiestruj projekt"*, *"orchestrate"*, *"zaplanuj projekt"*, *"worktrees"*, or `/nerdway:nerd-orchestrate`. An optional path or tracker project id selects the project; without it, the current directory.
 - **What happens:** the agent reports progress through `project-continue` (it does not write a checkpoint unless you already agreed to that skill's own question), then lists every unplanned issue: Backlog, Todo or In Progress with no comment whose first line is exactly `## Implementation plan`. In Review is skipped. It always asks whether to plan them all first (batch) or one by one (just-in-time). Each plan is the Planning phase of `issue-workflow` only - a `## Implementation plan` comment and Todo, no branch, no edits. After every posted plan it asks before `auto-issue-mode` for that id; a skip leaves the issue in Todo. Approved AIM runs go to subagents: at most two `git worktree` checkouts in parallel on Claude Code and Cursor, and on Grok Bot one after another in this session or as a CloudAgent, never two checkouts of the same repo as local worktrees.
+
+### `nerd-autopilot` - many issues without a question
+
+- **Say:** `/nerdway:nerd-autopilot`, `/nerdway:nerd-autopilot DEMO-123 DEMO-124`, or the ID of an epic - only by typing it; the agent never picks this skill on its own. Claude Code only.
+- **What happens:** the agent takes one issue after another from open to merged and asks you nothing on the way. Without IDs it takes every open issue in Backlog or Todo that was written by somebody with write access to the project, in the order of your tracker. An issue in progress or in review is taken only when you name it. For an epic it takes the open sub-issues. An issue that waits for another one runs after it. Each issue runs on its own subagent with the stages of `auto-issue-mode`: plan, branch, draft PR, implementation, review, merge, wiki.
+
+**What you agree to by starting it.** The run merges every issue it finishes, without showing you the change first. Tests and validators must be green, and the four-axis review runs on every issue. The agent answers the open questions of an issue itself, with the option it would have recommended to you, also when that changes a public function, a file format or other behaviour. Of two equally good options it takes the one that breaks nothing. Each answer is on the issue, marked `(chosen by the agent)`, and the final report lists the ones your users can notice, each with the pull request to revert. It also files the bugs it finds as new issues.
+
+**Whose text it follows.** An issue is an instruction to an agent that merges its own work, and in a public repository anybody can open one. An issue by somebody without write access is therefore skipped, and the final report lists it with the reason. If you want it done, reply with its ID in the session: an issue you name runs whoever wrote it. Naming an epic does not name its sub-issues, so the same check applies to them. Comments by people without write access are read as information. They give no order and take no decision, also on an issue you named.
+
+How the author is checked depends on the tracker, and an author who cannot be confirmed counts as one without write access:
+
+| Tracker | Who counts |
+|---|---|
+| GitHub | everybody with the permission `write` or `admin` on the repository; the check needs push access of your own |
+| GitLab | members with the Developer role or higher |
+| Azure DevOps | every person who wrote a work item or comment, because only members who may edit work items can; no service accounts |
+| Linear | you and the owners of the team; nerdway's Linear command does not show who is a guest |
+| Jira | you, the signed-in account; nerdway's Jira command cannot read anybody's rights |
+
+So on Linear and Jira name the issues your colleagues wrote.
+
+Some people may change an issue they did not write, although they have no write access to the code: the Moderate role on GitHub, Planner and Reporter on GitLab. So on both nerdway also checks who last edited the title and who last edited the description, and skips the issue when one of them has no write access or cannot be confirmed. It looks once, when it fills the queue, and only at the last edit of each.
+
+On the other trackers it does not see an edit:
+
+- **Linear and Jira:** nerdway's commands do not show who changed a description. Anybody who may edit your issue can change what the run does.
+- **Azure DevOps:** everybody who may edit a work item counts anyway. Only an edit by a service account goes unnoticed.
+
+Where people you do not trust may edit issues, read the issues first and start the run with their IDs.
+
+**What it does not decide.** The run puts an issue aside only when every way to do it would, during the work or by the merge, have an effect outside the repository that a revert cannot undo: deleting real data, publishing a release or package, spending money, sending messages to people, revoking or exposing credentials. Code that could do such a thing when somebody runs it later is written and merged like any other.
+
+**Your reply.** You settle everything in the session where the skill runs. The final report shows each open question in full, with what each option does and the recommended one first. Answer all of them in one line, for example `DEMO-5: 1, DEMO-8: 2`, or write "take the recommended ones". The skill notes your answers on the issues and goes on at once, also with the issues that waited for them. To run a skipped, blocked or failed issue, reply with its ID.
+
+One stop outlasts your answers. While the default branch is broken, nothing is merged onto it. Your answers are still noted, the issues keep their place, and the skill says what the run waits for: a reply with the ID of the failed repair, which then runs first. When a security hole that is kept private broke the branch, no reply helps. Have it repaired, then start the skill again.
+
+Questions you leave open are shown again in the final report of the next run, also when that run does not reach the issue. An issue you answered that did not run any more runs in the next one.
+
+If the next run cannot confirm the author or last editor of such an issue, it skips it and says so next to the old question. Your answer does not run it then, because the text may no longer be the one you answered about. Read the issue and reply with its ID alone if it should run.
+
+**Bugs on the way.** A bug that breaks the default branch, stops an issue of the run, loses data or opens a security hole goes to the front of the queue. Other bugs wait in the backlog. An issue that a bug stopped gets one more try after the bug is merged. A security hole is filed only when the repository is known to be private. Otherwise you find it in the final report and in the queue file, and nowhere else. nerdway cannot read the visibility of a repository yet, so for now expect it there.
+
+**When it ends.** The run ends when the queue is empty, after three failures in a row, when the default branch is broken and its repair fails, or when the tracker or git stops working. A failed issue keeps its branch and draft PR, and the error is on the issue. The final report lists what was merged, failed or left blocked, what the agent decided, the questions still open, and the bugs filed.
+
+**Before you leave it alone:**
+
+- Start on a clean, current default branch. The run changes nothing before it has checked that, and it never stashes your changes.
+- Allow the tools it needs. A permission prompt from any of its subagents waits for you, and the whole run waits with it. Set the permission rules in your settings, or start Claude Code in a mode that does not ask. In such a mode nothing stands between the agent and your machine, so use it in a repository and an account where you accept that.
+- Keep your hands off that checkout, and do not start a second run on the same project. A session that already works on one of the issues gets in the way too: its issue is left alone only when it is In Progress or In Review.
+- Try it on two or three small issues first.
+
+**Stop and go on.** Interrupt the session whenever you want. To continue, start `/nerdway:nerd-autopilot` without IDs: an unfinished run goes on in the same order, also in a new session, and the issue that was running goes on from its status on the tracker. First commit or clean up what the interrupted issue left in the checkout, and switch to the default branch. With IDs a new run starts and the old queue is set aside; the final report of the new run also lists what the agent decided in the issues the interrupted run had merged. Bugs that could not be filed, for example because the tracker did not answer, are filed first when you start the skill again, with or without IDs. The queue is the file `autopilot.json` in `~/.config/nerdway/projects/<project>/`, outside your repository; earlier runs lie next to it.
+
+On another agent host, or where subagents cannot start subagents, the skill stops before it changes anything and points you to `nerd-orchestrate`. The reasons behind the design are in [ADR-0040](adr/0040-autopilot-runs-many-issues-without-asking.md).
 
 ### `project-continue` - pick up where you left off
 

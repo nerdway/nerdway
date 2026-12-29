@@ -12,6 +12,7 @@ import {
   readQueue,
   recordFiled as recordFiledAs,
   recordReport,
+  reopen,
   reportFromPhase,
   startQueue,
   summary,
@@ -68,7 +69,7 @@ test("authors: an issue another session works on is left out, not reported as an
 test("authors: an issue that waits for a skipped one is reported as blocked by it", () => {
   const { order, state } = run(start([issue("#1", "todo", { trusted: false }), issue("#2", "todo", { blockedBy: ["#1"] })]), {});
   assert.deepEqual(order, []);
-  assert.deepEqual(summary(state).issues[1], { id: "#2", status: "blocked", reason: undefined, links: undefined, waitsFor: ["#1"] });
+  assert.deepEqual(summary(state).issues[1], { id: "#2", status: "blocked", reason: undefined, links: undefined, decisions: undefined, question: undefined, waitsFor: ["#1"] });
 });
 
 function reading(state: QueueState, phases: Record<string, IssueFact["phase"]>): { state: QueueState; action: Action } {
@@ -128,11 +129,14 @@ test("next: an empty queue is finished, and stays finished", () => {
   assert.deepEqual(nextAction(state).action, { action: "finished" });
 });
 
+const QUESTION = { text: "Which rows may the clean-up delete?", options: ["Only rows without an owner: nothing in use is lost", "Every row before 2020: also removes archived reports"] };
+
 const report = (outcome: RunnerReport["outcome"], bugs: ReportedBug[] = []): RunnerReport => ({
   outcome,
   links: { issue: "https://example.com/issues/1", pr: "https://example.com/pull/2", merge: "https://example.com/commit/3", comment: "https://example.com/issues/1#c4" },
   reason: `${outcome} for a reason`,
   bugs,
+  ...(outcome === "parked" ? { question: QUESTION } : {}),
 });
 
 function run(state: QueueState, outcomes: Record<string, RunnerReport["outcome"]>): { order: string[]; state: QueueState; action: Action } {
@@ -152,6 +156,26 @@ test("record: the outcome, the reason and the links of the report stay on the is
   const { id, status, reason, links } = recorded.items[0];
   assert.deepEqual({ id, status, reason, links }, { id: "#5", status: "merged", reason: "merged for a reason", links: report("merged").links });
   assert.deepEqual(nextAction(recorded).action, { action: "read-phase", id: "#9" });
+});
+
+const DECISIONS = ["`formatDuration(NaN)` returns an empty string"];
+
+test("decisions: what the agent decided for callers is stored with the issue and printed with its pull request, in a run read back from its file", () => {
+  withProject((repo, configDir) => {
+    const path = queueFile(repo, { NERDWAY_CONFIG_DIR: configDir });
+    const { state } = reading(start(queueOf("#5", "#9")), {});
+    writeQueue(path, recordReport(state, "#5", { ...report("merged"), decisions: DECISIONS }));
+    const read = readQueue(path) as { state: QueueState };
+    const [decided, untouched] = summary(read.state).issues;
+    assert.deepEqual([decided.decisions, decided.links?.pr], [DECISIONS, "https://example.com/pull/2"]);
+    assert.equal(untouched.decisions, undefined);
+  });
+});
+
+test("decisions: the last report of an issue that was tried twice is the one that counts", () => {
+  const failed = recordReport(reading(start(queueOf("#5")), {}).state, "#5", { ...report("failed"), decisions: DECISIONS });
+  const again = recordReport(reading(reopen(failed, ["#5"]), {}).state, "#5", report("merged"));
+  assert.equal(summary(again).issues[0].decisions, undefined);
 });
 
 test("record: a report for an issue that is not running is refused", () => {
@@ -212,6 +236,48 @@ for (const between of ["merged", "parked"] as const) {
 test("parked: a parked issue is left out and never counts as a failure", () => {
   const { order, action } = run(start(["#1", "#2", "#3", "#4"].map((id) => issue(id, "todo"))), { "#1": "parked", "#2": "parked", "#3": "parked" });
   assert.deepEqual([order, action], [["#1", "#2", "#3", "#4"], { action: "finished" }]);
+});
+
+test("parked: the whole question and its options are printed with the issue", () => {
+  const { state } = run(start(queueOf("#1")), { "#1": "parked" });
+  assert.deepEqual(summary(state).issues[0].question, QUESTION);
+});
+
+test("reopen: one reply puts several parked issues back, the ended run goes on, and what waited for them follows", () => {
+  const issues = [issue("#1", "todo"), issue("#2", "todo", { blockedBy: ["#1"] }), issue("#3", "todo"), issue("#4", "todo")];
+  const { state: ended } = run(start(issues), { "#1": "parked", "#3": "parked", "#4": "parked" });
+  const reopened = reopen(ended, ["#1", "#3"]);
+  const { order, action, state } = run(reopened, {});
+  assert.deepEqual([order, action], [["#1", "#2", "#3"], { action: "finished" }]);
+  assert.deepEqual(summary(state).issues.map(({ id, status, question }) => [id, status, question]), [
+    ["#1", "merged", undefined],
+    ["#2", "merged", undefined],
+    ["#3", "merged", undefined],
+    ["#4", "parked", QUESTION],
+  ]);
+});
+
+test("reopen: an issue in progress runs, because the user asked for it in the session", () => {
+  const { state } = run(start(queueOf("#1")), { "#1": "parked" });
+  assert.deepEqual(reading(reopen(state, ["#1"]), { "#1": "in-progress" }).action, { action: "dispatch", id: "#1", retry: false });
+});
+
+test("reopen: a skipped, a failed and a blocked issue run when the reply names them", () => {
+  const issues = [issue("#1", "todo", { trusted: false }), issue("#2", "todo"), issue("#3", "todo", { blockedBy: ["#99"] })];
+  const { state } = run(start(issues), { "#2": "failed" });
+  assert.deepEqual(run(reopen(state, ["#1", "#2", "#3"]), {}).order, ["#1", "#2", "#3"]);
+});
+
+test("reopen: after three failures the count starts again", () => {
+  const { state } = run(start(queueOf("#1", "#2", "#3", "#4")), { "#1": "failed", "#2": "failed", "#3": "failed" });
+  assert.deepEqual(run(reopen(state, ["#3"]), { "#3": "failed" }).order, ["#3", "#4"]);
+});
+
+test("reopen: a merged issue and one outside the run are refused, and the queue stays as it was", () => {
+  const { state } = run(start(queueOf("#1", "#2")), { "#2": "parked" });
+  assert.throws(() => reopen(state, ["#2", "#1"]), /#1 is merged/);
+  assert.throws(() => reopen(state, ["#7"]), /#7 is not in this run; start a new run with it/);
+  assert.equal(summary(state).issues[1].status, "parked");
 });
 
 const bug = (title: string, urgency: ReportedBug["urgency"], rest: Partial<ReportedBug> = {}): ReportedBug => ({ title, evidence: "npm test: 1 fail", urgency, reason: `why ${title}`, stopped: false, security: false, ...rest });
@@ -380,6 +446,9 @@ const VALID = { ...report("merged"), bugs: [{ title: "t", evidence: "e", urgency
 
 test("report: the fixed shape of the runner's report is accepted as it is", () => {
   assert.deepEqual(parseReport(VALID), { value: VALID });
+  const decided = { ...VALID, decisions: DECISIONS };
+  assert.deepEqual(parseReport(decided), { value: decided });
+  assert.deepEqual(parseReport(report("parked")), { value: report("parked") });
   const { pr: _pr, merge: _merge, comment: _comment, ...onlyIssue } = VALID.links;
   assert.deepEqual("errors" in parseReport({ ...VALID, outcome: "failed", links: onlyIssue, bugs: [] }), false);
 });
@@ -394,6 +463,9 @@ const BROKEN: [string, unknown, RegExp][] = [
   ["a bug that does not say whether it is a security hole", { ...VALID, bugs: [{ title: "t", evidence: "e", urgency: "data-loss", reason: "r", stopped: false }] }, /report\.bugs\.0\.security: required/],
   ["a merge without its commit", { ...VALID, links: { issue: "u" } }, /report\.links\.merge: required when the outcome is merged/],
   ["a parked issue without its question", { ...VALID, outcome: "parked", links: { issue: "u" } }, /report\.links\.comment: required when the outcome is parked/],
+  ["a parked issue that names its question only by a link", { ...VALID, outcome: "parked" }, /report\.question: required when the outcome is parked/],
+  ["a question with one option", { ...report("parked"), question: { text: "q", options: ["a"] } }, /report\.question\.options: expected at least two/],
+  ["decisions that are no texts", { ...VALID, decisions: [{ choice: "x" }] }, /report\.decisions\.0: expected string/],
   ["a field outside the shape", { ...VALID, story: "long" }, /report\.story: unexpected property/],
 ];
 for (const [name, raw, expected] of BROKEN) {
@@ -529,4 +601,29 @@ test("resume: skipped issues stay skipped with their reason and a filed bug stil
     assert.deepEqual(order, ["#50"]);
     assert.deepEqual(standing(after).find(([id]) => id === "#2"), ["#2", "skipped", OUTSIDER]);
   });
+});
+
+function endedWithParked(): QueueState {
+  return run(start([issue("#1", "todo"), issue("#2", "todo", { named: true })]), { "#1": "parked", "#2": "parked" }).state;
+}
+
+for (const scope of ["all", "named"] as const) {
+  test(`resume: a new run with scope ${scope} prints the questions the run before it left open, without running them`, () => {
+    const { state, resumed } = openRun(endedWithParked(), openRequest(scope, queueOf("#8")));
+    assert.equal(resumed, false);
+    const { order, state: after } = run(state, {});
+    assert.deepEqual(order, ["#8"]);
+    assert.deepEqual(summary(after).issues.map(({ id, status, question }) => [id, status, question]), [["#8", "merged", undefined], ["#1", "parked", QUESTION], ["#2", "parked", QUESTION]]);
+    assert.deepEqual(run(reopen(after, ["#1"]), {}).order, ["#1"]);
+  });
+}
+
+test("resume: a parked issue the new run takes up again is not listed twice, and one that is done is dropped", () => {
+  const { state } = openRun(endedWithParked(), openRequest("all", [issue("#1", "todo"), issue("#2", "done")]));
+  assert.deepEqual(summary(state).issues.map(({ id, status }) => [id, status]), [["#1", "waiting"]]);
+});
+
+test("resume: a parked issue keeps its question when the new run would skip it", () => {
+  const { state } = openRun(endedWithParked(), openRequest("all", [issue("#2", "todo", { trusted: false })]));
+  assert.deepEqual(summary(state).issues.map(({ id, status }) => [id, status]), [["#1", "parked"], ["#2", "parked"]]);
 });

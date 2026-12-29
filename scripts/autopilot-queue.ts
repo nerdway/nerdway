@@ -12,6 +12,7 @@ import {
   readQueue,
   recordFiled,
   recordReport,
+  reopen,
   reportFromPhase,
   summary,
   writeQueue,
@@ -32,6 +33,7 @@ const USAGE = `usage: node scripts/autopilot-queue.ts start < request.json
        node scripts/autopilot-queue.ts record '<ID>' < report.json
        node scripts/autopilot-queue.ts record '<ID>' --phase <phase>
        node scripts/autopilot-queue.ts filed <key> '<ID>' --trusted
+       node scripts/autopilot-queue.ts reopen '<ID>'...
        node scripts/autopilot-queue.ts status
 
 Keeps the queue of one autopilot run in <config dir>/projects/<slug>/autopilot.json. Every
@@ -42,13 +44,16 @@ start   {"scope":"all"|"named","visibility":"public"|"private"|"unknown",
         confirmed to have write access to the project; an issue neither named nor trusted
         is skipped with that reason. Scope all goes on with an unfinished run; a new run
         renames the file of the one before it and takes over the bugs that one could not
-        file.
+        file and the questions of its parked issues that nobody has answered.
 next    with an ID and its phase answers a read-phase action.
 record  takes the report of the issue runner, or the phase when there is no valid report.
 filed   names the issue that holds the bug <key>; --trusted: this run filed it, or it is
         trusted as in start. Without it only a named or trusted issue of the queue is
         accepted.
-status  prints every issue and every reported bug of the run.
+reopen  puts parked, failed, skipped or blocked issues back in the queue because the user
+        answered or named them in the session; a run that had ended goes on.
+status  prints every issue, with the decisions taken in it or its open question, and every
+        reported bug of the run.
 --repo <dir>  the project directory; default: the current one.
 Quote every ID: an unquoted #12 is a comment to the shell.
 Exit 0 done, 1 refused input or queue file, 2 wrong arguments, 3 no run.`;
@@ -93,8 +98,9 @@ function start(path: string): void {
   const { state, resumed } = openRun(existing, { ...readInput(parseRequest), startedAt: new Date().toISOString() });
   if (existing !== undefined && !resumed) renameSync(path, join(dirname(path), `autopilot-${existing.startedAt.replace(/[^0-9TZ]/g, "-")}.json`));
   const idsOf = (items: QueueItem[]) => items.map((item) => item.id);
-  const skipped = state.items.filter((item) => item.status === "skipped");
-  save(path, state, { run: resumed ? "resumed" : "new", queue: idsOf(state.items.filter((item) => !skipped.includes(item))), skipped: idsOf(skipped) });
+  const withStatus = (wanted: QueueItem["status"]) => state.items.filter(({ status }) => status === wanted);
+  const [parked, skipped] = [withStatus("parked"), withStatus("skipped")];
+  save(path, state, { run: resumed ? "resumed" : "new", queue: idsOf(state.items.filter((item) => !parked.includes(item) && !skipped.includes(item))), parked: idsOf(parked), skipped: idsOf(skipped) });
 }
 
 function save(path: string, changed: QueueState, extra: Record<string, unknown> = {}, reading?: PhaseReading): void {
@@ -107,8 +113,9 @@ function main(): void {
   const { values, positionals } = parse();
   if (values.help) return console.log(USAGE);
   const [command, first, second] = positionals;
+  const isReopen = command === "reopen" && positionals.length > 1;
   const form = `${command}/${positionals.length - 1}`;
-  if (!["start/0", "next/0", "next/2", "record/1", "filed/2", "status/0"].includes(form)) stop(EXIT_USAGE, "expected one of the forms below");
+  if (!isReopen && !["start/0", "next/0", "next/2", "record/1", "filed/2", "status/0"].includes(form)) stop(EXIT_USAGE, "expected one of the forms below");
   if (values.phase !== undefined && command !== "record") stop(EXIT_USAGE, "--phase belongs to record");
   if (values.trusted !== undefined && command !== "filed") stop(EXIT_USAGE, "--trusted belongs to filed");
 
@@ -118,6 +125,7 @@ function main(): void {
   const state = existingRun(path) ?? stop(EXIT_NO_RUN, "no autopilot run for this project");
   if (command === "status") return console.log(JSON.stringify(summary(state), null, 2));
   if (command === "next") return save(path, state, {}, reading);
+  if (isReopen) return save(path, reopen(state, positionals.slice(1)));
   if (command === "filed") return save(path, recordFiled(state, first, second, values.trusted));
   const report = values.phase === undefined ? readInput(parseReport) : reportFromPhase(phaseOf(values.phase));
   save(path, recordReport(state, first, report));

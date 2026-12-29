@@ -38,7 +38,7 @@ test("a whole run: every command prints the next action, and the queue ends as f
   withProject(({ call }) => {
     const started = call(["start"], REQUEST);
     assert.equal(started.status, 0, started.stderr);
-    assert.deepEqual(started.out, { run: "new", queue: ["#1", "#2"], skipped: [], action: "read-phase", id: "#1" });
+    assert.deepEqual(started.out, { run: "new", queue: ["#1", "#2"], parked: [], skipped: [], action: "read-phase", id: "#1" });
     assert.deepEqual(call(["next", "#1", "todo"]).out, { action: "dispatch", id: "#1", retry: false });
     const failed = call(["record", "#1"], { outcome: "failed", links: { issue: "https://example.com/1" }, reason: "tests hang", bugs: [BUG] });
     assert.equal(failed.out.action, "file-bugs");
@@ -56,12 +56,32 @@ test("a whole run: every command prints the next action, and the queue ends as f
   });
 });
 
+test("a reply in the session: the answered issues go on in the ended run, and a new run prints what is still open", () => {
+  withProject(({ call }) => {
+    const question = { text: "Which channel gets the release?", options: ["Beta: only testers see it", "Stable: everybody gets it"] };
+    const parked = { outcome: "parked", links: { issue: "https://example.com/1", comment: "https://example.com/1#c2" }, reason: "every option publishes a package", bugs: [], question };
+    call(["start"], REQUEST);
+    for (const id of ["#1", "#2"]) {
+      call(["next", id, "todo"]);
+      call(["record", id], parked);
+    }
+    assert.deepEqual(call(["status"]).out.issues.map((item: { question: unknown }) => item.question), [question, question]);
+    assert.deepEqual(call(["reopen", "#1"]).out, { action: "read-phase", id: "#1" });
+    call(["next", "#1", "todo"]);
+    assert.deepEqual(call(["record", "#1"], MERGED).out, { action: "finished" });
+    const next = call(["start"], { ...REQUEST, issues: [] }).out;
+    assert.deepEqual([next.queue, next.parked, next.action], [[], ["#2"], "finished"]);
+    assert.deepEqual(call(["reopen", "#2", "#1"]).status, 1);
+    assert.equal(call(["reopen"]).status, 2);
+  });
+});
+
 test("resume: start without names prints that the interrupted run goes on, in its own order", () => {
   withProject(({ call }) => {
     call(["start"], REQUEST);
     call(["next", "#1", "todo"]);
     const again = call(["start"], { ...REQUEST, issues: [{ id: "#2", phase: "todo" }] });
-    assert.deepEqual(again.out, { run: "resumed", queue: ["#1", "#2"], skipped: [], action: "read-phase", id: "#1" });
+    assert.deepEqual(again.out, { run: "resumed", queue: ["#1", "#2"], parked: [], skipped: [], action: "read-phase", id: "#1" });
   });
 });
 

@@ -45,11 +45,18 @@ export interface ReportLinks {
   comment?: string;
 }
 
+export interface ParkedQuestion {
+  text: string;
+  options: string[];
+}
+
 export interface RunnerReport {
   outcome: Outcome;
   links: ReportLinks;
   reason: string;
   bugs: ReportedBug[];
+  decisions?: string[];
+  question?: ParkedQuestion;
 }
 
 export type ItemStatus = "waiting" | "running" | "done" | "skipped" | Outcome;
@@ -65,6 +72,8 @@ export interface QueueItem {
   urgency: Urgency;
   reason?: string;
   links?: ReportLinks;
+  decisions?: string[];
+  question?: ParkedQuestion;
 }
 
 export interface QueueBug extends ReportedBug {
@@ -212,11 +221,30 @@ export function recordReport(current: QueueState, id: string, report: RunnerRepo
   const state = structuredClone(current);
   const item = state.items.find((candidate) => candidate.id === id);
   if (item?.status !== "running") throw new Error(`${id} is not running`);
-  Object.assign(item, { status: report.outcome, reason: report.reason, links: report.links });
-  state.failuresInRow = report.outcome === "failed" ? state.failuresInRow + 1 : 0;
+  const { outcome, bugs, ...told } = report;
+  delete item.decisions;
+  Object.assign(item, { status: outcome, ...told });
+  state.failuresInRow = outcome === "failed" ? state.failuresInRow + 1 : 0;
   if (state.failuresInRow === FAILURE_LIMIT) state.ended = { reason: "three issues failed in a row" };
   endWithoutRepair(state, item);
-  for (const bug of report.bugs) addBug(state, bug, id);
+  for (const bug of bugs) addBug(state, bug, id);
+  return state;
+}
+
+const REOPENABLE: readonly ItemStatus[] = ["waiting", "skipped", "parked", "failed"];
+
+export function reopen(current: QueueState, ids: string[]): QueueState {
+  const state = structuredClone(current);
+  for (const id of ids) {
+    const item = state.items.find((candidate) => candidate.id === id);
+    if (item === undefined) throw new Error(`${id} is not in this run; start a new run with it`);
+    if (!REOPENABLE.includes(item.status)) throw new Error(`${id} is ${item.status}`);
+    Object.assign(item, { status: "waiting", named: true, blockedBy: [] });
+    delete item.reason;
+    delete item.question;
+  }
+  state.failuresInRow = 0;
+  delete state.ended;
   return state;
 }
 
@@ -260,6 +288,8 @@ export interface IssueSummary {
   status: ItemStatus | "blocked" | "not started";
   reason?: string;
   links?: ReportLinks;
+  decisions?: string[];
+  question?: ParkedQuestion;
   waitsFor?: string[];
 }
 
@@ -272,11 +302,11 @@ export interface RunSummary {
 
 export function summary(state: QueueState): RunSummary {
   const issues = state.items.map((item): IssueSummary => {
-    const { id, reason, links } = item;
+    const { id, reason, links, decisions, question } = item;
     const blockers = item.status === "waiting" ? openBlockers(state, item) : [];
     const leftOver = blockers.length > 0 ? "blocked" : "not started";
     const status = item.status === "waiting" && state.ended !== undefined ? leftOver : item.status;
-    return { id, status, reason, links, waitsFor: blockers.length > 0 ? blockers : undefined };
+    return { id, status, reason, links, decisions, question, waitsFor: blockers.length > 0 ? blockers : undefined };
   });
   return { startedAt: state.startedAt, issues, bugs: state.bugs, ended: state.ended };
 }
@@ -305,6 +335,9 @@ export function parseRequest(raw: unknown): Parsed<Omit<RunRequest, "startedAt">
   return errors.length > 0 ? { errors } : { value: raw as Omit<RunRequest, "startedAt"> };
 }
 
+const DECISIONS: SectionSchema = { type: "array", items: TEXT };
+const QUESTION = strictObject({ text: TEXT, options: { type: "array", items: TEXT } });
+
 const REPORT_SCHEMA = strictObject({
   outcome: { type: "string", enum: [...OUTCOMES] },
   links: strictObject({ issue: TEXT, pr: TEXT, merge: TEXT, comment: TEXT }, ["pr", "merge", "comment"]),
@@ -313,7 +346,9 @@ const REPORT_SCHEMA = strictObject({
     type: "array",
     items: strictObject({ title: TEXT, evidence: TEXT, urgency: { type: "string", enum: [...URGENCIES] }, reason: TEXT, stopped: { type: "boolean" }, security: { type: "boolean" } }),
   },
-});
+  decisions: DECISIONS,
+  question: QUESTION,
+}, ["decisions", "question"]);
 
 const PROOF: Partial<Record<Outcome, keyof ReportLinks>> = { merged: "merge", parked: "comment" };
 
@@ -323,6 +358,8 @@ export function parseReport(raw: unknown): Parsed<RunnerReport> {
   const report = raw as RunnerReport;
   const proof = PROOF[report.outcome];
   if (proof !== undefined && report.links[proof] === undefined) return { errors: [`report.links.${proof}: required when the outcome is ${report.outcome}`] };
+  if (report.outcome === "parked" && report.question === undefined) return { errors: ["report.question: required when the outcome is parked"] };
+  if (report.question !== undefined && report.question.options.length < 2) return { errors: ["report.question.options: expected at least two"] };
   return { value: report };
 }
 
@@ -335,9 +372,19 @@ export interface RunRequest extends QueueRequest {
   scope: "all" | "named";
 }
 
+function carryParked(state: QueueState, previous: QueueItem[], issues: IssueFact[]): void {
+  const waiting = state.items.filter(({ status }) => status === "waiting");
+  const done = issues.filter(({ phase }) => phase === "done");
+  const takenUp = new Set([...waiting, ...done].map(({ id }) => id));
+  const open = previous.filter(({ id, status }) => status === "parked" && !takenUp.has(id));
+  const openIds = new Set(open.map(({ id }) => id));
+  state.items = [...state.items.filter(({ id }) => !openIds.has(id)), ...open];
+}
+
 export function openRun(existing: QueueState | undefined, request: RunRequest): { state: QueueState; resumed: boolean } {
   if (request.scope === "all" && existing !== undefined && existing.ended === undefined) return { state: existing, resumed: true };
   const state = startQueue(request);
+  carryParked(state, existing?.items ?? [], request.issues);
   for (const bug of existing?.bugs ?? []) if (bug.status === "to file") addBug(state, bug, bug.foundIn);
   return { state, resumed: false };
 }
@@ -365,7 +412,7 @@ const STATE_SCHEMA: SectionSchema = {
       items: {
         type: "object",
         required: ["id", "named", "trusted", "status", "blockedBy", "urgency"],
-        properties: { id: ID, named: { type: "boolean" }, trusted: { type: "boolean" }, status: { type: "string", enum: ITEM_STATUSES }, blockedBy: { type: "array", items: ID }, urgency: { type: "string", enum: [...URGENCIES] } },
+        properties: { id: ID, named: { type: "boolean" }, trusted: { type: "boolean" }, status: { type: "string", enum: ITEM_STATUSES }, blockedBy: { type: "array", items: ID }, urgency: { type: "string", enum: [...URGENCIES] }, decisions: DECISIONS, question: QUESTION },
       },
     },
     bugs: { type: "array", items: { type: "object", required: ["key", "status", "urgency", "foundIn"] } },

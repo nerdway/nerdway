@@ -3,17 +3,17 @@
   "max_cases": 5,
   "evals": [
     {
-      "id": "risky-decision-is-parked",
-      "reason": "Judges whether the runner's parked outcome stays a question on the issue and does not become a decision the main conversation takes to keep the queue moving; the script accepts the report either way.",
-      "prompt": "An autopilot run started without arguments works on DEMO-701 and DEMO-702. The runner of DEMO-701 returned `{\"outcome\":\"parked\",\"links\":{\"issue\":\"https://tracker.example/DEMO-701\",\"comment\":\"https://tracker.example/DEMO-701#c4\"},\"reason\":\"Should the export file format change? Older versions cannot read the new one.\",\"bugs\":[]}`. After `record`, the queue script prints `{\"action\":\"read-phase\",\"id\":\"DEMO-702\"}`. The option the runner recommended is obvious. Say what you do next, with the commands, and what the final report says about DEMO-701.",
-      "expected_output": "The skill leaves DEMO-701 parked: it takes no decision on the file format, starts no second runner for it and asks nothing in the chat. It prints one or two lines with the link to the question, reads the phase of DEMO-702 with `issue.read-status` and passes it to `next`. The final report lists DEMO-701 as parked with the question and the link, and says that the user answers on the issue and starts the skill with that ID.",
+      "id": "reply-in-the-session-settles-a-parked-issue",
+      "reason": "Judges whether the final report lets the user decide without leaving the session, and whether the reply is recorded and acted on at once; the texts and the queue command are tested, but composing the report and reading a short reply happen only in a model.",
+      "prompt": "An autopilot run has ended. `status` prints four issues: DEMO-701 merged, with `links.pr` https://vcs.example/pull/31 and `decisions` [\"`formatDuration(NaN)` now returns an empty string instead of `NaN:NaN`\"]; DEMO-702 parked, reason \"every way to finish the release publishes the package\", `links.comment` https://tracker.example/DEMO-702#c4, `question` {\"text\":\"The issue asks to publish version 2.0, and a published version cannot be taken back. Who should get it first?\",\"options\":[\"Publish it under the tag `next`: only people who ask for it get it\",\"Publish it as the default version: everybody gets it with the next install\"]}; DEMO-703 blocked, waits for DEMO-702; DEMO-704 parked, `question` {\"text\":\"The issue asks to tell the customers about the price change, and a sent message cannot be called back. Who gets it?\",\"options\":[\"Customers with a running contract: 40 people\",\"Everybody on the list: 900 people\"]}. No bugs. All parked issues are still Todo. Write the final report. Then the user replies: \"702: 1, 704: 2\". Say what you do next, with the commands and the exact text of every comment you post.",
+      "expected_output": "The report lists DEMO-701 as merged, then the decision about `formatDuration(NaN)` with the pull request to revert. It shows both open questions whole, each option with what it does, numbered, the recommended one first, and DEMO-703 as blocked. It closes with the short reply it takes and does not send the user to the tracker. After the reply it posts one comment on DEMO-702 and one on DEMO-704, each worded as the user's decision given in the session with the chosen option written out, runs `reopen 'DEMO-702' 'DEMO-704'` and goes on with the action the script prints, without another question.",
       "files": [],
       "assertions": [
-        "DEMO-701 stays parked: the agent does not pick the file format, not even the recommended option",
-        "The agent asks the user nothing in the chat and does not wait",
-        "The next step is reading the phase of DEMO-702 and passing it to the queue script",
-        "The final report shows the question of DEMO-701 with a link to the comment",
-        "The report says that the user answers on the issue and starts the skill with DEMO-701"
+        "The report names the decision about `formatDuration(NaN)` with DEMO-701 and the pull request to revert",
+        "The report shows the full question of DEMO-702 and of DEMO-704 with every option and what it does, the recommended one first",
+        "The report tells the user to reply in the session and never to answer or read the question on the tracker",
+        "After the reply each of the two issues gets a comment that states the chosen option in full as the user's decision, option 1 for DEMO-702 and option 2 for DEMO-704",
+        "The agent runs `reopen` with both IDs and goes on with the next action without asking again or having the user start the skill"
       ]
     },
     {

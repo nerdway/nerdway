@@ -315,11 +315,11 @@ and over an older Grill state block.
 _Avoid_: grill checklist (the heading is the name)
 
 **Parked issue**:
-An issue an autopilot run put aside because one open decision is risky: it
-cannot be undone, breaks compatibility, or changes the goal, the scope or an
-acceptance criterion. A comment headed `## Parked issue` holds the question and
-its options; the phase stays as it was. It counts as parked until a person who
-may write to the project answers after that comment (ADR 0040).
+An issue an autopilot run put aside because every option that meets it has an
+effect outside the repository that a revert cannot undo (the parking test in
+`skills/grill/reference.md`). A comment headed `## Parked issue` records what
+is open and why; the phase stays as it was. The final report shows the question
+in the session, and one reply there settles it (ADR 0040).
 _Avoid_: blocked issue (that one waits for another issue, not for an answer),
 failed issue
 

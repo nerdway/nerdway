@@ -76,17 +76,44 @@ merge still needs green tests and validators.
 
 **The agent answers open decisions with the recommended option.** `grill` takes
 the line `answers: recommended`, only from a caller. It asks nothing then, and
-marks every answer `(chosen by the agent)`. Such an answer never narrows or
-widens the scope the issue states, and the reviewers are told that nobody
-approved it: it is no reason to refute a finding.
+marks every answer `(chosen by the agent)`. That includes a choice that changes
+a public API, a file format or behaviour. Between options of similar worth it
+prefers the one that breaks nothing and is easily reverted. Such an answer never
+narrows or widens the scope the issue states, and the reviewers are told that
+nobody approved it: it is no reason to refute a finding. Where the text of an
+issue contradicts itself or turns out wrong, the agent takes the reading that
+serves its objective and records it.
 
-**A risky decision parks the issue.** A choice is risky when it cannot be
-undone, breaks compatibility, or changes the goal, the scope or an acceptance
-criterion. The question and its options go on the issue under
-`## Parked issue`, and the queue goes on. The answer is given on the issue, so
-any machine can continue. Only somebody who may write to the project can give
-it. When the risk shows up only after code was written, the branch and the
-draft PR stay.
+**The final report lists the decisions that callers can notice**, each with the
+pull request to revert. The runner returns them in its report and the queue file
+keeps them, so they survive compaction and a closed session.
+
+**An issue is parked only when a revert would not help.** That is so when every
+option that meets the issue would, by the work or the merge itself, cause an
+effect outside the repository that reverting the commit cannot undo. Deleting
+real data, publishing a package and spending money are such effects; code that
+could do so when somebody runs it later is not. The exact test is in one place,
+*Recommended answers* in `skills/grill/reference.md`. When this shows up only
+after code was written, the branch and the draft PR stay. A runner that finds an
+older question without an answer applies the test again.
+
+The first version parked every choice that breaks compatibility or cannot be
+undone, or that changes the goal, the scope or a criterion. A real run on two
+issues parked both. The questions were what a small public function returns for
+`NaN` and for `Infinity`, each with a clear recommended option. A run that leaves
+such questions to the user is not unattended, so the rule was narrowed.
+
+**The user answers in the session, never on the tracker.** The first version also
+asked for the answer in a comment on the issue, and for a new start with its ID.
+The user had to change windows, find the issue and come back. Now the runner
+returns the whole question, the queue file keeps it, and the final report shows
+it with what each option does. One reply settles all of them: the skill writes
+each answer on its issue as the user's, puts the issues back in the queue with
+`reopen` and goes on. A skipped, blocked or failed issue runs the same way when
+the reply names it. A new run takes over the questions still open and shows them
+again. The `## Parked issue` comment stays as the record of what is open and
+why, and asks nobody for anything. An answer that somebody with write access
+writes there unasked still counts.
 
 **One runner per issue.** The agent `nerdway:issue-runner` plays the
 orchestrator of `auto-issue-mode` for one issue and returns one JSON report.
@@ -127,9 +154,16 @@ row, or when the repair of a broken default branch fails.
   prompt.
 - **Several issues at once in worktrees**: left out. The merges would conflict,
   and a broken default branch would hit every issue in work.
-- **Let the agent decide risky questions too, and list them at the end**:
-  rejected. A merged breaking change is already with its users when the list is
-  read.
+- **Park every choice that breaks compatibility**: tried first, then dropped.
+  The reason was that a merged breaking change is already with its users when
+  the list of decisions is read. For most projects it is not: a merge is not a
+  release, and a revert takes the change back. Where a merge does publish, the
+  narrower test still parks the issue.
+- **Let the agent decide everything**: rejected. Nothing brings back deleted
+  data or a published package.
+- **Take answers on the tracker as well, and offer both ways**: rejected. The
+  user should need one place, and two ways would have to be explained in every
+  report.
 - **File security holes as issues everywhere**: rejected. In a public
   repository that tells everybody before there is a fix.
 
@@ -150,8 +184,10 @@ row, or when the repair of a broken default branch fails.
 - The skill runs only on Claude Code, and only where subagents can start
   subagents. It checks both before the first write, and names
   `nerd-orchestrate` for every other host.
-- The user may find a merged change they would have decided differently. Every
-  such decision is on the issue, marked as the agent's.
+- The user may find a merged change they would have decided differently, a
+  break of compatibility included. Every such decision is on the issue, marked
+  as the agent's, and the ones callers can notice are in the final report. When
+  a runner returned no valid report, they are only on the issue.
 - A permission prompt stops the run until somebody answers it. The user guide
   says how to prepare a session.
 - Two runs on one project at the same time are not supported. The phase of an

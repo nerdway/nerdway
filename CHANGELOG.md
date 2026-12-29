@@ -4,7 +4,7 @@ What changed in each version of the nerdway plugin, newest first. A GitHub relea
 
 ## 0.111.2
 
-You can now change `wiki.enabled`, `wiki.path` and `wiki.connector` when your config file names a tracker or a VCS host. Until now `project-config.ts set`, which `/nerdway:nerdway-setup` uses, refused every such file and printed an empty list of allowed trackers, so the wiki could not be turned off for one project. A config with a tracker that does not exist is still refused, and the message now lists the allowed ones.
+You can now change `wiki.enabled`, `wiki.path` and `wiki.connector` when your config file names a tracker or a VCS host. Until now `project-config.ts set`, which `/nerdway:nerdway-setup` uses, refused every such file and printed an empty list of allowed trackers, so the wiki could not be turned off for one project. A config with a tracker that does not exist is still refused, and the message now lists the allowed ones. When the `wiki` section itself holds an invalid value, such as `enabled: "yes"` in quotes, `set` now refuses the file and names the invalid key instead of deleting the other wiki settings.
 
 [#149](https://github.com/nerdway/nerdway/issues/149)
 

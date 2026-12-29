@@ -195,6 +195,24 @@ test("set refuses a config with an unknown tracker, writes nothing and lists the
   }
 });
 
+test("set refuses a config whose wiki section is invalid, writes nothing and names the invalid key", () => {
+  const original = "tracker: github\nvcs: github\nwiki:\n  path: ~/vault\n  connector: notes\n  enabled: \"yes\"\n";
+  for (const layer of ["defaults", "project"] as const) {
+    const { root, repo, configDir } = fixture();
+    try {
+      const path = configPath(configDir, layer);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, original);
+      const result = run(["set", "wiki.connector", "team-notes", "--layer", layer, repo], configDir);
+      assert.equal(readFileSync(path, "utf8"), original, layer);
+      assert.equal(result.status, 4, layer);
+      assert.match(result.stderr, /enabled/, layer);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+});
+
 test("set needs a layer and a value", () => {
   const { root, repo, configDir } = fixture();
   try {

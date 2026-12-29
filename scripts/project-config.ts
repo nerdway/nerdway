@@ -84,6 +84,7 @@ if (command === "where") {
   const repo = resolve(positional[2] ?? process.cwd());
   const before = wikiKeyAt(repo, layer, field);
   const current = readSection("wiki", { repoRoot: repo, env: process.env, layer });
+  if (current.status === "invalid") refuse(current.errors);
   const rest = current.status === "found" && typeof current.value === "object" && current.value !== null ? current.value : {};
   const pluginRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
   const written = writeSection("wiki", { ...rest, [field]: value }, {

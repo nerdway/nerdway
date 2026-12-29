@@ -239,14 +239,14 @@ test("a parked issue is a marked record: collapsed on one tracker, on the agent 
 
 test("guard: a parked question with its options passes above the collapsed record", () => {
   const question = [
-    "This one needs your decision before anybody changes the code. The endpoint returns a plain list today, and paging needs a second field that existing clients cannot read.",
+    "No code was changed yet. The issue asks to publish version 2.0, and a published version cannot be taken back.",
     "",
-    "Should the response change?",
+    "Who should get it first?",
     "",
-    "- Add a second endpoint and leave this one alone (recommended)",
-    "- Change this endpoint and tell the clients first",
+    "1. Publish it under the tag `next`: only people who ask for it get it (recommended)",
+    "2. Publish it as the default version: everybody gets it with the next install",
   ].join("\n");
-  const body = composeCollapsed(question, "Reason: breaks compatibility.", "## Parked issue");
+  const body = composeCollapsed(question, "Each option publishes the package.", "## Parked issue");
   assert.equal(humanPart(body), question);
   assert.deepEqual(guardRules(body), []);
 });

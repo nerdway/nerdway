@@ -7,7 +7,7 @@
       "exemptions": [
         {
           "node": "nerd-autopilot",
-          "scope": "The bugs found while the run works through its queue, each filed as a new issue with its evidence, or linked to the open issue that already describes it, and the questions of the issues it parks. A security bug of a repository not known to be private is written on no tracker.",
+          "scope": "The bugs found while the run works through its queue, each filed as a new issue with its evidence, or linked to the open issue that already describes it, the record of what is open on the issues it parks, and the answers the user gives to them in the session. A security bug of a repository not known to be private is written on no tracker.",
           "reason": "Starting the skill is the user's consent to the whole run, and nobody is there to approve a draft; the filed bugs are listed in the final report."
         }
       ]
@@ -3228,7 +3228,7 @@
         {
           "kind": "decision",
           "mechanism": "chat-approval",
-          "description": "Starting the skill in chat is the user's consent to the whole run: recommended answers in place of theirs, every phase, every merge and the bugs it files. A risky decision is not covered: the issue is parked with the question."
+          "description": "Starting the skill in chat is the user's consent to the whole run: recommended answers in place of theirs, every phase, every merge and the bugs it files. An issue the parking test of `skills/grill/reference.md` holds back is not covered: it is parked, and the user settles it with a reply in the session."
         },
         {
           "kind": "decision",

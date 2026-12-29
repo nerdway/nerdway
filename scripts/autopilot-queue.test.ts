@@ -87,6 +87,18 @@ test("resume: start without names prints that the interrupted run goes on, in it
   });
 });
 
+test("a run that replaces an interrupted one prints its merged decisions in status and only its own issues as the queue", () => {
+  withProject(({ call }) => {
+    call(["start"], REQUEST);
+    call(["next", "#1", "todo"]);
+    call(["record", "#1"], { ...MERGED, decisions: ["`parse` refuses an empty name"] });
+    const next = call(["start"], { ...REQUEST, scope: "named", issues: [{ id: "#7", phase: "todo", named: true }] }).out;
+    assert.deepEqual([next.run, next.queue], ["new", ["#7"]]);
+    const [, merged] = call(["status"]).out.issues;
+    assert.deepEqual([merged.id, merged.status, merged.decisions, merged.links.merge], ["#1", "merged", ["`parse` refuses an empty name"], "https://example.com/c/1"]);
+  });
+});
+
 test("a new run keeps the file of the one before it, with the findings that were never filed", () => {
   withProject(({ directory, call }) => {
     call(["start"], { ...REQUEST, visibility: "unknown" });

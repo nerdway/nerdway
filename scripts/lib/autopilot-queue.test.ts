@@ -694,6 +694,31 @@ test("resume: an answered issue the run did not reach is not asked about again a
   }
 });
 
+function interruptedAfterDecision(): QueueState {
+  const { state } = reading(start(queueOf("#3", "#4", "#5")), {});
+  const decided = reading(recordReport(state, "#3", { ...report("merged"), decisions: DECISIONS }), {});
+  return recordReport(decided.state, "#4", report("merged"));
+}
+const decisions = (state: QueueState) => summary(state).issues.map(({ id, status, decisions: taken, links }) => [id, status, taken, taken && links?.pr]);
+const named = (id: string) => openRequest("named", [issue(id, "todo", { named: true })]);
+
+test("resume: the decisions merged by an interrupted run reach the report of the run that replaces it, over any number of interruptions", () => {
+  const first = openRun(interruptedAfterDecision(), named("#8")).state;
+  const second = openRun(first, named("#9")).state;
+  assert.deepEqual(decisions(second), [["#9", "waiting", undefined, undefined], ["#3", "merged", DECISIONS, "https://example.com/pull/2"]]);
+  assert.deepEqual(run(second, {}).order, ["#9"]);
+});
+
+test("resume: decisions of a run that ended are not reported a second time", () => {
+  const { state } = run(openRun(interruptedAfterDecision(), named("#8")).state, {});
+  assert.deepEqual(decisions(openRun(state, named("#9")).state), [["#9", "waiting", undefined, undefined]]);
+});
+
+test("resume: a merged issue with decisions that the new run lists again stays in the report once", () => {
+  const { state } = openRun(interruptedAfterDecision(), named("#3"));
+  assert.deepEqual(decisions(state), [["#3", "waiting", DECISIONS, "https://example.com/pull/2"]]);
+});
+
 test("resume: a parked issue the new run takes up again is not listed twice, and one that is done is dropped", () => {
   const { state } = openRun(endedWithParked(), openRequest("all", [issue("#1", "todo"), issue("#2", "done")]));
   assert.deepEqual(summary(state).issues.map(({ id, status }) => [id, status]), [["#1", "waiting"]]);

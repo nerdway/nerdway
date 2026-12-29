@@ -396,14 +396,17 @@ export interface RunRequest extends QueueRequest {
 }
 
 function takeOver(state: QueueState, previous: QueueState, issues: IssueFact[]): void {
-  for (const { id, named, trusted, urgency, question, answered, links } of previous.items) {
+  for (const { id, named, trusted, urgency, status, question, answered, decisions, links } of previous.items) {
     const fact = issues.find((issue) => issue.id === id) ?? { id, phase: "unknown", named, trusted };
-    if (question === undefined || fact.phase === "done") continue;
+    const isOpen = question !== undefined && fact.phase !== "done";
+    const isUnreported = previous.ended === undefined && decisions !== undefined && CLEARED.includes(status);
+    if (!isOpen && !isUnreported) continue;
     const listed = state.items.find((item) => item.id === id);
     const item = listed ?? { ...queueItem(fact), urgency, started: true };
     if (listed === undefined) state.items.push(item);
-    if (listed === undefined && mayInstruct(item)) item.status = answered ? "waiting" : "parked";
-    Object.assign(item, { question, answered, links });
+    if (listed === undefined && isUnreported) Object.assign(item, { status, reason: undefined });
+    else if (listed === undefined && mayInstruct(item)) item.status = answered ? "waiting" : "parked";
+    Object.assign(item, { question, answered, decisions, links });
   }
   for (const bug of previous.bugs) if (bug.status === "to file") addBug(state, bug, bug.foundIn);
 }

@@ -44,7 +44,8 @@ start   {"scope":"all"|"named","visibility":"public"|"private"|"unknown",
         confirmed to have write access to the project; an issue neither named nor trusted
         is skipped with that reason. Scope all goes on with an unfinished run; a new run
         renames the file of the one before it and takes over the bugs that one could not
-        file, the questions nobody has answered, and the answered issues it did not run.
+        file, the questions nobody has answered, the answered issues it did not run and, when it
+        was interrupted, the merged issues with decisions.
 next    with an ID and its phase answers a read-phase action.
 record  takes the report of the issue runner, or the phase when there is no valid report.
 filed   names the issue that holds the bug <key>; --trusted: this run filed it, or it is
@@ -103,8 +104,8 @@ function start(path: string): void {
   if (existing !== undefined && !resumed) renameSync(path, join(dirname(path), `autopilot-${existing.startedAt.replace(/[^0-9TZ]/g, "-")}.json`));
   const idsOf = (items: QueueItem[]) => items.map((item) => item.id);
   const withStatus = (wanted: QueueItem["status"]) => state.items.filter(({ status }) => status === wanted);
-  const [parked, skipped] = [withStatus("parked"), withStatus("skipped")];
-  save(path, state, { run: resumed ? "resumed" : "new", queue: idsOf(state.items.filter((item) => !parked.includes(item) && !skipped.includes(item))), parked: idsOf(parked), skipped: idsOf(skipped) });
+  const queue = state.items.filter(({ status }) => status === "waiting" || status === "running");
+  save(path, state, { run: resumed ? "resumed" : "new", queue: idsOf(queue), parked: idsOf(withStatus("parked")), skipped: idsOf(withStatus("skipped")) });
 }
 
 function save(path: string, changed: QueueState, extra: Record<string, unknown> = {}, reading?: PhaseReading): void {

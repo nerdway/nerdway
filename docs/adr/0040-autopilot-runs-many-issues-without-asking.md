@@ -119,9 +119,15 @@ set aside when a new run starts, and nobody reads it again. So the new run keeps
 
 - a question until a report of the runner settles it, whether the new run
   reaches the issue or not, and an answer until its issue has run;
-- a bug that could not be filed.
+- a bug that could not be filed;
+- the merged issues with decisions callers can notice, when the old run was
+  interrupted.
 
-Everything else is on the tracker or was in the final report. Who may instruct
+Everything else is on the tracker or was in the final report. The script does not
+see a report, only whether a run came to its end. So decisions already shown can
+appear a second time when a run was continued by a reply and then interrupted.
+They are missing when the session broke off between the end of a run and its
+report; the old queue file still has them. Who may instruct
 the run is never taken over when the new run has checked the issue again. An
 issue that fails the check is skipped with that reason, its question next to it.
 An answer to the question does not run it: an outsider may have changed the text

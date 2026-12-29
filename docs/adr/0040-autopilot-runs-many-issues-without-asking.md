@@ -142,7 +142,13 @@ one that also loses data stays private too. When such a hole breaks the default
 branch, the run ends, because nobody may see the repair.
 
 **The run ends by itself** when the queue is empty, after three failures in a
-row, or when the repair of a broken default branch fails.
+row, or when the repair of a broken default branch fails. A reply in the session
+lifts the first two. It does not lift the last one: an answer to one issue says
+nothing about the default branch, and the rest of the queue would be merged onto
+it. The answers are recorded and the issues wait, until a reply names the
+repair, which then runs before all of them. After a hole that is kept private
+there is no issue to name, so only a new start goes on; it is the user's word
+that the branch is repaired.
 
 ## Considered options
 

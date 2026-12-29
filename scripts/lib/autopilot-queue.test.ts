@@ -373,9 +373,11 @@ test("security: in a private repository a hole keeps its other urgency, and goes
   assert.deepEqual((action as { bugs: { urgency: string; place: string }[] }).bugs.map(({ urgency, place }) => [urgency, place]), [["data-loss", "front"], ["security", "front"]]);
 });
 
+const PRIVATE_HOLE = { action: "stop", reason: "the default branch is broken by a security bug that is kept private; once somebody has repaired it, a new start of the skill goes on, and no reply does" };
+
 test("security: a default branch broken by a hole nobody may see ends the run, because its repair cannot be queued", () => {
   const { action } = afterReport(start(queueOf("#1", "#2"), "unknown"), "failed", [bug("hole", "default-branch", { security: true, stopped: true })]);
-  assert.deepEqual(action, { action: "stop", reason: "the default branch is broken by a security bug that is kept private" });
+  assert.deepEqual(action, PRIVATE_HOLE);
 });
 
 function stoppedOn(urgency: ReportedBug["urgency"]): QueueState {
@@ -433,13 +435,54 @@ for (const outcome of ["failed", "parked"] as const) {
   test(`default branch: a repair that ends as ${outcome} ends the run`, () => {
     const { order, action } = run(stoppedOn("default-branch"), { "#50": outcome });
     assert.deepEqual(order, ["#50"]);
-    assert.deepEqual(action, { action: "stop", reason: "the default branch is broken and #50 did not repair it" });
+    assert.deepEqual(action, NOT_REPAIRED);
   });
 }
 
 test("default branch: a repair another session holds ends the run too", () => {
   const { action } = reading(stoppedOn("default-branch"), { "#50": "in-progress" });
-  assert.deepEqual(action, { action: "stop", reason: "the default branch is broken and #50 did not repair it" });
+  assert.deepEqual(action, NOT_REPAIRED);
+});
+
+const NOT_REPAIRED = { action: "stop", reason: "the default branch is broken and #50 did not repair it; a reply with #50 tries the repair again, and every other issue waits for it" };
+
+function brokenBranch(repair: RunnerReport["outcome"]): QueueState {
+  const parked = recordReport(reading(start(queueOf("#1", "#2", "#3")), {}).state, "#1", report("parked"));
+  const { state } = afterReport(parked, "failed", [bug("red", "default-branch", { stopped: true })]);
+  return run(recordFiled(state, "bug-1", "#50"), { "#50": repair }).state;
+}
+
+for (const repair of ["failed", "parked"] as const) {
+  test(`default branch: an answer to another issue does not lift the stop after a repair that ${repair}`, () => {
+    const reopened = reopen(brokenBranch(repair), ["#1"]);
+    const { order, action, state } = run(reopened, {});
+    assert.deepEqual([order, action], [[], NOT_REPAIRED]);
+    assert.equal(summary(state).issues[0].status, "not started");
+  });
+
+  test(`default branch: a reply with the repair that ${repair} goes on, the repair first and the answered issues after it`, () => {
+    const held = reopen(brokenBranch(repair), ["#1"]);
+    assert.deepEqual(run(reopen(held, ["#50"]), {}).order, ["#50", "#1", "#2", "#3"]);
+    assert.deepEqual(run(reopen(brokenBranch(repair), ["#1", "#50"]), { "#50": "failed" }).order, ["#50"]);
+  });
+}
+
+test("default branch: a repair that waits for a bug of its own still holds the run", () => {
+  const { state } = afterReport(recordFiled(afterReport(start(queueOf("#1", "#2")), "failed", [bug("red", "default-branch", { stopped: true })]).state, "bug-1", "#50"), "failed", [bug("deeper", "blocks-queue", { stopped: true })]);
+  assert.deepEqual(nextAction(reopen(recordFiled(state, "bug-2", "#51"), ["#2"])).action, NOT_REPAIRED);
+});
+
+test("default branch: no reply lifts the stop for a hole that is kept private, also when it is the third failure in a row", () => {
+  const failing = run(start(queueOf("#1", "#2", "#3", "#4"), "unknown"), { "#1": "parked" , "#2": "parked", "#3": "parked", "#4": "parked" }).state;
+  const twice = { ...reopen(failing, ["#1", "#2"]), failuresInRow: 2 };
+  const { state } = afterReport(twice, "failed", [bug("hole", "default-branch", { security: true })]);
+  assert.deepEqual(run(reopen(state, ["#1", "#3"]), {}).action, PRIVATE_HOLE);
+});
+
+test("default branch: a repair filed with the third failure runs before the issues the reply puts back", () => {
+  const parked = recordReport(reading(start(queueOf("#1", "#2", "#3")), {}).state, "#1", report("parked"));
+  const { state } = afterReport({ ...parked, failuresInRow: 2 }, "failed", [bug("red", "default-branch")]);
+  assert.deepEqual(run(reopen(recordFiled(state, "bug-1", "#50"), ["#1"]), {}).order, ["#50", "#1", "#3"]);
 });
 
 const VALID = { ...report("merged"), bugs: [{ title: "t", evidence: "e", urgency: "none", reason: "r", stopped: false, security: false }] };

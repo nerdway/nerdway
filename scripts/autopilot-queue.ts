@@ -51,7 +51,9 @@ filed   names the issue that holds the bug <key>; --trusted: this run filed it, 
         trusted as in start. Without it only a named or trusted issue of the queue is
         accepted.
 reopen  puts parked, failed, skipped or blocked issues back in the queue because the user
-        answered or named them in the session; a run that had ended goes on.
+        answered or named them in the session; a run that had ended goes on. One that
+        stopped on a broken default branch keeps the issues and prints stop again, until
+        the reply names the issue that repairs it; the reason says which.
 status  prints every issue, with the decisions taken in it or its open question, and every
         reported bug of the run.
 --repo <dir>  the project directory; default: the current one.

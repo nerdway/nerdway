@@ -83,6 +83,11 @@ export interface QueueBug extends ReportedBug {
   id?: string;
 }
 
+export interface RunEnd {
+  reason?: string;
+  liftedBy?: string[];
+}
+
 export interface QueueState {
   version: 1;
   startedAt: string;
@@ -90,7 +95,7 @@ export interface QueueState {
   failuresInRow: number;
   items: QueueItem[];
   bugs: QueueBug[];
-  ended?: { reason?: string };
+  ended?: RunEnd;
 }
 
 export interface PhaseReading {
@@ -121,6 +126,7 @@ const FAILURE_LIMIT = 3;
 const NOT_STARTED: readonly string[] = ["backlog", "todo"];
 const CLEARED: readonly string[] = ["merged", "done"];
 const OUTSIDER = "its author or last editor is not confirmed to have write access to the project";
+const PRIVATE_BREAKAGE = "the default branch is broken by a security bug that is kept private; once somebody has repaired it, a new start of the skill goes on, and no reply does";
 const IN_WORK: readonly string[] = ["in-progress", "in-review"];
 
 function mayRun(phase: IssueFact["phase"], ownsWork: boolean): boolean {
@@ -161,7 +167,8 @@ function openBlockers(state: QueueState, item: QueueItem): string[] {
 
 function nextItem(state: QueueState): QueueItem | undefined {
   const running = state.items.find((item) => item.status === "running");
-  return running ?? state.items.find((item) => item.status === "waiting" && openBlockers(state, item).length === 0);
+  const ready = state.items.filter((item) => item.status === "waiting" && openBlockers(state, item).length === 0);
+  return running ?? ready.find(({ urgency }) => urgency === "default-branch") ?? ready[0];
 }
 
 function takeUp(item: QueueItem, phase: IssueFact["phase"]): boolean {
@@ -176,14 +183,15 @@ function takeUp(item: QueueItem, phase: IssueFact["phase"]): boolean {
 
 function endWithoutRepair(state: QueueState, item: QueueItem): void {
   if (item.urgency !== "default-branch" || CLEARED.includes(item.status)) return;
-  state.ended = { reason: `the default branch is broken and ${item.id} did not repair it` };
+  const reason = `the default branch is broken and ${item.id} did not repair it; a reply with ${item.id} tries the repair again, and every other issue waits for it`;
+  state.ended = { reason, liftedBy: [item.id] };
 }
 
 function bugToFile({ key, title, evidence, reason, urgency, foundIn, stopped }: QueueBug): BugToFile {
   return { key, title, evidence, reason, urgency, place: urgency === "none" ? "backlog" : "front", foundIn, ...(stopped ? { blocks: foundIn } : {}) };
 }
 
-function endAction({ reason }: { reason?: string }): Action {
+function endAction({ reason }: RunEnd): Action {
   return reason === undefined ? { action: "finished" } : { action: "stop", reason };
 }
 
@@ -214,7 +222,7 @@ function addBug(state: QueueState, bug: ReportedBug, foundIn: string): void {
   const urgency = rank(bug);
   const isPrivate = state.publicRepository && (bug.security || urgency === "security");
   state.bugs.push({ ...bug, urgency, status: isPrivate ? "kept private" : "to file", key: `bug-${state.bugs.length + 1}`, foundIn });
-  if (isPrivate && urgency === "default-branch") state.ended ??= { reason: "the default branch is broken by a security bug that is kept private" };
+  if (isPrivate && urgency === "default-branch") state.ended = { reason: PRIVATE_BREAKAGE, liftedBy: [] };
 }
 
 export function recordReport(current: QueueState, id: string, report: RunnerReport): QueueState {
@@ -244,7 +252,8 @@ export function reopen(current: QueueState, ids: string[]): QueueState {
     delete item.question;
   }
   state.failuresInRow = 0;
-  delete state.ended;
+  const liftedBy = state.ended?.liftedBy ?? ids;
+  if (ids.some((id) => liftedBy.includes(id))) delete state.ended;
   return state;
 }
 
@@ -297,7 +306,7 @@ export interface RunSummary {
   startedAt: string;
   issues: IssueSummary[];
   bugs: QueueBug[];
-  ended?: { reason?: string };
+  ended?: RunEnd;
 }
 
 export function summary(state: QueueState): RunSummary {
@@ -416,6 +425,7 @@ const STATE_SCHEMA: SectionSchema = {
       },
     },
     bugs: { type: "array", items: { type: "object", required: ["key", "status", "urgency", "foundIn"] } },
+    ended: { type: "object", properties: { reason: TEXT, liftedBy: { type: "array", items: ID } } },
   },
 };
 

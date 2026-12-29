@@ -408,7 +408,11 @@ Where people you do not trust may edit issues, read the issues first and start t
 
 **What it does not decide.** The run puts an issue aside only when every way to do it would, during the work or by the merge, have an effect outside the repository that a revert cannot undo: deleting real data, publishing a release or package, spending money, sending messages to people, revoking or exposing credentials. Code that could do such a thing when somebody runs it later is written and merged like any other.
 
-**Your reply.** You settle everything in the session where the skill runs. The final report shows each open question in full, with what each option does and the recommended one first. Answer all of them in one line, for example `DEMO-5: 1, DEMO-8: 2`, or write "take the recommended ones". The skill notes your answers on the issues and goes on at once, also with the issues that waited for them. To run a skipped, blocked or failed issue, reply with its ID. Questions you leave open are shown again in the final report of the next run.
+**Your reply.** You settle everything in the session where the skill runs. The final report shows each open question in full, with what each option does and the recommended one first. Answer all of them in one line, for example `DEMO-5: 1, DEMO-8: 2`, or write "take the recommended ones". The skill notes your answers on the issues and goes on at once, also with the issues that waited for them. To run a skipped, blocked or failed issue, reply with its ID.
+
+One stop outlasts your answers. While the default branch is broken, nothing is merged onto it. Your answers are still noted, the issues keep their place, and the skill says what the run waits for: a reply with the ID of the failed repair, which then runs first. When a security hole that is kept private broke the branch, no reply helps. Have it repaired, then start the skill again.
+
+Questions you leave open are shown again in the final report of the next run.
 
 **Bugs on the way.** A bug that breaks the default branch, stops an issue of the run, loses data or opens a security hole goes to the front of the queue. Other bugs wait in the backlog. An issue that a bug stopped gets one more try after the bug is merged. A security hole is filed only when the repository is known to be private. Otherwise you find it in the final report and in the queue file, and nowhere else. nerdway cannot read the visibility of a repository yet, so for now expect it there.
 

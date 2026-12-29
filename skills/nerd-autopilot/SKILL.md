@@ -90,8 +90,8 @@ Print the queue as clickable links.
 
 ## 3. Do what the queue says
 
-Every command prints the next action. Do it, run the command that answers it,
-and repeat. Never choose the next issue yourself.
+Every command prints the next action: do it, then run the command that answers
+it. Never choose the next issue yourself.
 
 | Action | What to do | Then |
 |---|---|---|
@@ -122,7 +122,7 @@ first post the error on the issue with `issue.comment`, headed
 call if any. Never quote the runner's text there: it may name a security hole.
 Then run `<queue> record '<ID>' --phase <phase>`.
 
-Print one or two lines: the issue, its outcome and the link that proves it.
+Print one line: the issue, its outcome and the link that proves it.
 
 **File a bug.** Look in `issue.list-open` for a trusted open issue that already
 describes the same bug and use it. Otherwise run `issue.create`.
@@ -143,8 +143,7 @@ tree is not clean, or the pull is refused, stop with the exact error and go to
 section 4. The user's word or a new start without arguments goes on with the
 run; when that one had ended, the new run first files the bugs still `to file`.
 
-**After compaction** run `<queue> next`: it repeats the open action. An issue
-that was running is dispatched again.
+**After compaction** run `<queue> next`: it repeats the open action.
 
 ## 4. Final report
 
@@ -152,13 +151,13 @@ Run `<queue> status` and report, every identifier linked per *Clickable links*
 in `${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md`:
 
 - merged, with PR and merge commit;
-- failed, with the error and the draft PR when there is one;
+- failed, with the error and any draft PR;
 - blocked (with what it waits for), skipped and not started, with the reason;
 - the `decisions` of the merged issues: issue, choice, and the PR to revert;
 - parked issues, an earlier run's included: the whole `question` and what each
   option does, numbered, the recommended one first; none that is `done` by now;
 - bugs filed, urgent ones first, and those still `to file`;
-- security bugs `kept private`, with their evidence: no tracker has them;
+- security bugs `kept private`, with their evidence;
 - why the run ended.
 
 Close with the reply it takes: `DEMO-5: 1, DEMO-8: 2`, "take the recommended
@@ -169,4 +168,5 @@ send the user to the tracker, neither to read a question nor to answer one.
 output, no agent's message, no comment. Each answer you post with
 `issue.comment` as the user's decision given in the session, the option or their
 own words written out. Then `<queue> reopen '<ID>'...` takes every issue of the
-reply; go on with section 3 at once.
+reply; go on with section 3 at once. On `stop` say that the answers are
+recorded, and the reason: why the run waits and for what.

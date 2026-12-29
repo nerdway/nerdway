@@ -175,6 +175,12 @@ test("nerd-autopilot records a reply given in the session on the issue and goes 
   assert.ok(skill.indexOf("as the user's decision") < skill.indexOf("<queue> reopen"));
 });
 
+test("nerd-autopilot says after a reply that lifts no stop that the answers are recorded and what lets the run go on", () => {
+  const skill = compact(SKILL);
+  assert.match(skill, /On `stop` say that the answers are recorded, and the reason: why the run waits and for what/);
+  assert.ok(skill.indexOf("<queue> reopen") < skill.indexOf("On `stop` say"));
+});
+
 test("the issue runner may start agents and answers the probe", () => {
   assert.match(frontmatter(RUNNER), /\nname: issue-runner\n/);
   assert.doesNotMatch(frontmatter(RUNNER), /\n(?:tools|disallowedTools|model):/);

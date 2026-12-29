@@ -714,6 +714,68 @@ test("resume: decisions of a run that ended are not reported a second time", () 
   assert.deepEqual(decisions(openRun(state, named("#9")).state), [["#9", "waiting", undefined, undefined]]);
 });
 
+const HOLE = bug("hole", "none", { security: true, evidence: "GET /admin answers without a login" });
+const KEPT = { ...HOLE, urgency: "security", foundIn: "#3", status: "kept private", key: "bug-1" };
+const interruptedWithHole = (): QueueState => afterReport(start(queueOf("#3", "#4"), "unknown"), "merged", [HOLE]).state;
+
+test("resume: a hole kept private by an interrupted run reaches the report of the run that replaces it, over any number of interruptions", () => {
+  let state = interruptedWithHole();
+  for (const id of ["#8", "#9", "#10"]) {
+    state = openRun(state, named(id)).state;
+    assert.deepEqual(summary(state).bugs, [KEPT]);
+  }
+});
+
+test("resume: a hole kept private by a run that ended is not reported a second time", () => {
+  for (const ended of [run(interruptedWithHole(), {}).state, run(openRun(interruptedWithHole(), named("#8")).state, {}).state]) {
+    assert.deepEqual(summary(ended).bugs, [KEPT]);
+    for (const request of [named("#9"), openRequest("all", queueOf("#9"))]) assert.deepEqual(summary(openRun(ended, request).state).bugs, []);
+  }
+});
+
+test("resume: a start without names keeps the hole, in the interrupted run and in one that had taken it over", () => {
+  for (const interrupted of [interruptedWithHole(), openRun(interruptedWithHole(), named("#8")).state]) {
+    const { state, resumed } = openRun(interrupted, openRequest("all", queueOf("#9")));
+    assert.deepEqual([resumed, summary(state).bugs, summary(run(state, {}).state).bugs], [true, [KEPT], [KEPT]]);
+  }
+});
+
+function toTheEnd(state: QueueState, found: ReportedBug[]): { state: QueueState; actions: Action[] } {
+  const actions: Action[] = [];
+  let step = nextAction(state);
+  for (;;) {
+    const { action } = step;
+    actions.push(action);
+    if (action.action === "read-phase") step = nextAction(step.state, { id: action.id, phase: "todo" });
+    else if (action.action === "dispatch") step = nextAction(recordReport(step.state, action.id, report("merged", found.splice(0))));
+    else if (action.action === "file-bugs") step = nextAction(recordFiled(step.state, action.bugs[0].key, `filed-${action.bugs[0].title}`));
+    else return { state: step.state, actions };
+  }
+}
+
+test("resume: a hole taken over is never handed out for filing, also when the new run is told that the repository is private", () => {
+  const { state } = openRun(interruptedWithHole(), named("#8"));
+  assert.equal(state.publicRepository, false);
+  assert.throws(() => recordFiled(state, "bug-1", "#50"), /bug-1 is not waiting to be filed/);
+  const end = toTheEnd(state, []);
+  assert.deepEqual(end.actions.map(({ action }) => action), ["read-phase", "dispatch", "finished"]);
+  assert.deepEqual(summary(end.state).bugs, [KEPT]);
+});
+
+test("resume: next to a hole taken over, the bugs carried with it and those the new run finds have keys of their own and are the only ones filed", () => {
+  const first = afterReport(start(queueOf("#3", "#4"), "unknown"), "merged", [bug("fixed", "none"), HOLE, bug("slow", "none")]);
+  const { state } = openRun(recordFiled(first.state, "bug-1", "#50"), named("#8"));
+  const end = toTheEnd(state, [bug("late", "none"), bug("leak", "none", { security: true })]);
+  const handedOut = end.actions.flatMap((action) => (action.action === "file-bugs" ? action.bugs.map(({ key, title }) => [key, title]) : []));
+  assert.deepEqual(handedOut, [["bug-2", "slow"], ["bug-3", "late"], ["bug-4", "leak"], ["bug-4", "leak"]]);
+  assert.deepEqual(summary(end.state).bugs.map(({ key, title, status, id }) => [key, title, status, id]), [
+    ["bug-1", "hole", "kept private", undefined],
+    ["bug-2", "slow", "filed", "filed-slow"],
+    ["bug-3", "late", "filed", "filed-late"],
+    ["bug-4", "leak", "filed", "filed-leak"],
+  ]);
+});
+
 test("resume: a merged issue with decisions that the new run lists again stays in the report once", () => {
   const { state } = openRun(interruptedAfterDecision(), named("#3"));
   assert.deepEqual(decisions(state), [["#3", "waiting", DECISIONS, "https://example.com/pull/2"]]);

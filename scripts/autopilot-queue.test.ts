@@ -99,6 +99,19 @@ test("a run that replaces an interrupted one prints its merged decisions in stat
   });
 });
 
+test("a run that replaces an interrupted one prints in status the hole that one kept private, with its evidence", () => {
+  withProject(({ call }) => {
+    const hole = { title: "open admin page", evidence: "GET /admin answers without a login", urgency: "none", reason: "anybody can read the accounts", stopped: false, security: true };
+    call(["start"], { ...REQUEST, visibility: "unknown" });
+    call(["next", "#1", "todo"]);
+    call(["record", "#1"], { ...MERGED, bugs: [hole] });
+    const next = call(["start"], { ...REQUEST, scope: "named", issues: [{ id: "#7", phase: "todo", named: true }] }).out;
+    assert.deepEqual([next.run, next.action, next.id], ["new", "read-phase", "#7"]);
+    const [kept, ...others] = call(["status"]).out.bugs;
+    assert.deepEqual([kept.status, kept.title, kept.evidence, kept.foundIn, others], ["kept private", hole.title, hole.evidence, "#1", []]);
+  });
+});
+
 test("a new run keeps the file of the one before it, with the findings that were never filed", () => {
   withProject(({ directory, call }) => {
     call(["start"], { ...REQUEST, visibility: "unknown" });

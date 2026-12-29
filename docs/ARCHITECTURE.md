@@ -185,7 +185,7 @@ The description that check looks for, the readiness description (*opis gotowośc
 | `auto-issue-mode` | `auto-issue-mode` | orchestrate | conversational | `PlatformConfig` → `MergedBranch` |
 | `issue-next-step` | `issue-next-step` | orchestrate | conversational | `PlatformConfig` → `PlatformConfig` |
 | `nerd-orchestrate` | `nerd-orchestrate` | orchestrate | conversational | `PlatformConfig` → `PlatformConfig` |
-| `nerd-autopilot` | `nerd-autopilot` | orchestrate | conversational | `PlatformConfig` → `PlatformConfig` (the queue lives in a file of the config directory, kept by `scripts/autopilot-queue.ts`) |
+| `nerd-autopilot` | `nerd-autopilot` | orchestrate | conversational | `PlatformConfig` → `PlatformConfig` (the queue, with the agent's decisions and the open questions, lives in a file of the config directory, kept by `scripts/autopilot-queue.ts`) |
 
 Degradation runs on separate tracks, and all of them end in the same place, the sequence the skills already describe in prose:
 

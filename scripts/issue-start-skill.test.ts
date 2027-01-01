@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { classifyPrBody } from "./lib/pr-body.ts";
+import { git, runBash, skillBash, withClone } from "./lib/skill-bash.ts";
 import { sectionBody } from "./types/workflow-graph.ts";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -42,5 +43,71 @@ for (const adapter of readdirSync(VCS_DIR).filter((name) => name.endsWith(".md")
       assert.doesNotMatch(body, /<[^>\n]+>/);
       assert.equal(classifyPrBody(body), "draft", body);
     }
+  });
+}
+
+const PRECONDITIONS = "Preconditions — check all, stop on the first that fails";
+
+const acceptCheckout = (checkout: string) =>
+  runBash(skillBash("skills/issue-start/SKILL.md", PRECONDITIONS, "--is-ancestor"), { "<base>": "main" }, checkout);
+
+function detachedWorktree(parent: string, project: string): string {
+  const worktree = join(parent, "proj-7");
+  git(project, "worktree", "add", "-q", "--detach", worktree, "origin/main");
+  return worktree;
+}
+
+test("issue-start reads the current branch first and runs the worktree check only on no branch", () => {
+  const section = sectionBody(read(join(ROOT, "skills", "issue-start", "SKILL.md")), PRECONDITIONS) ?? "";
+  const current = section.indexOf("git branch --show-current\n");
+  assert.notEqual(current, -1);
+  assert.ok(current < section.indexOf("--is-ancestor"));
+  assert.match(section.replace(/\s+/g, " "), /Another branch → stop and report "on `<current>`, expected the base branch `<base>`"/);
+});
+
+test("issue-start accepts a clean detached worktree behind the remote base and moves it to the tip", () => {
+  withClone(({ parent, project, advanceRemote }) => {
+    const worktree = detachedWorktree(parent, project);
+    const tip = advanceRemote();
+    const accepted = acceptCheckout(worktree);
+    assert.equal(accepted.status, 0, accepted.stderr);
+    assert.equal(git(worktree, "rev-parse", "HEAD"), tip);
+    assert.equal(git(worktree, "branch", "--show-current"), "");
+    assert.equal(git(worktree, "status", "--porcelain"), "");
+  });
+});
+
+const REFUSED: Record<string, (parent: string, project: string) => string> = {
+  "a worktree on another issue's branch": (parent, project) => {
+    const worktree = detachedWorktree(parent, project);
+    git(worktree, "checkout", "-q", "-b", "8-another-issue");
+    return worktree;
+  },
+  "a worktree with uncommitted changes": (parent, project) => {
+    const worktree = detachedWorktree(parent, project);
+    writeFileSync(join(worktree, "unsaved.txt"), "work\n");
+    return worktree;
+  },
+  "a worktree at a commit outside the base": (parent, project) => {
+    const worktree = detachedWorktree(parent, project);
+    git(worktree, "commit", "-q", "--allow-empty", "-m", "Unpublished work");
+    return worktree;
+  },
+  "a detached ordinary checkout": (_parent, project) => {
+    git(project, "checkout", "-q", "--detach", "origin/main");
+    return project;
+  },
+};
+
+for (const [name, prepare] of Object.entries(REFUSED)) {
+  test(`issue-start refuses ${name} and leaves it where it was`, () => {
+    withClone(({ parent, project, advanceRemote }) => {
+      const checkout = prepare(parent, project);
+      advanceRemote();
+      const state = () => [git(checkout, "rev-parse", "HEAD"), git(checkout, "branch", "--show-current"), git(checkout, "status", "--porcelain")];
+      const before = state();
+      assert.notEqual(acceptCheckout(checkout).status, 0);
+      assert.deepEqual(state(), before);
+    });
   });
 }

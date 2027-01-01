@@ -145,8 +145,8 @@ for worktrees and the Grok Bot path live in `reference.md`.
 
 - **claude-code / cursor**, `git worktree` available, two or more AIM
   yeses: at most **two** worktrees in flight. Each AIM gets its own
-  checkout on the default branch; the next queued id starts when a slot
-  frees. Never two AIM runs in one cwd.
+  checkout, detached at the tip of the base branch; the next queued id
+  starts when a slot frees. Never two AIM runs in one cwd.
 - **claude-code / cursor**, worktree missing or only one yes: sequential
   in this checkout.
 - **grok-bot**: sequential in this session, **or** one CloudAgent per

@@ -234,10 +234,16 @@ resolve or bypass the error.
 
 ## Step 4 — Switch to the base branch and sync
 
-Use the base branch captured in Step 3 — **do not assume `main`**:
+Use the base branch captured in Step 3 — **do not assume `main`**. A linked
+worktree ends on no branch, because git allows the base branch in one checkout
+only:
 
 ```bash
-git checkout <base> && git pull
+if [ "$(git rev-parse --path-format=absolute --git-dir)" = "$(git rev-parse --path-format=absolute --git-common-dir)" ]; then
+  git checkout <base> && git pull
+else
+  git fetch -q origin && git checkout -q --detach "origin/<base>"
+fi
 ```
 
 ## Step 5 — Move the issue to `done` (or `in-review` while the guide is pending)
@@ -272,7 +278,7 @@ reason, guide pending with the `Refs` switch, or wiki off), the children check (
 children, or how many, all done), the description check (`readiness` or
 `manual`), committed (or clean), pushed, merged with `<method>` (`[PR #<n>](<prUrl>)` /
 `[MR !<n>](<mrUrl>)`, commit `[<shortSha>](<commitUrl>)`), now on
-`[<base>](<branchUrl>)`, and `[<ID>](<url>)` moved to done (or left In
+`[<base>](<branchUrl>)` (in a linked worktree: detached at it), and `[<ID>](<url>)` moved to done (or left In
 Review with the guide pending). If any step stopped early, report which one
 and why with `[<ID>](<url>)`.
 

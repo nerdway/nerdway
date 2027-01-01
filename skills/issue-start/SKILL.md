@@ -67,16 +67,29 @@ the tracker derives from the issue (already safe for git).
    issue there. Run `issue.url` and ask for that move in the shape
    *Asking the human to move a phase* in
    `${CLAUDE_PLUGIN_ROOT}/adapters/statuses.md` gives.
-2. **The checkout is on the base branch.** Resolve `<base>` with
+2. **The checkout is on the base branch**, or is a linked worktree on no
+   branch, as `nerd-orchestrate` creates it. Resolve `<base>` with
    `## Base branch` in `${CLAUDE_PLUGIN_ROOT}/adapters/platform.md`, then:
 
    ```bash
    git branch --show-current
    ```
 
-   Anything else → stop and report "on `<current>`, expected the base
-   branch `<base>`" with the source of `<base>`. Deciding whether to
-   branch from another issue branch is the caller's job, not this skill's.
+   `<base>` → go on. Another branch → stop and report "on `<current>`,
+   expected the base branch `<base>`" with the source of `<base>`. Deciding
+   whether to branch from another issue branch is the caller's job, not this
+   skill's. Empty output → move the worktree to the tip of the base branch:
+
+   ```bash
+   [ -z "$(git branch --show-current)$(git status --porcelain)" ] &&
+   [ "$(git rev-parse --path-format=absolute --git-dir)" != "$(git rev-parse --path-format=absolute --git-common-dir)" ] &&
+   git fetch -q origin &&
+   git merge-base --is-ancestor HEAD "origin/<base>" &&
+   git checkout -q --detach "origin/<base>"
+   ```
+
+   Non-zero exit → stop and report "on no branch, expected the base branch
+   `<base>` or a clean linked worktree whose commit is in `origin/<base>`".
 3. **The working tree is clean:**
 
    ```bash

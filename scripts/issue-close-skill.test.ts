@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
 import { git, runBash, skillBash, withClone } from "./lib/skill-bash.ts";
 
 const ISSUE_CLOSE = "skills/issue-close/SKILL.md";
-const compact = (path: string) => readFileSync(join(import.meta.dirname, "..", path), "utf8").replace(/\s+/g, " ");
 
 const switchToBase = (checkout: string) =>
   runBash(skillBash(ISSUE_CLOSE, "Step 4 — Switch to the base branch and sync", "git pull"), { "<base>": "main" }, checkout);

@@ -2,6 +2,19 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.111.3
+
+On Claude Code and Cursor, `/nerdway:nerd-orchestrate` now really runs two approved issues at once. Until now git refused to create the second copy of the repository, and the issues ran one after another.
+
+- Each issue gets its own worktree next to the project directory, never inside it, at the newest state of the base branch on the server. If a worktree cannot be created, you see the git error in one line, and the remaining issues run one at a time.
+- A worktree is removed when its run ends. One that still holds uncommitted work is kept, and its path is reported.
+- `issue-start` and `issue-close` now work in a linked worktree. If you use worktrees yourself, a close-out there ends on no branch, at the newest state of the base branch, and `issue-start` accepts that for the next issue. Nothing changes in an ordinary checkout.
+- `auto-issue-mode` reports the merge commit of its own issue, also when another issue was merged right after it.
+
+`issue-start` in a linked worktree and every `issue-close` need git 2.31 (March 2021) or newer.
+
+[#144](https://github.com/nerdway/nerdway/issues/144)
+
 ## 0.111.2
 
 You can now change `wiki.enabled`, `wiki.path` and `wiki.connector` when your config file names a tracker or a VCS host. Until now `project-config.ts set`, which `/nerdway:nerdway-setup` uses, refused every such file and printed an empty list of allowed trackers, so the wiki could not be turned off for one project. A config with a tracker that does not exist is still refused, and the message now lists the allowed ones. When the `wiki` section itself holds an invalid value, such as `enabled: "yes"` in quotes, `set` now refuses the file and names the invalid key instead of deleting the other wiki settings.

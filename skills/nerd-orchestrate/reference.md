@@ -41,30 +41,40 @@ Only when `aimDispatchForHost` returned `worktrees: true` and at least
 two AIM yeses are queued. Cap: `ORCHESTRATE_PARALLEL_CAP` (2). Probe with
 `git worktree list`; a failing binary is `worktreeAvailable: false`.
 
-Default branch: the base branch of `## Base branch` in
+`<base>` is the base branch of `## Base branch` in
 `${CLAUDE_PLUGIN_ROOT}/adapters/platform.md`; none → no worktrees, run
-sequentially. Each slot:
+sequentially. Create each slot from the project checkout, with `<repo>`
+the `basename` of the project path:
 
-```
-git fetch -q --prune
-git worktree add --checkout <repo>-<id-slug> <default-branch>
-```
-
-`<repo>` is `basename` of the project path; `<id-slug>` is the issue id
-in lowercase with `/` replaced by `-`. The path is a **sibling** of the
-project directory, never inside it. The new checkout is a clean default
-branch; `auto-issue-mode` entry B / `issue-start` creates the issue
-branch inside that worktree. Run the AIM subagent with that path as cwd.
-
-When a run finishes (merge, skip, or stop):
-
-```
-git worktree remove --force <repo>-<id-slug>
+```bash
+git fetch -q origin &&
+name=$(printf '%s' '<repo>-<ID>' | tr 'A-Z' 'a-z' | LC_ALL=C tr -cs 'a-z0-9' '-' | sed 's/^-//; s/-$//') &&
+worktree="$(dirname "$(git rev-parse --show-toplevel)")/$name" &&
+git worktree add -q --detach "$worktree" "origin/<base>" &&
+echo "$worktree"
 ```
 
-Remove only worktrees this skill created. If a slot is full, wait; do
-not add a third. If `git worktree add` fails, drop to sequential in the
-original checkout for the remaining ids.
+It prints the absolute path of the worktree, a **sibling** of the project
+directory, never inside it. The worktree is on no branch, because git
+allows the base branch in one checkout only; `auto-issue-mode` entry B /
+`issue-start` creates the issue branch inside it. The printed path is the
+working directory and the repo root in the prompt of the AIM subagent.
+
+When the block fails, print one line, `No worktree for <ID>: <git error>.
+Running the remaining issues one at a time.` An issue already running in a
+worktree finishes first. Then run `git pull --ff-only` in the original
+checkout, which the worktree runs left behind the remote, and run the
+remaining issues there.
+
+When a run finishes (merge, skip, or stop), run in the original checkout:
+
+```bash
+git worktree remove "<worktree>"
+```
+
+Git refuses when the worktree holds uncommitted work: keep it, and report
+its path and the error. Remove only worktrees this skill created. If a slot
+is full, wait; do not add a third.
 
 Never run two AIM subagents against the same cwd.
 

@@ -60,7 +60,7 @@ test("accepts five matching versions and the closed Cursor schema", () => {
   assert.deepEqual(validateManifests(set()), []);
 });
 
-test("rejects when any of the four versions is missing", () => {
+test("rejects when any of the five versions is missing", () => {
   const errors = validateManifests(set({ claudePlugin: claudePlugin({ version: "" }) }));
   assert.ok(errors.some((error) => /missing/i.test(error)));
 });
@@ -85,7 +85,7 @@ test("rejects a root manifest whose name differs from the Claude Code plugin", (
   assert.ok(errors.some((error) => error === "plugin.json: name \"nerdway-plugin\" differs from .claude-plugin/plugin.json name \"nerdway\""));
 });
 
-test("rejects when the four versions disagree", () => {
+test("rejects when the five versions disagree", () => {
   const errors = validateManifests(set({ cursorPlugin: cursorPlugin({ version: "0.30.0" }) }));
   assert.ok(errors.some((error) => /disagree/i.test(error)));
   assert.ok(errors.some((error) => error.includes("0.29.0")));

@@ -92,6 +92,29 @@ test("a check counts as run only when the record shows it with a result that is 
   assert.equal(runGate({ plan, files: [], record: undefined, approved: [] }).filter((finding) => finding.detail.startsWith("no session record")).length, 3);
 });
 
+const checkFindings = (command: string, record: string) =>
+  runGate({ plan: readPlan(`### Acceptance Criteria\n\n- [ ] Works — check: \`${command}\`\n`), files: [], record, approved: [] }).map((finding) => [finding.rule, finding.subject, finding.detail]);
+
+test("a check with a pipe is found in a table row that escapes the pipe", () => {
+  assert.deepEqual(checkFindings("cat a.txt | grep foo", "| Works | `cat a.txt \\| grep foo` | pass | 1 line |\n"), []);
+});
+
+test("a check with an escaped pipe and the result 'pending' is still not run", () => {
+  assert.deepEqual(checkFindings("cat a.txt | grep foo", "| Works | `cat a.txt \\| grep foo` | pending | needs a login |\n"), [
+    ["check-not-run", "cat a.txt | grep foo", "the session record marks it as not run"],
+  ]);
+});
+
+test("a check that itself holds an escaped pipe is found in a table row that copies it unchanged", () => {
+  assert.deepEqual(checkFindings('grep "a\\|b" a.txt', '| Works | `grep "a\\|b" a.txt` | pass | 1 line |\n'), []);
+});
+
+test("an escaped pipe outside a table row is not read as a pipe", () => {
+  assert.deepEqual(checkFindings("cat a.txt | grep foo", "`cat a.txt \\| grep foo` pass\n"), [
+    ["check-not-run", "cat a.txt | grep foo", "not found in the session record"],
+  ]);
+});
+
 test("the report names the file, the rule and how to clear it, and ends with the counts", () => {
   const plan = readPlan(PLAN);
   const text = formatFindings(runGate({ plan, files: [file("src/config.ts")], record: "node --test src/retry.test.ts ok\nnpm run docs ok\nnpm run lint ok", approved: [] }), false);

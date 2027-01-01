@@ -149,7 +149,7 @@ export function runGate({ plan, files, record, approved }: GateInput): Finding[]
     }
   }
 
-  const recordLines = record === undefined ? undefined : record.split("\n").map(squash);
+  const recordLines = record === undefined ? undefined : record.split("\n").map(squash).flatMap((line) => (line.startsWith("|") ? [line, line.replaceAll("\\|", "|")] : [line]));
   // Judged on what follows the command on its line (the result cells of a verification table row).
   const NOT_RUN = /\b(?:not run|pending|skipped|not yet run)\b(?![-/.\w])/i;
   for (const check of plan.checks) {

@@ -250,8 +250,15 @@ takes no model runs stages 1 and 6 on its default model and the run goes on.
    commits leftovers, pushes, merges, switches to the base branch, writes
    phase `done`, or `in-review` while the guide is pending).
    `issue-close` does not print the merge hash, so once it finishes read it
-   with `git rev-parse --short HEAD` on the base branch (its `git pull` puts
-   the merge commit at HEAD). Report: the guide as verified (path and verify
+   in the checkout it leaves. HEAD there may already be the merge of another
+   issue, so look for the PR/MR title:
+
+   ```bash
+   git log -1 --first-parent --format=%h --fixed-strings --grep "<ID>:"
+   ```
+
+   Empty output (a rebase or fast-forward merge keeps no title) → take
+   `git rev-parse --short HEAD`. Report: the guide as verified (path and verify
    line) or pending on `[<ID>](<url>)`, or why none was needed, then the
    clickable merge commit (`[<shortSha>](<commitUrl>)`) and base branch
    (`[base](<branchUrl>)`). Never report a guide as "written" alone.

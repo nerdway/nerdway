@@ -36,3 +36,20 @@ test("issue-close in an ordinary checkout ends on the updated base branch", () =
     assert.equal(git(project, "rev-parse", "HEAD"), merged);
   });
 });
+
+const mergeCommit = (id: string, checkout: string) =>
+  runBash(skillBash("skills/auto-issue-mode/SKILL.md", "Stages", "git log -1"), { "<ID>": id }, checkout).stdout;
+
+test("auto-issue-mode reads its own merge commit when another issue merged on top", () => {
+  withClone(({ parent, project, advanceRemote }) => {
+    const worktree = join(parent, "proj-7");
+    git(project, "worktree", "add", "-q", "-b", "7-the-issue", worktree, "origin/main");
+    const own = advanceRemote("Merge pull request #20 from acme/7-the-issue\n\n#7: The issue");
+    const other = advanceRemote("#17: Another issue (#21)");
+    assert.equal(switchToBase(worktree).status, 0);
+    assert.equal(git(worktree, "rev-parse", "HEAD"), other);
+    assert.equal(git(worktree, "rev-parse", mergeCommit("#7", worktree)), own);
+    assert.equal(git(worktree, "rev-parse", mergeCommit("#17", worktree)), other);
+    assert.equal(mergeCommit("#8", worktree), "");
+  });
+});

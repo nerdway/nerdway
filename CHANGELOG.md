@@ -2,6 +2,12 @@
 
 What changed in each version of the nerdway plugin, newest first. A GitHub release carries the entries of every version since the previous release. Steps for moving an older install forward are in [Upgrading](docs/UPGRADING.md). Versions before 0.86.0 have no entry here; their changes are in the [commit history](https://github.com/nerdway/nerdway/commits/main).
 
+## 0.111.4
+
+The diff gate that `issue-workflow` and `auto-issue-mode` run before a review no longer warns that a check with a pipe was not run when the results table shows it as passed. Inside a Markdown table a pipe has to be written as `\|`, and the gate now finds the command in that spelling too. You no longer have to repeat the command below the table. A check marked as `pending`, `not run` or `skipped` is still reported.
+
+[#151](https://github.com/nerdway/nerdway/issues/151)
+
 ## 0.111.3
 
 On Claude Code and Cursor, `/nerdway:nerd-orchestrate` now really runs two approved issues at once. Until now git refused to create the second copy of the repository, and the issues ran one after another.

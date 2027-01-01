@@ -242,7 +242,7 @@ A `test-macos` job cancelled before its first step means that no machine was fre
 
 Before every release, run the guards below. CI runs all of them on every pull request and every push to `main`.
 
-Check that the four versions are equal and `CHANGELOG.md` has an entry for that version, that the Cursor manifest fits Cursor's schema, that nothing Cursor-only sits at Claude Code's paths, and that the claude.ai upload rules hold:
+Check that the five versions are equal and `CHANGELOG.md` has an entry for that version, that the Cursor manifest fits Cursor's schema, that nothing Cursor-only sits at Claude Code's paths, and that the claude.ai upload rules hold:
 
 ```bash
 node scripts/validate-manifests.ts

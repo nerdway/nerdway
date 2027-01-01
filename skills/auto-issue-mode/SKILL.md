@@ -186,7 +186,8 @@ takes no model runs stages 1 and 6 on its default model and the run goes on.
    but first post an `issue.comment` that extends the plan with the file and
    the reason. Finally fill `issue-workflow`'s **Criteria verification** table
    (step 6a): one row per criterion of the spec, check, result, evidence,
-   and run its diff gate (`scripts/diff-gate.ts`, warn mode) with the plan,
+   and run its diff gate (`scripts/diff-gate.ts origin/<base>`, the range of
+   stage 4, warn mode) with the plan,
    its extension comments and that table; the files the run's consent covers
    go in as `--approve <path>`.
    Report: clickable commit links (`[<shortSha>](<commitUrl>)`), baseline vs final test results with pre-existing failures
@@ -199,7 +200,8 @@ takes no model runs stages 1 and 6 on its default model and the run goes on.
    review island yourself, before dispatching the stage's subagent: a subagent
    may lack the tools an island needs. Run
    `review-verify` exactly as `issue-workflow`'s **Code review phase** does,
-   on the range `<base>...<issue branch>` (the PR/MR base, else `main`),
+   on the range `origin/<base>...<issue branch>` (the PR/MR base, else
+   `main`; a run in a worktree leaves the local base branch behind),
    without the range confirmation: invoking this skill is the user's consent.
    With `Workflow`, call `nerdway:review-verify`; without it, run the manual
    path stage by stage with
@@ -218,7 +220,7 @@ takes no model runs stages 1 and 6 on its default model and the run goes on.
    re-runs the tests after that step. A failing suite stops the stage. Only
    then it writes the readiness description exactly as `issue-workflow`
    step 6b does — the template, the layout flag, the classifier, the
-   overwrite rule and the length rule all live there — from stage 3's
+   overwrite rule and the length rule all live there — from that range, stage 3's
    criteria table, which its prompt carries, and this stage's review
    results. Then it runs
    `pr.mark-ready` (skipped when not supported).

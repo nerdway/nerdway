@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { test } from "node:test";
 
+import { GIT_TEST_ENV } from "./lib/git-test-env.ts";
 import { git, runBash, skillBash, withClone } from "./lib/skill-bash.ts";
 
 const root = join(import.meta.dirname, "..");
@@ -12,6 +14,8 @@ const compact = (path: string) => read(path).replace(/\s+/g, " ");
 const SKILL = "skills/nerd-orchestrate/SKILL.md";
 const REFERENCE = "skills/nerd-orchestrate/reference.md";
 const RECIPE = "Worktree recipe (Claude Code and Cursor)";
+
+const AIM = "skills/auto-issue-mode/SKILL.md";
 
 const createWorktree = (project: string, id: string) =>
   runBash(skillBash(REFERENCE, RECIPE, "git worktree add"), { "<repo>": "Proj", "<ID>": id, "<base>": "main" }, project);
@@ -125,4 +129,39 @@ test("the worktree recipe tells the user in one line why the remaining issues ru
   assert.match(reference, /`No worktree for <ID>: <git error>\. Running the remaining issues one at a time\.`/);
   assert.match(reference, /An issue already running in a worktree finishes first/);
   assert.match(reference, /`git pull --ff-only` in the original checkout/);
+});
+
+test("auto-issue-mode compares a worktree run with the remote base, so another issue's merge stays out of the review and the diff gate", () => {
+  const aim = compact(AIM);
+  const range = /on the range `([^`]+\.\.\.<issue branch>)`/.exec(aim)?.[1] ?? "";
+  const gateBase = /`scripts\/diff-gate\.ts ([^`]+)`/.exec(aim)?.[1] ?? "";
+  const fill = (text: string) => text.replace("<base>", "main").replace("<issue branch>", "13-own");
+  withClone(({ parent, project }) => {
+    const commitFile = (checkout: string, name: string) => {
+      writeFileSync(join(checkout, name), "export const value = 1;\n");
+      git(checkout, "add", name);
+      git(checkout, "commit", "-q", "-m", `Add ${name}`);
+    };
+    const merged = createWorktree(project, "#12").stdout;
+    commitFile(merged, "other.ts");
+    git(merged, "push", "-q", "origin", "HEAD:main");
+    const worktree = createWorktree(project, "#13").stdout;
+    git(worktree, "checkout", "-q", "-b", "13-own");
+    commitFile(worktree, "own.ts");
+    const changed = (revisions: string) => git(worktree, "diff", "--name-only", revisions).split("\n");
+    assert.deepEqual(changed("main...13-own"), ["other.ts", "own.ts"]);
+    assert.deepEqual(changed(fill(range)), ["own.ts"]);
+
+    const plan = join(parent, "plan.md");
+    writeFileSync(plan, "## Implementation plan\n\n### Affected Files\n\n| File | Change |\n|------|--------|\n| `own.ts` | new |\n");
+    const gate = (base: string) =>
+      execFileSync(process.execPath, [join(root, "scripts/diff-gate.ts"), base, "--plan", plan], { cwd: worktree, env: GIT_TEST_ENV, encoding: "utf8" });
+    assert.match(gate("main"), /other\.ts/);
+    assert.doesNotMatch(gate(fill(gateBase)), /other\.ts/);
+
+    git(project, "pull", "-q", "--ff-only");
+    git(project, "checkout", "-q", "-b", "14-ordinary");
+    commitFile(project, "ordinary.ts");
+    assert.deepEqual(git(project, "diff", "--name-only", fill(range).replace("13-own", "14-ordinary")).split("\n"), ["ordinary.ts"]);
+  });
 });

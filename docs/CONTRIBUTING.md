@@ -191,7 +191,7 @@ node scripts/run-evals.ts --results results/<timestamp> --compare-baseline
 
 - `out-of-plan`: a changed file that no entry of the plan's **Affected Files** covers (an exact path, a `*` glob within one directory, or a directory prefix; a bare file name beside a path in the same cell is read in that path's directory).
 - `risky-without-test`: a code file that adds a branch, a loop, parsing or money/security-looking names (`price`, `token`, `password`, ...) in a diff that has no test file at all.
-- `check-not-run`: a backticked `check:` command of the acceptance criteria (each part of `a && b` on its own) that the session record does not show, or shows only as `pending`, `not run` or `skipped`. The record is any text passed with `--record`, normally the Criteria verification table.
+- `check-not-run`: a backticked `check:` command of the acceptance criteria (each part of `a && b` on its own) that the session record does not show, or shows only as `pending`, `not run` or `skipped`. The record is any text passed with `--record`, normally the Criteria verification table. In a table row an escaped pipe (`\|`) also counts as a plain `|`, so a command with a pipe is found in either spelling.
 - `check-manual`: a criterion whose check names no command.
 
 It needs no network and no model. It runs in warn mode and exits 0; `--enforce` makes an out-of-plan file the user has not approved (`--approve <path>`) exit 1. Blocking stays off until the false-positive rate is known.

@@ -1,8 +1,9 @@
 import { resolve } from "node:path";
 
 import { remotePath } from "./config-location.ts";
+import { MERGE_METHODS } from "./merge-method.ts";
 import { shellSegments } from "./shell-segments.ts";
-import { ASSIGNMENT, extractHeredocs, programName } from "./tracker-write.ts";
+import { ASSIGNMENT, extractHeredocs, programName, toolName, toolWords } from "./tracker-write.ts";
 
 export interface MergeCall {
   label: string;
@@ -156,7 +157,7 @@ function ghMerge(args: readonly string[], assignments: readonly string[]): Readi
   if (read.words[0] !== "pr" || read.words[1] !== "merge") return null;
   if (isOn(read.flags, "help") || isOn(read.flags, "disable-auto")) return null;
   const variable = assignments.findLast((assignment) => assignment.startsWith("GH_REPO="))?.slice("GH_REPO=".length);
-  return { label: "gh pr merge", methods: ["merge", "squash", "rebase"].filter((name) => isOn(read.flags, name)), repo: namedRepo(read, variable) };
+  return { label: "gh pr merge", methods: MERGE_METHODS.filter((name) => isOn(read.flags, name)), repo: namedRepo(read, variable) };
 }
 
 function glabMerge(args: readonly string[]): Reading | null {
@@ -212,4 +213,43 @@ function scriptMerges(script: Script, cwd: string): MergeCall[] {
 
 export function shellMerges(command: string, cwd: string): MergeCall[] {
   return scriptMerges(readScript(extractHeredocs(command).command), cwd);
+}
+
+const REQUEST_NOUN = /\b(?:pull requests?|merge requests?|prs?|mrs?)\b/;
+const MERGE_VERB = /\b(?:merge|automerge|accept)\b/;
+const OTHER_VERB = /\b(?:get|list|read|check|create|update|disable|cancel)\b/;
+const METHOD_KEYS = ["merge_method", "mergeMethod", "method", "merge_strategy", "mergeStrategy"];
+const MCP_METHODS: readonly string[] = [...MERGE_METHODS, "fast-forward"];
+
+function isMergeTool(name: string): boolean {
+  const words = toolWords(name).join(" ");
+  const rest = words.replace(REQUEST_NOUN, "");
+  return rest !== words && MERGE_VERB.test(rest) && !OTHER_VERB.test(rest);
+}
+
+function mcpFields(input: unknown): Record<string, unknown> | null {
+  try {
+    const value: unknown = typeof input === "string" ? JSON.parse(input) : (input ?? {});
+    return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+function mcpRepo(fields: Record<string, unknown>): string | null {
+  const named = [fields.repo, fields.repository, fields.project_id].find((value) => typeof value === "string");
+  if (named === undefined) return null;
+  const path = repoName(named as string);
+  if (path.includes("/")) return path;
+  return typeof fields.owner === "string" ? `${fields.owner}/${path}` : null;
+}
+
+export function mcpMerge(name: string, input: unknown, dir: string): MergeCall | null {
+  const fields = isMergeTool(name) ? mcpFields(input) : null;
+  if (fields === null) return null;
+  const named = METHOD_KEYS.map((key) => fields[key]).find((value) => typeof value === "string") as string | undefined;
+  const methods = named === undefined ? [] : [named.toLowerCase().replaceAll("_", "-")];
+  if (!methods.every((method) => MCP_METHODS.includes(method))) return null;
+  if (fields.squash === true) methods.push("squash");
+  return { label: `the MCP tool ${toolName(name)}`, vcs: null, methods: methods.length > 0 ? methods : ["merge"], dir, repo: mcpRepo(fields) };
 }

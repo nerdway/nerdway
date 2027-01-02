@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 
-import { shellMerges } from "./merge-command.ts";
+import { mcpMerge, shellMerges } from "./merge-command.ts";
 
 const CWD = resolve("/work/app");
 
@@ -175,4 +175,58 @@ test("a redirect of both streams does not cut the command in two", () => {
     "gh pr merge 5 &>out.txt --merge": ["merge"],
     "gh pr merge 5 --merge & gh pr merge 6 --squash": ["merge", "squash"],
   });
+});
+
+test("an MCP tool that merges is known by the words of its name", () => {
+  for (const name of [
+    "mcp__github__merge_pull_request",
+    "mcp__linear__MergePullRequest",
+    "mcp__t3-code__pull_request_merge",
+    "mcp__gitlab__merge_merge_request",
+    "mcp__gitlab__accept_merge_request",
+    "mcp__linear__EnablePullRequestAutoMerge",
+    "mcp__gitea__mergePR",
+    "merge_mr",
+  ]) {
+    assert.deepEqual(mcpMerge(name, {}, CWD)?.methods, ["merge"], name);
+  }
+  for (const name of [
+    "mcp__gitlab__create_merge_request",
+    "mcp__gitlab__get_merge_request",
+    "mcp__gitlab__update_merge_request",
+    "mcp__gitlab__merge_request_note",
+    "mcp__github__pull_request_read",
+    "mcp__github__disable_pull_request_auto_merge",
+    "mcp__linear__MergeIssueLabels",
+    "mcp__merge_pull_request__ping",
+  ]) {
+    assert.equal(mcpMerge(name, {}, CWD), null, name);
+  }
+});
+
+test("an MCP merge names its method in one of several arguments", () => {
+  const methodsOf = (input: unknown) => mcpMerge("merge_pull_request", input, CWD)?.methods ?? null;
+  assert.deepEqual(methodsOf({ merge_method: "squash" }), ["squash"]);
+  assert.deepEqual(methodsOf({ mergeMethod: "REBASE" }), ["rebase"]);
+  assert.deepEqual(methodsOf({ method: "merge" }), ["merge"]);
+  assert.deepEqual(methodsOf({ merge_strategy: "fast_forward" }), ["fast-forward"]);
+  assert.deepEqual(methodsOf({ mergeStrategy: "squash" }), ["squash"]);
+  assert.deepEqual(methodsOf({ squash: true }), ["squash"]);
+  assert.deepEqual(methodsOf({ squash: false }), ["merge"]);
+  assert.deepEqual(methodsOf({ merge_method: "merge", squash: true }), ["merge", "squash"]);
+  assert.deepEqual(methodsOf(undefined), ["merge"]);
+  assert.deepEqual(methodsOf('{"merge_method":"squash"}'), ["squash"]);
+  assert.equal(methodsOf({ merge_method: "octopus" }), null);
+  assert.equal(methodsOf("not json"), null);
+});
+
+test("an MCP merge names its repository by owner and name or by a path", () => {
+  const repoOf = (input: unknown) => mcpMerge("merge_pull_request", input, CWD)?.repo;
+  assert.equal(repoOf({ owner: "acme", repo: "app" }), "acme/app");
+  assert.equal(repoOf({ repo: "acme/app" }), "acme/app");
+  assert.equal(repoOf({ repository: "https://github.com/acme/app" }), "acme/app");
+  assert.equal(repoOf({ project_id: "group%2Fsub%2Fapp" }), "group/sub/app");
+  assert.equal(repoOf({ project_id: "1234" }), null);
+  assert.equal(repoOf({ repo: "app" }), null);
+  assert.deepEqual(mcpMerge("mcp__github__merge_pull_request", {}, CWD), { label: "the MCP tool merge_pull_request", vcs: null, methods: ["merge"], dir: CWD, repo: null });
 });

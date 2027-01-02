@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -18,8 +19,8 @@ export interface MergeProbe {
 
 export type Decision = { decision: "allow" } | ({ decision: "deny" } & DenyMessages);
 
-function mergesOf(event: Event, input: Record<string, unknown>, dir: string): MergeCall[] {
-  if (event === "shell") return shellMerges(commandOf(input), dir);
+function mergesOf(event: Event, input: Record<string, unknown>, env: NodeJS.ProcessEnv, dir: string): MergeCall[] {
+  if (event === "shell") return shellMerges(commandOf(input), dir, env.HOME ?? homedir());
   const merge = mcpMerge(typeof input.tool_name === "string" ? input.tool_name : "", input.tool_input, dir);
   return merge === null ? [] : [merge];
 }
@@ -62,7 +63,7 @@ function denyMessages(merge: MergeCall, method: MergeMethodName, source: string)
 }
 
 export function decideMerge(event: Event, input: Record<string, unknown>, env: NodeJS.ProcessEnv, cwd: string, probe: MergeProbe): Decision {
-  for (const merge of mergesOf(event, input, directoryOf(input, env, cwd))) {
+  for (const merge of mergesOf(event, input, env, directoryOf(input, env, cwd))) {
     const config = probe.platformFor(merge.dir);
     if (config === null || (merge.vcs !== null && merge.vcs !== config.vcs)) continue;
     if (!inThisRepo(merge, config, probe)) continue;

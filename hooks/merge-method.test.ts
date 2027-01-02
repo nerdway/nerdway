@@ -132,6 +132,14 @@ test("a merge in another repository passes, and naming the project's own one cha
   reason(mcp("merge_pull_request", { owner: "acme", repo: "app", merge_method: "squash" }, GITHUB));
 });
 
+test("the home directory of a cd is the HOME of the environment", () => {
+  const home = resolve("/home/me");
+  const dirs: string[] = [];
+  const recording: MergeProbe = { platformFor: (dir) => { dirs.push(dir); return null; }, originPath: () => "" };
+  runHook("claude", "shell", JSON.stringify({ cwd: CWD, tool_input: { command: "cd ~/app && gh pr merge" } }), { HOME: home }, CWD, recording);
+  assert.deepEqual(dirs, [join(home, "app")]);
+});
+
 test("a command without a merge asks neither git nor the config", () => {
   const untouched: MergeProbe = {
     platformFor: () => assert.fail("the config was read"),

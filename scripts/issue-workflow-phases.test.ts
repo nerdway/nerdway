@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 import { checkPhaseFiles, isPhaseFileName, phaseFilesFromSkill } from "./lib/phase-files.ts";
+import { sectionBody } from "./types/workflow-graph.ts";
 
 const root = join(import.meta.dirname, "..");
 const SKILL_DIR = "skills/issue-workflow";
@@ -65,4 +66,14 @@ test("issue-workflow keeps a summary per phase file and stops when a phase file 
   for (const file of phaseFilesFromSkill(skillText)) assert.match(summaries[1], new RegExp(`\\(\`${file.replace(".", "\\.")}\`\\)`), file);
   assert.match(summaries[1].replace(/\s+/g, " "), /if the phase file cannot be read, stop and report/);
   assert.match(summaries[1].replace(/\s+/g, " "), /never run a phase from its summary alone/);
+});
+
+test("the hard gates of issue-workflow forbid bringing up a merge in every phase, and ask for the phase file before describing a phase", () => {
+  const skillText = readFileSync(join(root, SKILL_DIR, "SKILL.md"), "utf8");
+  const gates = (sectionBody(skillText, "Hard gates (do not skip)") ?? "").replace(/\s+/g, " ");
+  assert.match(gates, /In every phase, until the user asks to close or merge, [^.]*propose no merge, no close and no merge method/);
+  assert.match(gates, /`merge:` line of the start-up output/);
+  assert.match(gates, /Before you describe a phase to the user, read its phase file/);
+  const phaseFiles = (/### Phase files\n([\s\S]*?)\n### /.exec(skillText)?.[1] ?? "").replace(/\s+/g, " ");
+  assert.match(phaseFiles, /before you describe that phase to the user \(hard gate 5\)/);
 });

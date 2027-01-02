@@ -159,6 +159,13 @@ implement approval). A bare issue ID is not that command.
    have changed since the last message.
 4. **After every working session** on the issue: post a `## Session summary`
    comment and write its checkpoint (`session-summary.md`).
+5. **Never bring up a merge yourself.** In every phase, until the user asks to
+   close or merge, sets `done` on the tracker or starts
+   `nerdway:auto-issue-mode`, propose no merge, no close and no merge method,
+   and ask no question about them: report the state and stop. The method is
+   already settled, on the `merge:` line of the start-up output, and
+   `issue-close` applies it. Before you describe a phase to the user, read its
+   phase file.
 
 Allowed regardless of phase: tracker read operations, reading code for
 analysis, drafting plan text, posting tracker comments, answering questions.
@@ -193,8 +200,9 @@ Planning first even from `in-progress`.
 
 Each phase's steps live in a file next to this `SKILL.md`
 (`${CLAUDE_PLUGIN_ROOT}/skills/issue-workflow/<file>`, or this skill's base
-directory). Read a phase file only when the dispatch enters that phase, then
-follow it; do not read the files of the other phases ahead of time.
+directory). Read a phase file when the dispatch enters that phase, then follow
+it, or before you describe that phase to the user (hard gate 5); read no other
+ahead of time.
 
 | Phase | File | Read it when |
 |---|---|---|

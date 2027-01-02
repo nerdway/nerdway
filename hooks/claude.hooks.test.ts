@@ -37,9 +37,13 @@ test("UserPromptSubmit runs the issue reminder through the launcher with a short
 
 const PRIVATE_SHELL = `${LAUNCH} private-data --runtime claude --event shell`;
 const PRIVATE_MCP = `${LAUNCH} private-data --runtime claude --event mcp`;
+const MERGE_SHELL = `${LAUNCH} merge-method --runtime claude --event shell`;
+const MERGE_MCP = `${LAUNCH} merge-method --runtime claude --event mcp`;
 const WRITE_CLIS = ["gh", "glab", "linearis", "acli", "az"];
 
-test("PreToolUse gates Bash git commit and git push, and checks the tracker CLIs and MCP writes for private data, through the launcher", () => {
+const MERGE_CLIS = ["gh", "glab", "az", "env"];
+
+test("PreToolUse gates Bash git commit and git push, checks the tracker CLIs and MCP writes for private data, and checks merges for their method, through the launcher", () => {
   assert.deepEqual(config.hooks.PreToolUse, [
     {
       matcher: "Bash",
@@ -47,11 +51,16 @@ test("PreToolUse gates Bash git commit and git push, and checks the tracker CLIs
         { type: "command", if: "Bash(git commit *)", command: GATE, timeout: 5 },
         { type: "command", if: "Bash(git push *)", command: GATE, timeout: 5 },
         ...WRITE_CLIS.map((cli) => ({ type: "command", if: `Bash(${cli} *)`, command: PRIVATE_SHELL, timeout: 5 })),
+        ...MERGE_CLIS.map((cli) => ({ type: "command", if: `Bash(${cli} *)`, command: MERGE_SHELL, timeout: 5 })),
       ],
     },
     {
       matcher: "mcp__.*([Cc]reate|[Uu]pdate|[Ee]dit|[Aa]dd|[Pp]ost|[Ww]rite|[Rr]eply|[Ss]ubmit|[Ss]ave).*",
       hooks: [{ type: "command", command: PRIVATE_MCP, timeout: 5 }],
+    },
+    {
+      matcher: "mcp__.*([Mm]erge|[Cc]omplete|[Uu]pdate|[Ee]dit|[Ww]rite).*",
+      hooks: [{ type: "command", command: MERGE_MCP, timeout: 5 }],
     },
   ]);
 });
@@ -66,12 +75,22 @@ test("the MCP matcher takes tracker writes under any server name and leaves read
   }
 });
 
+test("the merge matcher takes tools that merge or update under any server name and leaves other tools alone", () => {
+  const matcher = new RegExp(`^(?:${config.hooks.PreToolUse[2].matcher})$`);
+  for (const tool of ["mcp__github__merge_pull_request", "mcp__Linear__MergePullRequest", "mcp__any_server__accept_merge_request", "mcp__Linear__EnablePullRequestAutoMerge", "mcp__ado__repo_update_pull_request", "mcp__ado__repo_pull_request_write", "mcp__ado__complete_pull_request"]) {
+    assert.equal(matcher.test(tool), true, tool);
+  }
+  for (const tool of ["mcp__github__create_pull_request", "mcp__github__issue_read", "Bash"]) {
+    assert.equal(matcher.test(tool), false, tool);
+  }
+});
+
 test("the private-data hook's write table and the Bash filters name the same CLIs", async () => {
   const { WRITE_CLIS: table } = await import("../scripts/lib/tracker-write.ts");
   assert.deepEqual([...table].sort(), [...WRITE_CLIS].sort());
 });
 
-test("no Claude Code hook sets onFailure, so a broken issue or private-data hook lets the action through", () => {
+test("no Claude Code hook sets onFailure, so a broken issue, private-data or merge hook lets the action through", () => {
   assert.equal(handlers().some((handler) => "onFailure" in handler), false);
 });
 

@@ -26,11 +26,20 @@
         "command": "node ./hooks/launch.cjs private-data --runtime cursor --event shell",
         "matcher": "\\b(gh|glab|linearis|acli|az)\\b",
         "timeout": 5
+      },
+      {
+        "command": "node ./hooks/launch.cjs merge-method --runtime cursor --event shell",
+        "matcher": "\\b(gh|glab|az)\\b",
+        "timeout": 5
       }
     ],
     "beforeMCPExecution": [
       {
         "command": "node ./hooks/launch.cjs private-data --runtime cursor --event mcp",
+        "timeout": 5
+      },
+      {
+        "command": "node ./hooks/launch.cjs merge-method --runtime cursor --event mcp",
         "timeout": 5
       }
     ]

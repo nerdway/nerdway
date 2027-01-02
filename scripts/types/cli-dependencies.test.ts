@@ -116,6 +116,7 @@ test("the node entry keeps 24.0.0 and names the hooks", () => {
   assert.equal(node.requiredBy.includes("hooks/require-issue.ts"), true);
   assert.equal(node.requiredBy.includes("hooks/session-start.ts"), true);
   assert.equal(node.requiredBy.includes("hooks/private-data.ts"), true);
+  assert.equal(node.requiredBy.includes("hooks/merge-method.ts"), true);
   const gh = contract.clis.find((item) => item.id === "gh");
   assert.ok(gh);
   assert.equal(gh.requiredBy.includes("hooks/private-data.ts"), true);

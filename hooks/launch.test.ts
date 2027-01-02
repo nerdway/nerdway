@@ -25,7 +25,7 @@ const launcherPath = join(repoRoot, "hooks", "launch.cjs");
 const launcher = createRequire(import.meta.url)(launcherPath) as Launcher;
 
 const LINE_20 =
-  "nerdway needs Node 24.0.0 or newer, found 20.20.2: its hooks are off (no session context, no update check, no issue reminder, no commit gate, no private-data check) and its scripts will fail until Node is updated.";
+  "nerdway needs Node 24.0.0 or newer, found 20.20.2: its hooks are off (no session context, no update check, no issue reminder, no commit gate, no private-data check, no merge check) and its scripts will fail until Node is updated.";
 
 const OLD = ["18.19.0", "20.20.2", "23.11.0"];
 const SUPPORTED = ["24.0.0", "24.24.0"];
@@ -45,15 +45,20 @@ const CALLS: Array<{ target: string; args: string[] }> = [
   { target: "private-data", args: ["--runtime", "cursor", "--event", "shell"] },
   { target: "private-data", args: ["--runtime", "claude", "--event", "mcp"] },
   { target: "private-data", args: ["--runtime", "cursor", "--event", "mcp"] },
+  { target: "merge-method", args: ["--runtime", "claude", "--event", "shell"] },
+  { target: "merge-method", args: ["--runtime", "cursor", "--event", "shell"] },
+  { target: "merge-method", args: ["--runtime", "claude", "--event", "mcp"] },
+  { target: "merge-method", args: ["--runtime", "cursor", "--event", "mcp"] },
 ];
 
-test("the launcher maps the five hook names to their files in the plugin", () => {
+test("the launcher maps the six hook names to their files in the plugin", () => {
   assert.deepEqual(launcher.TARGETS, {
     "check-install": "scripts/check-install.ts",
     "migrate-platform": "hooks/migrate-platform.ts",
     "session-start": "hooks/session-start.ts",
     "require-issue": "hooks/require-issue.ts",
     "private-data": "hooks/private-data.ts",
+    "merge-method": "hooks/merge-method.ts",
   });
 });
 
@@ -65,12 +70,12 @@ test("with a supported Node every call runs its hook file", () => {
   }
 });
 
-test("with an older Node only the two deny hooks answer allow and only the install check prints the line", () => {
+test("with an older Node only the three deny hooks answer allow and only the install check prints the line", () => {
   for (const nodeVersion of OLD) {
     for (const { target, args } of CALLS) {
       const decision = launcher.decide({ nodeVersion, minimum: "24.0.0", target, args });
       const label = `${nodeVersion} ${target} ${args.join(" ")}`;
-      if ((target === "require-issue" && args.includes("gate")) || target === "private-data") {
+      if ((target === "require-issue" && args.includes("gate")) || target === "private-data" || target === "merge-method") {
         assert.deepEqual(decision, { print: args.includes("cursor") ? '{"permission":"allow"}' : "" }, label);
       } else if (target === "check-install") {
         assert.ok("print" in decision && decision.print.length > 0, label);
@@ -186,6 +191,7 @@ function cases(root: string): Case[] {
   return [
     { name: "commit gate, Claude Code", target: "require-issue", args: ["--runtime", "claude", "--event", "gate"], input: JSON.stringify({ cwd: repo, tool_input: { command: "git push" } }), env: hookEnv },
     { name: "commit gate, Cursor", target: "require-issue", args: ["--runtime", "cursor", "--event", "gate"], input: JSON.stringify({ cwd: repo, command: "git commit -m x" }), env: hookEnv },
+    { name: "merge check", target: "merge-method", args: ["--runtime", "claude", "--event", "shell"], input: JSON.stringify({ cwd: repo, tool_input: { command: "gh pr merge --squash" } }), env: hookEnv },
     { name: "issue reminder", target: "require-issue", args: ["--runtime", "claude", "--event", "reminder"], input: JSON.stringify({ cwd: repo, prompt: "x" }), env: hookEnv },
     { name: "platform migration", target: "migrate-platform", args: ["--runtime", "cursor"], input: JSON.stringify({ cwd: repo }), env: hookEnv },
     { name: "session inject", target: "session-start", args: ["--runtime", "claude"], input: JSON.stringify({ cwd: repo }), env: hookEnv },
@@ -264,7 +270,7 @@ test("a plugin whose manifest asks for a newer Node gets the allow answer, the o
     assert.equal(line.status, 0);
     assert.equal(line.stderr, "");
     assert.deepEqual(JSON.parse(line.stdout), {
-      additional_context: `nerdway install check:\nnerdway needs Node 99.0.0 or newer, found ${process.versions.node}: its hooks are off (no session context, no update check, no issue reminder, no commit gate, no private-data check) and its scripts will fail until Node is updated.`,
+      additional_context: `nerdway install check:\nnerdway needs Node 99.0.0 or newer, found ${process.versions.node}: its hooks are off (no session context, no update check, no issue reminder, no commit gate, no private-data check, no merge check) and its scripts will fail until Node is updated.`,
     });
   } finally {
     rmSync(root, { recursive: true, force: true });

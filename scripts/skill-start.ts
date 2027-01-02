@@ -12,7 +12,8 @@ import { renderStart, startHost } from "./lib/skill-start.ts";
 const USAGE = `usage: node scripts/skill-start.ts <skill> [--ask-tool <name>] [--repo <dir>]
 
 Prints what a skill needs before its first step: the platform config, the tracker roles,
-the agent host, the vault tier, and the skill extensions of <skill> that are switched on.
+the merge method, the agent host, the vault tier, and the skill extensions of <skill>
+that are switched on.
   --ask-tool  the first of SendToUser, clarify, AskUserQuestion, AskQuestion among the
               agent's tools; it tells the host apart where the environment does not
   --repo      the project directory; default: the current one

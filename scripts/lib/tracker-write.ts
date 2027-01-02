@@ -52,7 +52,7 @@ const FILE_FLAGS = new Set(["--body-file", "--description-file", "--in-file", "-
 const FIELD_FLAGS = new Set(["-f", "-F", "--field", "--raw-field"]);
 const METHOD_FLAGS = new Set(["-X", "--method"]);
 const READ_METHODS = new Set(["GET", "HEAD"]);
-const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
+export const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
 const HEREDOC_TOKEN = /^<<HEREDOC:(\d+)$/;
 const HEREDOC_MARKER = /(?<!<)<<(-?)[ \t]*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\2/g;
 
@@ -100,7 +100,7 @@ export function extractHeredocs(command: string): Parsed {
   return { command: out.join("\n"), bodies };
 }
 
-function programName(token: string): string {
+export function programName(token: string): string {
   const name = token.split(/[\\/]/).pop() ?? token;
   return name.replace(/\.(?:exe|cmd)$/i, "");
 }

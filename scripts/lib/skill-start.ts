@@ -2,6 +2,7 @@ import { join } from "node:path";
 
 import { effectiveStatuses, platformProblem } from "./adapter-target.ts";
 import { detectHost, type HostId } from "./host-detect.ts";
+import { mergeMethodOf } from "./merge-method.ts";
 import type { ResolveVaultResult } from "./nerdway-config.ts";
 import { trackerRoles } from "./tracker-roles.ts";
 import type { PlatformRead } from "../types/platform-config.ts";
@@ -53,7 +54,7 @@ function vaultLine(vault: ResolveVaultResult, pluginRoot: string): string {
 function platformLines({ platform, pluginRoot, trackerAdapters, vault }: StartFacts): string[] {
   if (platform.status !== "found") {
     const problem = platformProblem(platform, pluginRoot);
-    return [`platform: ${problem.state}, ${problem.next}`, ...problem.errors.map((error) => `  - ${onOneLine(error)}`), "roles: unknown"];
+    return [`platform: ${problem.state}, ${problem.next}`, ...problem.errors.map((error) => `  - ${onOneLine(error)}`), "roles: unknown", "merge: unknown"];
   }
   const config = platform.value;
   const roles = trackerRoles(config);
@@ -69,7 +70,8 @@ function platformLines({ platform, pluginRoot, trackerAdapters, vault }: StartFa
   };
   const issueRepo = [roles.human, roles.agent].some((name) => HAS_OTHER_REPOSITORIES.includes(name)) ? "; for an issue in another repository add `--issue-repo <owner>/<repo>` to its operations" : "";
   const named = roles.mode === "dual" ? `dual, human tracker ${roles.human}, agent tracker ${roles.agent} (add \`--role agent\`)` : roles.human === "none" ? "no tracker" : `single, tracker ${roles.human}`;
-  return [`platform: ${JSON.stringify(value)}`, `roles: ${named}${issueRepo}`];
+  const merge = mergeMethodOf(config);
+  return [`platform: ${JSON.stringify(value)}`, `roles: ${named}${issueRepo}`, `merge: ${merge.method} (${merge.configured ? "configured" : "default"})`];
 }
 
 export function renderStart(facts: StartFacts): string {

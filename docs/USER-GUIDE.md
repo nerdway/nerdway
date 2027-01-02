@@ -114,7 +114,7 @@ To turn the version check off, set `NERDWAY_NO_UPDATE_CHECK=1` in the environmen
 
 The plugin's hooks and scripts need Node 24 or newer (the minimum in [Requirements](../README.md#requirements)). With an older Node the hooks do not run at all, and you get one line at session start instead of an error on every prompt and every commit:
 
-`nerdway needs Node 24.0.0 or newer, found 20.20.2: its hooks are off (no session context, no update check, no issue reminder, no commit gate, no private-data check) and its scripts will fail until Node is updated.`
+`nerdway needs Node 24.0.0 or newer, found 20.20.2: its hooks are off (no session context, no update check, no issue reminder, no commit gate, no private-data check, no merge check) and its scripts will fail until Node is updated.`
 
 Claude Code shows the line as a system message; Cursor hands it to the agent. Prompts, commits and pushes go on as if the plugin had no hooks, so nothing stops a commit on a branch without an issue. Skills that run the plugin's scripts fail until Node is updated. Update Node, then start a new session.
 
@@ -165,6 +165,32 @@ A term matches as a whole word or phrase, in any letter case. The file is read o
 
 **Turning it off.** Start the agent with `NERDWAY_NO_PRIVATE_CHECK=1` in its environment (for example `NERDWAY_NO_PRIVATE_CHECK=1 claude`) for a session in which texts go out as written. The same text as a prefix of one command does not count, so the agent cannot switch the check off for itself. If the check breaks (no `node`, a Node older than 24, a timeout, an input it cannot read), the write goes through. It sees only what the command shows: text in a shell variable, a script that calls the CLI, or a direct HTTP call is not read. Like the commit gate, it is a guard against forgetting, not a security boundary.
 
+### No merge with another method
+
+A project merges pull requests in one way, set by [`pr.merge_method`](#base-branch-and-merge-method) or the default, a merge commit. An agent sees the method when a skill starts, on a line such as `merge: merge (default)` or `merge: squash (configured)`. When it still runs a merge with another method, the plugin refuses the command. The message to the agent names the configured method and the flag to use; you see one line.
+
+The check reads these merges:
+
+| Merge | The method it uses |
+|---|---|
+| `gh pr merge` | `--merge`, `--squash` or `--rebase`; without one of them the command is always blocked, because it does not say how it merges |
+| `glab mr merge`, `glab mr accept` | `--squash` or `--rebase`, else `merge` |
+| `az repos pr update` with `--status completed` or `--auto-complete` | `--squash`, else `merge` |
+| an MCP tool that merges a pull or merge request, or an update that completes one or turns on auto-complete | its method argument, else `merge` |
+
+These pass without a check:
+
+- a merge in a repository without a nerdway platform config
+- a merge in another repository than the project's, named with `-R`, a pull request URL, `GH_REPO`, `--org` or the repository of an MCP call
+- a command whose method, repository or directory the plugin cannot read, for example `--squash=$X` or a merge after `cd "$DIR"`, `cd "$(...)"` or `cd -`
+- a merge through a raw API call (`gh api`, `glab api`, `az devops invoke`), inside a script, a shell function, an alias or `bash -c "..."`, or started by another program such as `xargs` or `sudo`
+- a merge through an MCP tool whose name and arguments do not show that it merges a pull request
+- a merge in Azure DevOps whose squash was chosen by an earlier command: the plugin reads each command on its own
+
+There is no switch for the check. To merge another way, change `pr.merge_method`. If the check breaks (no `node`, a Node older than 24, a timeout), the merge goes through. Like the commit gate, it is a guard against forgetting, not a security boundary.
+
+The agent also does not bring up a merge by itself while it works on an issue: it reports the state and waits until you ask to close, set the issue to Done or start `auto-issue-mode`. That part is an instruction to the agent, not a check.
+
 ## Telling the plugin which platform a project uses
 
 Before the first issue, the plugin needs to know where the project's issues live (Linear, GitHub Issues, GitLab Issues, Azure DevOps Boards or Jira Cloud) and where its code lives (GitHub, GitLab or Azure DevOps). Run `/determine-platform` once per repo - or just file an issue and `issue-writer` runs it for you.
@@ -197,7 +223,7 @@ pr:
 ```
 
 - `pr.base_branch` is the branch an issue starts from. Without it, the start chain takes the repository's default branch from the host (GitHub, GitLab or Azure DevOps), then `origin/HEAD`; when none of them answers, it stops and asks you to set the key. The name may not hold a quote, `$`, backtick, backslash or space, or start with `-`.
-- `pr.merge_method` is how the close-out merges: `merge` (a merge commit, the default), `squash` or `rebase`. Each VCS adapter lists the command for each method in its `## Merge methods` table. No adapter offers `rebase` yet: nobody has shown that the hosts keep the empty start commit, which is the only trace of the issue a rebase leaves. A method the adapter does not offer, or one the host refuses (merge commits disabled, linear history required), stops the close-out before anything is merged, and the report names the key. The close-out never switches to another method by itself.
+- `pr.merge_method` is how the close-out merges: `merge` (a merge commit, the default), `squash` or `rebase`. Each VCS adapter lists the command for each method in its `## Merge methods` table. No adapter offers `rebase` yet: nobody has shown that the hosts keep the empty start commit, which is the only trace of the issue a rebase leaves. A method the adapter does not offer, or one the host refuses (merge commits disabled, linear history required), stops the close-out before anything is merged, and the report names the key. The close-out never switches to another method by itself, and a merge command with another method is blocked (see [No merge with another method](#no-merge-with-another-method)).
 
 Because the project's `pr:` replaces the defaults' `pr:` whole, a project that sets only `base_branch` gets the default `merge` again, not the method in your defaults file.
 
@@ -545,7 +571,7 @@ skill_extensions:
 
 Unlike the other keys, this one is merged name by name: a project config overrides only the names it lists, so `house-rules: true` in one project turns it back on there while every other name keeps the value from `config.yml`. A config file that does not parse, or a value that is not `true` or `false`, makes skills apply no extension at all and tell you why, so a typo never turns on an extension you switched off. See [Config sections](CONFIG-SECTIONS.md#how-the-two-files-merge) for the merge rule.
 
-**What a skill runs.** Each skill runs `node <plugin dir>/scripts/skill-start.ts <skill>` once, at its start. It prints your platform, the wiki and the skill's extensions, those for the end included. For commands of your tracker or code host a skill also runs `node <plugin dir>/scripts/adapter-op.ts <operation>`, which only prints the command. In Claude Code's default permission mode each is a prompt; allow the commands once for the session or add an allow rule for them. A rule for the older `skill-extensions.ts load` no longer covers the start of a skill. Extensions need Node 24 and a nerdway config directory on the machine: in a session without one, such as a cloud session, or with an older Node, no extension applies and the skills work as without extensions. The skills installed on their own with the `skills` CLI (`tdd`, `debug`, `nerd-documentation-write`) have no plugin scripts next to them and apply no extensions.
+**What a skill runs.** Each skill runs `node <plugin dir>/scripts/skill-start.ts <skill>` once, at its start. It prints your platform, the merge method, the wiki and the skill's extensions, those for the end included. For commands of your tracker or code host a skill also runs `node <plugin dir>/scripts/adapter-op.ts <operation>`, which only prints the command. In Claude Code's default permission mode each is a prompt; allow the commands once for the session or add an allow rule for them. A rule for the older `skill-extensions.ts load` no longer covers the start of a skill. Extensions need Node 24 and a nerdway config directory on the machine: in a session without one, such as a cloud session, or with an older Node, no extension applies and the skills work as without extensions. The skills installed on their own with the `skills` CLI (`tdd`, `debug`, `nerd-documentation-write`) have no plugin scripts next to them and apply no extensions.
 
 ## Troubleshooting
 
@@ -562,6 +588,7 @@ Unlike the other keys, this one is merged name by name: a project config overrid
 - **The session opens with "nerdway plugin X is installed, release Y is out" "stale copy of the nerdway skill" or "is loaded twice"**: see [The plugin tells you when it is out of date](#the-plugin-tells-you-when-it-is-out-of-date); follow the fix the line ends with.
 - **The session opens with "nerdway needs Node 24.0.0 or newer"**: your `node` is older than the plugin needs, so its hooks are off; see [When your Node is too old](#when-your-node-is-too-old).
 - **`nerdway blocked git commit` (or `git push`)**: the branch has no issue ID; see [No commit without an issue](#no-commit-without-an-issue). Create or pick the issue and work on its branch. When the work really has no issue, set `issue_gate.enabled: false` in the nerdway config, add the branch's prefix to `issue_gate.exempt_prefixes`, or restart the agent with `NERDWAY_NO_ISSUE=1`.
+- **`nerdway blocked gh pr merge` (or another merge command)**: the command merges another way than the project, or `gh pr merge` names no method; see [No merge with another method](#no-merge-with-another-method). Set `pr.merge_method` when the project itself should merge another way.
 - **Commands, variables or the platform config stopped working after an update from 0.75.0 or earlier**: old names are ignored without a warning; walk through [Upgrading](UPGRADING.md).
 - **A skill printed `Skill extensions not applied`**: the `skill_extensions` key in `config.yml` or in the project config is not a map of names to `true` or `false`, or the file does not parse; fix the line the message names. See [Skill extensions](#skill-extensions).
 - **A skill doesn't trigger**: invoke it explicitly with the slash form, e.g. `/issue-workflow DEMO-123` or `/nerdway:issue-workflow DEMO-123`.

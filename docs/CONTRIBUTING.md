@@ -12,7 +12,7 @@ Run the test suite (keep the glob quoted, so Node expands it rather than the she
 node --test 'scripts/**/*.test.ts' 'hooks/*.test.ts'
 ```
 
-The hook tests sit next to the hooks. They cover the session-start inject, the issue reminder and gate of `hooks/require-issue.ts` and the private-data check of `hooks/private-data.ts` (both including runs against throwaway git repos), the commands in `hooks/hooks.json` and `hooks/cursor.hooks.json`, and the hook launcher `hooks/launch.cjs` (`hooks/launch.test.ts`). The suite runs on Node 24 only, so it cannot show that the launcher still parses on an older Node; its syntax guard rejects what an old Node cannot parse. Before a release that changes `hooks/launch.cjs`, run it once on an old Node and check that it exits 0 with no error text:
+The hook tests sit next to the hooks. They cover the session-start inject, the issue reminder and gate of `hooks/require-issue.ts` and the private-data check of `hooks/private-data.ts` (both including runs against throwaway git repos), the commands in `hooks/hooks.json` and `hooks/cursor.hooks.json`, and the hook launcher `hooks/launch.cjs` (`hooks/launch.test.ts`). The suite runs on Node 24 only, so it cannot show that the launcher still parses on an older Node; its syntax guard rejects what an old Node cannot parse. Merging a change to `hooks/launch.cjs` may release it, so before the merge run it once on an old Node and check that it exits 0 with no error text:
 
 ```bash
 echo '{}' | npx -y node@20 hooks/launch.cjs require-issue --runtime claude --event gate
@@ -218,13 +218,25 @@ Bump the version when a change reaches what the plugin loads at runtime: skills,
 
 Every bump adds a `## <version>` section at the top of [`CHANGELOG.md`](../CHANGELOG.md): what changed for someone who uses the plugin, and an upgrade note when they have to do something. `validate-manifests.ts` fails while the manifest version has no entry there.
 
-Merging a bump publishes nothing. The install check at session start compares an install with the newest GitHub release, not with `main` ([ADR-0029](adr/0029-update-check-follows-releases.md)), so users hear about a version once it is released. To release the version that is on `main`, run the `release` workflow from the Actions tab (**Run workflow** on `main`), or with the GitHub CLI:
+A merged bump is released by itself ([ADR-0041](adr/0041-a-merged-version-bump-releases-itself.md)). When the `validate-plugin` run of the merge passes, the `release` workflow creates the tag `v<version>` on the tested commit, together with the GitHub release. Its notes are the `CHANGELOG.md` entries of every version newer than the previous release. The install check at session start compares an install with the newest GitHub release, not with `main` ([ADR-0029](adr/0029-update-check-follows-releases.md)), so this is how users hear about a version.
+
+A merge that does not raise the version releases nothing, and its `release` run ends green. When the checks of a bump fail, nothing is released either; the merge that repairs them releases the bump.
+
+When a `release` run fails, rerun it from the Actions tab or with the GitHub CLI:
+
+```bash
+gh run rerun <run-id>
+```
+
+A version can stay unreleased, for example 0.111.4, which was merged before releases became automatic, or a bump whose failed `release` run nobody repeated. Later merges without a bump do not release it. Its notes go out with the next bump, or you start the workflow by hand from the Actions tab (**Run workflow** on `main`) or with the GitHub CLI:
 
 ```bash
 gh workflow run release.yml --ref main
 ```
 
-The workflow runs the manifest guard, collects the `CHANGELOG.md` entries of every version newer than the previous release, and creates the tag `v<version>` on the commit it ran on, together with the GitHub release that carries those entries as its notes. It refuses a version that is already released. Release when a change users should get is on `main`; several bumps between two releases are fine, because the notes span all of them. Preview the notes of the next release:
+A start by hand releases the version on the newest `main` and fails when that version is already released. It also helps when GitHub refuses the tag because the workflow files on `main` have changed since the tested commit.
+
+Preview the notes of the next release:
 
 ```bash
 node scripts/release-notes.ts --after "$(gh release view --json tagName --jq .tagName)"
@@ -232,7 +244,7 @@ node scripts/release-notes.ts --after "$(gh release view --json tagName --jq .ta
 
 Claude Code must never see a Cursor file: it reads `hooks/hooks.json` and a root `plugin.json` by convention, whatever its manifest says, and the claude.ai marketplace sync rejects what the CLI only warns about ([ADR-0007](adr/0007-dual-runtime-packaging.md)). Cursor's hooks therefore live in `hooks/cursor.hooks.json`, named in `.cursor-plugin/plugin.json`, while `hooks/hooks.json` holds only Claude Code hooks in Claude Code's format; `validate-manifests.ts` rejects a Cursor-shaped file at that path, and a root `plugin.json` unless it is the Agent Plugins v1 manifest for Hermes ([ADR-0033](adr/0033-agent-plugins-manifest-for-hermes.md)). Each Cursor command starts with `node` ([ADR-0007](adr/0007-dual-runtime-packaging.md)): a bare `.sh` path is opened through the Windows file association, which does not connect the hook's stdin and stdout. Every hook command of both runtimes starts with `node` and the launcher `hooks/launch.cjs`, so no hook needs bash, a missing `node` is a non-blocking hook error that lets the action through, and a Node older than the minimum in `cli-dependencies.json` turns the hooks off with one line at session start instead of an error on every prompt. The sync also checks claude.ai's upload rules, which the CLI does not, and reports a breach as a warning: the plugin description is at most 500 characters (one text in all five manifests), and a skill or agent `name` or `description` holds no `<` or `>` (write `{slug}`, not `<slug>`).
 
-CI runs the test suite on Linux and Windows on every pull request and every push to `main`. The macOS tests start only by hand, because GitHub often has no free macOS machine and cancels the job after 15 minutes. They run on an Intel Mac (`macos-26-intel`), a separate pool from the Apple Silicon machines behind `macos-latest`; run the suite locally to check Apple Silicon. Start them on `main` before every release:
+CI runs the test suite on Linux and Windows on every pull request and every push to `main`. The macOS tests start only by hand, because GitHub often has no free macOS machine and cancels the job after 15 minutes. They run on an Intel Mac (`macos-26-intel`), a separate pool from the Apple Silicon machines behind `macos-latest`; run the suite locally to check Apple Silicon. A release does not need them; start them when you want them:
 
 ```bash
 gh workflow run validate-plugin.yml --ref main
@@ -240,7 +252,7 @@ gh workflow run validate-plugin.yml --ref main
 
 A `test-macos` job cancelled before its first step means that no machine was free, not that a test failed: run it again.
 
-Before every release, run the guards below. CI runs all of them on every pull request and every push to `main`.
+CI runs the guards below on every pull request and every push to `main`, and a bump is released only when they pass. Run them locally before you merge one.
 
 Check that the five versions are equal and `CHANGELOG.md` has an entry for that version, that the Cursor manifest fits Cursor's schema, that nothing Cursor-only sits at Claude Code's paths, and that the claude.ai upload rules hold:
 

@@ -285,6 +285,10 @@ function resolveSlugs(projectDir: string, options: ResolveSlugOptions): SlugReso
   return { slug: basename(projectDir).toLowerCase().replace(/[^a-z0-9-]/g, "") };
 }
 
+export function remotePath(url: string): string {
+  return canonicalRemote(parseRemote(url)).path;
+}
+
 export function originHost(projectDir: string): string {
   return parseRemote(gitOutput(projectDir, "remote", "get-url", "origin")).host.toLowerCase();
 }

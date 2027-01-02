@@ -1,0 +1,178 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+
+import { shellMerges } from "./merge-command.ts";
+
+const CWD = resolve("/work/app");
+
+function methods(command: string): string[] {
+  return shellMerges(command, CWD).map((merge) => merge.methods.join("+") || "none");
+}
+
+function assertMethods(cases: Record<string, string[]>): void {
+  for (const [command, expected] of Object.entries(cases)) assert.deepEqual(methods(command), expected, command);
+}
+
+test("a gh merge names its method by a flag, or none at all", () => {
+  assertMethods({
+    "gh pr merge --squash": ["squash"],
+    "gh pr merge --rebase": ["rebase"],
+    "gh pr merge --merge": ["merge"],
+    "gh pr merge": ["none"],
+    "gh pr merge 5 -s": ["squash"],
+    "gh pr merge 5 -m": ["merge"],
+    "gh pr merge -r 5": ["rebase"],
+    "gh pr merge --auto --squash": ["squash"],
+    "gh pr merge --squash --merge": ["merge+squash"],
+  });
+  assert.deepEqual(shellMerges("gh pr merge --merge", CWD), [{ label: "gh pr merge", vcs: "github", methods: ["merge"], dir: CWD, repo: null }]);
+});
+
+test("a glab merge without a method flag is a merge, and its -m is the message", () => {
+  assertMethods({
+    "glab mr merge --yes": ["merge"],
+    "glab mr merge --yes --squash": ["squash"],
+    "glab mr merge 5 -s": ["squash"],
+    "glab mr accept 5 -r": ["rebase"],
+    "glab mr merge 5 -m --squash": ["merge"],
+    "glab mr merge 5 --squash-message text": ["merge"],
+  });
+  assert.deepEqual(shellMerges("glab mr accept 5", CWD).map(({ label, vcs }) => ({ label, vcs })), [{ label: "glab mr accept", vcs: "gitlab" }]);
+});
+
+test("an az update is a merge when it completes the pull request", () => {
+  assertMethods({
+    "az repos pr update --id 5 --status completed --squash false -o none": ["merge"],
+    "az repos pr update --id 5 --status completed --squash true -o none": ["squash"],
+    "az repos pr update --id 5 --status completed": ["merge"],
+    "az repos pr update --id 5 --status=completed --squash": ["squash"],
+    "az repos pr update --id 5 --squash --status completed": ["squash"],
+    "az repos pr update --id 5 --auto-complete --squash=true": ["squash"],
+    "az repos pr update --id 5 --auto-complete true": ["merge"],
+    "az repos pr update --id 5 --auto-complete false --squash true": [],
+    "az repos pr update --id 5 --status active --squash true": [],
+    "az repos pr update --id 5 --squash true": [],
+    "az repos pr update --id 5 --status completed --description one '--squash true' two": ["merge"],
+    "az repos pr update --id 5 --status completed --squash 2>/dev/null": ["squash"],
+    "az repos pr update --id 5 --status completed --squash true > out.txt": ["squash"],
+  });
+  assert.deepEqual(shellMerges("az repos pr update --status completed", CWD).map(({ label, vcs }) => ({ label, vcs })), [{ label: "az repos pr update", vcs: "ado" }]);
+});
+
+test("the value of a flag is no method flag", () => {
+  assertMethods({
+    "gh pr merge --merge -b --squash": ["merge"],
+    "gh pr merge --merge --body '--squash'": ["merge"],
+    "gh pr merge --merge -t --rebase": ["merge"],
+    "gh pr merge --merge --match-head-commit -s": ["merge"],
+    "gh pr merge --merge -b--squash": ["merge"],
+    "gh pr merge --merge --subject=--squash": ["merge"],
+    "gh pr merge --merge -- --squash": ["merge"],
+  });
+});
+
+test("short flags may be glued together and to a value", () => {
+  assertMethods({
+    "gh pr merge -sd": ["squash"],
+    "gh pr merge -dm": ["merge"],
+    "gh pr merge -dsR acme/app": ["squash"],
+    "gh pr merge -mbsquash": ["merge"],
+    "glab mr merge -ys": ["squash"],
+  });
+  assert.equal(shellMerges("gh pr merge -sR acme/app", CWD)[0].repo, "acme/app");
+  assert.equal(shellMerges("gh pr merge -s -Racme/app", CWD)[0].repo, "acme/app");
+});
+
+test("a boolean flag may carry a value, the last one wins, and an unreadable one hides the merge", () => {
+  assertMethods({
+    "gh pr merge --squash=false --merge=true": ["merge"],
+    "gh pr merge -s=false": ["none"],
+    "gh pr merge --squash --squash=false --merge": ["merge"],
+    "glab mr merge --squash=0": ["merge"],
+    "gh pr merge --squash=$SQUASH": [],
+    "glab mr merge --squash=$SQUASH": [],
+    "az repos pr update --status completed --squash $SQUASH": [],
+  });
+});
+
+test("help, switching auto-merge off and other subcommands merge nothing", () => {
+  assertMethods({
+    "gh pr merge --help": [],
+    "gh pr merge --squash -h": [],
+    "gh pr merge 5 --disable-auto": [],
+    "gh pr merge 5 --disable-auto=false --squash": ["squash"],
+    "glab mr merge -h": [],
+    "az repos pr update --status completed -h": [],
+    "gh pr view 5": [],
+    "gh pr comment 5 --body merge": [],
+    "gh pr list --search 'pr merge'": [],
+    "gh issue create --title 'gh pr merge --squash'": [],
+    "glab mr view 5": [],
+    "az repos pr create --auto-complete true": [],
+    "git merge --squash topic": [],
+    "echo gh pr merge --squash": [],
+  });
+});
+
+test("the merge runs where the cd commands before it lead", () => {
+  const dirs = (command: string) => shellMerges(command, CWD).map((merge) => merge.dir);
+  assert.deepEqual(dirs("cd ../other && gh pr merge --merge"), [resolve("/work/other")]);
+  assert.deepEqual(dirs("gh pr merge 1 --merge; cd sub; glab mr merge"), [CWD, resolve("/work/app/sub")]);
+  assert.deepEqual(dirs("cd ../other && echo $(gh pr merge --merge)"), [resolve("/work/other")]);
+});
+
+test("assignments and the path of the program are skipped", () => {
+  assertMethods({
+    "GH_TOKEN=x GH_HOST=y gh pr merge --squash": ["squash"],
+    "/opt/homebrew/bin/gh pr merge --squash": ["squash"],
+    "gh.exe pr merge --squash": ["squash"],
+  });
+});
+
+test("the repository comes from the URL, the flag or the variable", () => {
+  const repo = (command: string) => shellMerges(command, CWD)[0].repo;
+  assert.equal(repo("gh pr merge 5 -R acme/app"), "acme/app");
+  assert.equal(repo("gh pr -R acme/app merge 5"), "acme/app");
+  assert.equal(repo("gh pr merge 5 --repo=github.com/acme/app"), "acme/app");
+  assert.equal(repo("gh pr merge https://github.com/acme/app/pull/5 -s"), "acme/app");
+  assert.equal(repo("GH_REPO=acme/app gh pr merge 5"), "acme/app");
+  assert.equal(repo("GH_REPO=acme/app glab mr merge 5"), null);
+  assert.equal(repo("glab mr merge 5 -R group/sub/app"), "group/sub/app");
+  assert.equal(repo("glab mr merge 5 -R git@gitlab.example.com:group/app.git"), "group/app");
+  assert.equal(repo("glab mr merge https://gitlab.com/group/sub/app/-/merge_requests/5"), "group/sub/app");
+  assert.equal(repo("az repos pr update --status completed --org https://dev.azure.com/acme/"), "acme");
+  assert.equal(repo("az repos pr update --status completed --organization https://acme.visualstudio.com"), "acme");
+  assert.equal(repo("gh pr merge 5"), null);
+});
+
+test("a heredoc body and a comment are no commands", () => {
+  assertMethods({
+    "gh pr comment 5 --body-file - <<'EOF'\ngh pr merge --squash\nEOF\ngh pr merge --merge": ["merge"],
+    "gh pr merge 5 --merge # not --squash": ["merge"],
+    "# don't; gh pr merge --squash\ngh pr merge --merge": ["merge"],
+    "gh pr merge 5 --merge -b '# not a comment' --squash": ["merge+squash"],
+    "gh pr merge feature#5 --squash": ["squash"],
+  });
+});
+
+test("a substitution is one word of its command, and a command of its own", () => {
+  assertMethods({
+    "gh pr merge $(gh pr view --json number -q .number) --merge": ["merge"],
+    "gh pr merge `gh pr view --json number -q .number` --merge": ["merge"],
+    "gh pr merge \"$(gh pr view --json \"number\" -q '.number')\" --merge": ["merge"],
+    "gh pr merge $(echo $(echo 5) ')') --merge": ["merge"],
+    "echo $(gh pr merge --squash)": ["squash"],
+    "echo \"merged: $(gh pr merge --squash)\"": ["squash"],
+    "echo '$(gh pr merge --squash)'": [],
+    "echo \"\\$(gh pr merge --squash)\"": [],
+  });
+});
+
+test("a redirect of both streams does not cut the command in two", () => {
+  assertMethods({
+    "gh pr merge 5 2>&1 --merge": ["merge"],
+    "gh pr merge 5 &>out.txt --merge": ["merge"],
+    "gh pr merge 5 --merge & gh pr merge 6 --squash": ["merge", "squash"],
+  });
+});

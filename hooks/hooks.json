@@ -1,5 +1,5 @@
 {
-  "description": "Injects the nerdbrain project page at session start; migrates a legacy ## Platform section to the user config; warns when the installed nerdway plugin is older than the newest release or stale copies of its skills sit in user skill directories; reminds about the issue and blocks git commit and git push on a branch without an issue ID in repos with a nerdway platform config; blocks tracker and code-host writes (gh, glab, linearis, acli, az, and MCP tools that create or change issues, pull or merge requests, reviews or comments) whose text holds private data",
+  "description": "Injects the nerdbrain project page at session start; migrates a legacy ## Platform section to the user config; warns when the installed nerdway plugin is older than the newest release or stale copies of its skills sit in user skill directories; reminds about the issue and blocks git commit and git push on a branch without an issue ID in repos with a nerdway platform config; blocks tracker and code-host writes (gh, glab, linearis, acli, az, and MCP tools that create or change issues, pull or merge requests, reviews or comments) whose text holds private data; blocks a merge (gh, glab, az and MCP merge tools) whose method differs from pr.merge_method",
   "hooks": {
     "SessionStart": [
       {
@@ -79,6 +79,24 @@
             "if": "Bash(az *)",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/launch.cjs\" private-data --runtime claude --event shell",
             "timeout": 5
+          },
+          {
+            "type": "command",
+            "if": "Bash(gh *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/launch.cjs\" merge-method --runtime claude --event shell",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "if": "Bash(glab *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/launch.cjs\" merge-method --runtime claude --event shell",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "if": "Bash(az *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/launch.cjs\" merge-method --runtime claude --event shell",
+            "timeout": 5
           }
         ]
       },
@@ -88,6 +106,16 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/launch.cjs\" private-data --runtime claude --event mcp",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*[Mm]erge.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/launch.cjs\" merge-method --runtime claude --event mcp",
             "timeout": 5
           }
         ]

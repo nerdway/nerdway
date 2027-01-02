@@ -41,7 +41,7 @@ test("the issue gate runs only on git commit and git push and fails open", () =>
 });
 
 test("the private-data check runs on the tracker CLIs and on every MCP call, and fails open", () => {
-  assert.equal(hooks.hooks.beforeShellExecution.length, 2);
+  assert.equal(hooks.hooks.beforeShellExecution.length, 3);
   assert.deepEqual(hooks.hooks.beforeShellExecution[1], {
     command: "node ./hooks/launch.cjs private-data --runtime cursor --event shell",
     matcher: "\\b(gh|glab|linearis|acli|az)\\b",
@@ -54,9 +54,26 @@ test("the private-data check runs on the tracker CLIs and on every MCP call, and
   for (const command of ["git status", "ls", "npm test", "ghost --version"]) {
     assert.equal(matcher.test(command), false, command);
   }
-  assert.deepEqual(hooks.hooks.beforeMCPExecution, [{ command: "node ./hooks/launch.cjs private-data --runtime cursor --event mcp", timeout: 5 }]);
+  assert.deepEqual(hooks.hooks.beforeMCPExecution[0], { command: "node ./hooks/launch.cjs private-data --runtime cursor --event mcp", timeout: 5 });
   for (const entry of [...hooks.hooks.beforeShellExecution, ...hooks.hooks.beforeMCPExecution]) assert.equal(entry.failClosed, undefined);
   assert.equal("preToolUse" in hooks.hooks, false);
+});
+
+test("the merge check runs on the code host CLIs and on every MCP call, and fails open", () => {
+  assert.deepEqual(hooks.hooks.beforeShellExecution[2], {
+    command: "node ./hooks/launch.cjs merge-method --runtime cursor --event shell",
+    matcher: "\\b(gh|glab|az)\\b",
+    timeout: 5,
+  });
+  const matcher = new RegExp(hooks.hooks.beforeShellExecution[2].matcher ?? "");
+  for (const command of ["gh pr merge --merge", "gh pr -R acme/app merge 5", "git push && glab mr merge --yes", "az repos pr update --status completed"]) {
+    assert.equal(matcher.test(command), true, command);
+  }
+  for (const command of ["git merge topic", "npm test", "linearis issues list"]) {
+    assert.equal(matcher.test(command), false, command);
+  }
+  assert.equal(hooks.hooks.beforeMCPExecution.length, 2);
+  assert.deepEqual(hooks.hooks.beforeMCPExecution[1], { command: "node ./hooks/launch.cjs merge-method --runtime cursor --event mcp", timeout: 5 });
 });
 
 test("cursor hook commands do not start a shell script", () => {

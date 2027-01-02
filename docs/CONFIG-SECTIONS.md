@@ -73,7 +73,9 @@ merge request) of an issue:
   `issue-close` merges. Each VCS adapter's `## Merge methods` table gives
   the command for each value, or marks it unsupported where the host
   offers none; the close-out then stops before the merge and names the
-  key.
+  key. The merge check blocks a merge command with another method (see
+  "No merge with another method" in the
+  [user guide](USER-GUIDE.md#no-merge-with-another-method)).
 - `pr.base_branch` (a branch name, no default): the branch `issue-start`
   branches from. Absent, it is the repository's default branch on the
   host, then `origin/HEAD`. A quote, `$`, backtick, backslash, space or

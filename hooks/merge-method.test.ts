@@ -190,3 +190,10 @@ test("the hook reads the config of the repository the merge runs in", () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("the user guide entry for pr.merge_method leads to the section about the merge check", () => {
+  const guide = readFileSync(join(repoRoot, "docs", "USER-GUIDE.md"), "utf8");
+  const entry = guide.split("\n").find((line) => line.startsWith("- `pr.merge_method` ")) ?? "";
+  assert.match(entry, /\(#no-merge-with-another-method\)/);
+  assert.match(guide, /^### No merge with another method$/m);
+});

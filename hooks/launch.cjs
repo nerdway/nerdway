@@ -9,7 +9,8 @@ var TARGETS = {
   "migrate-platform": "hooks/migrate-platform.ts",
   "session-start": "hooks/session-start.ts",
   "require-issue": "hooks/require-issue.ts",
-  "private-data": "hooks/private-data.ts"
+  "private-data": "hooks/private-data.ts",
+  "merge-method": "hooks/merge-method.ts"
 };
 
 var SHOWN_HEADER = "nerdway install check (already shown to the user at session start):";
@@ -52,7 +53,7 @@ function argument(args, name) {
 
 function nodeLine(nodeVersion, minimum) {
   return "nerdway needs Node " + minimum + " or newer, found " + nodeVersion +
-    ": its hooks are off (no session context, no update check, no issue reminder, no commit gate, no private-data check)" +
+    ": its hooks are off (no session context, no update check, no issue reminder, no commit gate, no private-data check, no merge check)" +
     " and its scripts will fail until Node is updated.";
 }
 
@@ -72,7 +73,7 @@ function decide(input) {
     return { run: TARGETS[input.target] };
   }
   var runtime = argument(input.args, "--runtime") === "cursor" ? "cursor" : "claude";
-  var gate = input.target === "private-data" || (input.target === "require-issue" && argument(input.args, "--event") !== "reminder");
+  var gate = input.target === "private-data" || input.target === "merge-method" || (input.target === "require-issue" && argument(input.args, "--event") !== "reminder");
   if (gate) {
     return { print: runtime === "cursor" ? JSON.stringify({ permission: "allow" }) : "" };
   }

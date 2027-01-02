@@ -293,6 +293,10 @@ export function originHost(projectDir: string): string {
   return parseRemote(gitOutput(projectDir, "remote", "get-url", "origin")).host.toLowerCase();
 }
 
+export function originPath(projectDir: string): string {
+  return remotePath(gitOutput(projectDir, "remote", "get-url", "origin"));
+}
+
 export function resolveSlug(projectDir: string, options: ResolveSlugOptions = {}): string {
   return resolveSlugs(projectDir, options).slug;
 }

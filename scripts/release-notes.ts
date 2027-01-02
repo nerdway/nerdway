@@ -3,17 +3,12 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { changelogErrors, changelogSections } from "./lib/changelog.ts";
+import { option, versionAfter } from "./lib/release-args.ts";
 import { compareVersions } from "./lib/version.ts";
-
-function option(argv: string[], name: string): string | undefined {
-  const index = argv.indexOf(name);
-  return index === -1 ? undefined : argv[index + 1];
-}
 
 const argv = process.argv.slice(2);
 const root = option(argv, "--root") ?? join(dirname(fileURLToPath(import.meta.url)), "..");
-const previous = (option(argv, "--after") ?? "").replace(/^v/, "");
-const after = previous.length > 0 ? previous : null;
+const after = versionAfter(argv);
 
 const manifest = JSON.parse(readFileSync(join(root, ".claude-plugin", "plugin.json"), "utf8")) as { version: string };
 const changelogPath = join(root, "CHANGELOG.md");

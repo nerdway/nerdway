@@ -3,12 +3,8 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { option, versionAfter } from "./lib/release-args.ts";
 import { nearestPassed, releaseDecision } from "./lib/release-due.ts";
-
-function option(argv: string[], name: string): string | undefined {
-  const index = argv.indexOf(name);
-  return index === -1 ? undefined : argv[index + 1];
-}
 
 function fail(message: string): never {
   console.error(message);
@@ -21,8 +17,8 @@ function checkedVersion(value: unknown, source: string): string {
 
 const argv = process.argv.slice(2);
 const root = option(argv, "--root") ?? join(dirname(fileURLToPath(import.meta.url)), "..");
-const previous = (option(argv, "--after") ?? "").replace(/^v/, "");
-const newestRelease = previous.length > 0 ? checkedVersion(previous, "the newest release") : null;
+const previous = versionAfter(argv);
+const newestRelease = previous !== null ? checkedVersion(previous, "the newest release") : null;
 const passedFile = option(argv, "--passed") ?? fail("--passed <file> is required");
 
 const git = (...args: string[]) => execFileSync("git", ["-C", root, ...args], { encoding: "utf8" });

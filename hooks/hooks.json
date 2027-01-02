@@ -97,6 +97,12 @@
             "if": "Bash(az *)",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/launch.cjs\" merge-method --runtime claude --event shell",
             "timeout": 5
+          },
+          {
+            "type": "command",
+            "if": "Bash(env *)",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/launch.cjs\" merge-method --runtime claude --event shell",
+            "timeout": 5
           }
         ]
       },

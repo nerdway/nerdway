@@ -183,7 +183,7 @@ These pass without a check:
 - a merge in a repository without a nerdway platform config
 - a merge in another repository than the project's, named with `-R`, a pull request URL, `GH_REPO`, `--org` or the repository of an MCP call
 - a command whose method, repository or directory the plugin cannot read, for example `--squash=$X` or a merge after `cd "$DIR"`, `cd "$(...)"` or `cd -`
-- a merge through a raw API call (`gh api`, `glab api`, `az devops invoke`), inside a script or inside `bash -c "..."`
+- a merge through a raw API call (`gh api`, `glab api`, `az devops invoke`), inside a script, a shell function, an alias or `bash -c "..."`, or started by another program such as `xargs` or `sudo`
 - a merge in Azure DevOps whose squash was chosen by an earlier command: the plugin reads each command on its own
 
 There is no switch for the check. To merge another way, change `pr.merge_method`. If the check breaks (no `node`, a Node older than 24, a timeout), the merge goes through. Like the commit gate, it is a guard against forgetting, not a security boundary.

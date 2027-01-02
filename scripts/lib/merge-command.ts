@@ -190,6 +190,8 @@ function readOrNull(read: () => Reading | null): Reading | null {
   }
 }
 
+const PREFIX = /^(?:if|then|elif|else|while|until|do|\{|!|env|command|nice|nohup|time|timeout|-.*|\d+(?:\.\d+)?[smhd]?)$/;
+
 function cdTarget(args: readonly string[], home: string): string {
   const target = args.find((arg) => arg === "-" || !arg.startsWith("-")) ?? "~";
   return target.replace(/^~(?=\/|$)/, () => home);
@@ -200,7 +202,7 @@ function scriptMerges(script: Script, cwd: string, home: string): MergeCall[] {
   let dir = cwd;
   for (const segment of shellSegments(script.text)) {
     for (const [, index] of segment.join(" ").matchAll(SUBSTITUTION)) merges.push(...scriptMerges(script.substitutions[Number(index)], dir, home));
-    const start = segment.findIndex((token) => !ASSIGNMENT.test(token));
+    const start = segment.findIndex((token) => !ASSIGNMENT.test(token) && !PREFIX.test(token));
     if (start === -1) continue;
     const program = programName(segment[start]);
     const args = segment.slice(start + 1);

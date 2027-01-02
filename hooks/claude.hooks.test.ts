@@ -41,7 +41,7 @@ const MERGE_SHELL = `${LAUNCH} merge-method --runtime claude --event shell`;
 const MERGE_MCP = `${LAUNCH} merge-method --runtime claude --event mcp`;
 const WRITE_CLIS = ["gh", "glab", "linearis", "acli", "az"];
 
-const MERGE_CLIS = ["gh", "glab", "az"];
+const MERGE_CLIS = ["gh", "glab", "az", "env"];
 
 test("PreToolUse gates Bash git commit and git push, checks the tracker CLIs and MCP writes for private data, and checks merges for their method, through the launcher", () => {
   assert.deepEqual(config.hooks.PreToolUse, [

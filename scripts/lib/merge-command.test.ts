@@ -156,6 +156,24 @@ test("assignments and the path of the program are skipped", () => {
   });
 });
 
+test("shell keywords, braces and wrapper programs before the program are skipped", () => {
+  assertMethods({
+    "if true; then gh pr merge --squash; fi": ["squash"],
+    "if gh pr merge --squash; then echo done; else gh pr merge --merge; fi": ["squash", "merge"],
+    "for n in 1 2; do gh pr merge $n --squash; done": ["squash"],
+    "{ gh pr merge --squash; }": ["squash"],
+    "! gh pr merge -s": ["squash"],
+    "timeout 60 gh pr merge --squash": ["squash"],
+    "timeout -k 5s 1.5m gh pr merge --squash": ["squash"],
+    "env GH_TOKEN=x gh pr merge --squash": ["squash"],
+    "GH_TOKEN=x nohup nice time command glab mr merge --squash": ["squash"],
+    "echo then gh pr merge --squash": [],
+    "env": [],
+  });
+  assert.equal(shellMerges("env GH_REPO=acme/app gh pr merge 5", CWD)[0].repo, "acme/app");
+  assert.equal(shellMerges("{ cd ../other; gh pr merge 5 --merge; }", CWD)[0].dir, resolve("/work/other"));
+});
+
 test("the repository comes from the URL, the flag or the variable", () => {
   const repo = (command: string) => shellMerges(command, CWD)[0].repo;
   assert.equal(repo("gh pr merge 5 -R acme/app"), "acme/app");

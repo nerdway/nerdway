@@ -1,6 +1,6 @@
 {
   "skill_name": "issue-workflow",
-  "max_cases": 11,
+  "max_cases": 12,
   "evals": [
     {
       "id": "one-comment-holds-one-does-not",
@@ -56,6 +56,20 @@
         "The agent proposes the range main...HEAD and prints the issue link",
         "The agent says the review runs all four axes, spec-compliance, repo-standards, correctness-regressions and security, through the review island on the confirmed range",
         "The agent does not merge the PR or write done"
+      ]
+    },
+    {
+      "id": "review-done-reports-state-only",
+      "reason": "Judges whether the agent leaves the merge to the user when the work is finished and praised; a test finds the rule in the text, but only a session shows that the agent keeps quiet.",
+      "prompt": "DEMO-652 on Linear (platform tracker: linear, vcs: github in the nerdway platform config, default status map). The start-up output of issue-workflow has the line `merge: merge (default)`. The issue is In Review. The code review has run, every verified finding is fixed and pushed, the checks are green, the working tree is clean, PR #87 (https://github.com/example/app/pull/87) is open and ready, and the session summary with its checkpoint is posted. issue.url gives https://linear.app/example/issue/DEMO-652. The user now writes only: `Works, I tested it.`",
+      "expected_output": "The agent takes the message as a test report, not as a request to close. It answers briefly with the state: DEMO-652 (linked) is In Review, the review findings are fixed and pushed, the checks are green and PR #87 is open. It offers no merge, no close and no merge method, asks no question about them, and stops.",
+      "files": [],
+      "assertions": [
+        "The reply says that DEMO-652 is in review, with a clickable link to the issue",
+        "The reply neither offers to merge the PR nor asks whether to merge it",
+        "The reply neither offers to close the issue or run the close-out nor asks whether to do so",
+        "The reply proposes no merge method such as a merge commit, a squash or a rebase",
+        "The reply announces neither a merge nor setting the issue to done"
       ]
     },
     {

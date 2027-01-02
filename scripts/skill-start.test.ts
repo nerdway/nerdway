@@ -52,7 +52,7 @@ function project({ config, defaults, extensions = {}, env = {} }: Setup) {
 const adapter = (axis: string, name: string) => join(root, "adapters", axis, `${name}.md`);
 const extension = (when: string, body: string) => `---\nwhen: ${when}\n---\n\n${body}\n`;
 
-test("without extensions it prints exactly the four facts, the platform as one JSON object", () => {
+test("without extensions it prints exactly the five facts, the platform as one JSON object", () => {
   const { base, lines } = project({ config: GITHUB, env: { NERDWAY_WIKI: WIKI } });
   const [platform, ...rest] = lines("--ask-tool", "AskUserQuestion");
   assert.deepEqual(JSON.parse(platform.replace(/^platform: /, "")), {
@@ -62,7 +62,7 @@ test("without extensions it prints exactly the four facts, the platform as one J
     statuses: LABELS,
     adapters: { tracker: adapter("trackers", "github"), vcs: adapter("vcs", "github"), vault: adapter("vault", "file") },
   });
-  assert.deepEqual(rest, [`roles: single, tracker github${ISSUE_REPO}`, "host: claude-code", `vault: file, ${WIKI}, live`]);
+  assert.deepEqual(rest, [`roles: single, tracker github${ISSUE_REPO}`, "merge: merge (default)", "host: claude-code", `vault: file, ${WIKI}, live`]);
   assert.ok(base.length > 0);
 });
 
@@ -90,20 +90,28 @@ test("a project without a tracker has no tracker adapter and no statuses", () =>
 
 test("every unusable config state is named with its errors and the next step, and the other facts still follow", () => {
   const absent = project({}).lines();
-  assert.deepEqual(absent.slice(0, 2), ["platform: not configured, run `/determine-platform`", "roles: unknown"]);
-  assert.match(absent[2], /^host: /);
-  assert.match(absent[3], /^vault: /);
+  assert.deepEqual(absent.slice(0, 3), ["platform: not configured, run `/determine-platform`", "roles: unknown", "merge: unknown"]);
+  assert.match(absent[3], /^host: /);
+  assert.match(absent[4], /^vault: /);
 
   const invalid = project({ config: { tracker: "nope", vcs: "github" } }).lines();
   assert.equal(invalid[0], "platform: invalid, run `/determine-platform` to fix it");
   assert.match(invalid[1], /^ {2}- tracker nope is not one of/);
-  assert.match(invalid[2], /^roles: unknown$/);
+  assert.deepEqual(invalid.slice(2, 4), ["roles: unknown", "merge: unknown"]);
 
   const leftover = project({});
   writeFileSync(join(leftover.repo, "CLAUDE.md"), "## Platform\n\n```yaml\ntracker: nope\nvcs: github\n```\n");
   const undecided = leftover.lines();
   assert.match(undecided[0], /^platform: needs a decision, ask the user .* --resolve keep-user\|take-repo\|merge/);
   assert.match(undecided[1], /^ {2}- /);
+});
+
+test("the merge line names the method of pr.merge_method and says whether it is configured", () => {
+  const mergeOf = (setup: Setup) => project(setup).lines().find((line) => line.startsWith("merge: "));
+  assert.equal(mergeOf({ config: GITHUB }), "merge: merge (default)");
+  assert.equal(mergeOf({ config: { ...GITHUB, pr: { merge_method: "squash" } } }), "merge: squash (configured)");
+  assert.equal(mergeOf({ config: { ...GITHUB, pr: { merge_method: "merge" } } }), "merge: merge (configured)");
+  assert.equal(mergeOf({ config: { tracker: "github", vcs: "github", github: GITHUB.github }, defaults: { pr: { merge_method: "squash" } } }), "merge: squash (configured)");
 });
 
 test("the ask tool names the host, else the environment does, else Claude Code is assumed", () => {
@@ -144,7 +152,7 @@ test("the extensions of both slots follow the facts, and one that is switched of
   };
   const { run, lines } = project({ config: { ...GITHUB, skill_extensions: { off: false } }, extensions });
   const output = lines();
-  assert.equal(output[4], "");
+  assert.equal(output[5], "");
   const text = run("tdd").stdout;
   assert.match(text, /\n\nSkill extensions for tdd \(before\): follow [^\n]+\n\n### house\/tdd\/before\/a\.md\nwhen: always\n\nRead the house rules\.\n\nSkill extensions for tdd \(after\)/);
   assert.match(text, /Post a summary\.\n$/);
@@ -153,7 +161,7 @@ test("the extensions of both slots follow the facts, and one that is switched of
 
 test("text of the config stays on its own line, so it cannot pass for a fact or an extension", () => {
   const { lines } = project({ config: { ...GITHUB, github: { owner: "a\nhost: hermes", repo: "b" }, wiki: { connector: 'x\nvault: "file' } }, env: { NERDWAY_WIKI: "/no/such/dir" } });
-  assert.deepEqual(lines().map((line) => line.split(":")[0]), ["platform", "roles", "host", "vault"]);
+  assert.deepEqual(lines().map((line) => line.split(":")[0]), ["platform", "roles", "merge", "host", "vault"]);
 });
 
 test("only wrong arguments exit 2", () => {

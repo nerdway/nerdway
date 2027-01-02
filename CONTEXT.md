@@ -361,8 +361,9 @@ _Avoid_: plugin, add-on, extension section (that one is config)
 **Start-up output**:
 What `scripts/skill-start.ts <skill>` prints before a skill's first step, one
 line each: `platform:` (the object the workflow islands take, or why there is
-none), `roles:`, `host:` and `vault:`, then the skill's extensions. A skill
-takes these facts from it and looks none of them up itself.
+none), `roles:`, `merge:` (the method of `pr.merge_method`, and whether it is
+configured or the default), `host:` and `vault:`, then the skill's extensions.
+A skill takes these facts from it and looks none of them up itself.
 _Avoid_: context, session start (that is the hook)
 
 **Setup check**:

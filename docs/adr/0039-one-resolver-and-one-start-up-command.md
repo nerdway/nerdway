@@ -1,5 +1,7 @@
 # ADR-0039: One resolver picks the adapter, and one command starts a skill
 
+*Amended by #160 (2027-01-02): the start-up command also prints `merge:`, the method of `pr.merge_method` and whether it is configured or the default, so an agent that reads no close-out instructions still sees that the method is settled.*
+
 ## Status
 
 Accepted (2026-12-26)

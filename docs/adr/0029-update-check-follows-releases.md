@@ -2,6 +2,8 @@
 
 *2026-12-18.*
 
+*Amended by [ADR-0041](0041-a-merged-version-bump-releases-itself.md) (2027-01-02): a version bump merged to `main` is released by itself once its checks pass, and a start by hand is the way back. The install check still follows releases, as described here.*
+
 #94. The install check at session start compared the installed version
 with the manifest on `main`. Every merge with a bump therefore warned
 every user, the warning told the model to repeat it verbatim before

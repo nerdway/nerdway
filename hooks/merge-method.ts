@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -8,8 +7,7 @@ import { renderAllow, renderDeny, type DenyMessages } from "../scripts/lib/hook-
 import type { Runtime } from "../scripts/lib/install-check.ts";
 import { mcpMerge, shellMerges, type MergeCall } from "../scripts/lib/merge-command.ts";
 import { mergeMethodOf, type MergeMethodName } from "../scripts/lib/merge-method.ts";
-import { readPlatformFile } from "../scripts/lib/platform-read.ts";
-import { commandOf, directoryOf, readInput } from "./require-issue.ts";
+import { commandOf, directoryOf, gitProbe, readInput } from "./require-issue.ts";
 
 export type Event = "shell" | "mcp";
 
@@ -84,24 +82,8 @@ export function runHook(runtime: Runtime, event: Event, raw: string, env: NodeJS
   }
 }
 
-function topOf(dir: string): string | null {
-  try {
-    return execFileSync("git", ["-C", dir, "rev-parse", "--show-toplevel"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 2000 }).trim();
-  } catch {
-    return null;
-  }
-}
-
 export function mergeProbe(pluginRoot: string, env: NodeJS.ProcessEnv = process.env): MergeProbe {
-  return {
-    platformFor(dir) {
-      const top = topOf(dir);
-      if (top === null) return null;
-      const read = readPlatformFile(pluginRoot, top, env);
-      return read.status === "found" ? read.value : null;
-    },
-    originPath,
-  };
+  return { platformFor: gitProbe(pluginRoot, env).platformFor, originPath };
 }
 
 function argument(args: string[], name: string): string | undefined {

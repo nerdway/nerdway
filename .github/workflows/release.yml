@@ -2,34 +2,66 @@ name: release
 
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: [validate-plugin]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: release
   cancel-in-progress: false
+  queue: max
 
 jobs:
   release:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
+    env:
+      COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.COMMIT }}
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: Manifests and changelog entry
         run: node scripts/validate-manifests.ts
-      - name: Tag and GitHub release
+      - name: Newest release
+        id: newest
         env:
           GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // ""')
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Is a release due
+        id: decision
+        if: github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS: ${{ steps.newest.outputs.tag }}
+        run: |
+          gh run list --workflow validate-plugin.yml --branch main --event push --status success --limit 1000 --json headSha --jq '.[].headSha' > "$RUNNER_TEMP/passed.txt"
+          node scripts/release-due.ts --after "$PREVIOUS" --passed "$RUNNER_TEMP/passed.txt" >> "$GITHUB_OUTPUT"
+      - name: Tag and GitHub release
+        if: github.event_name == 'workflow_dispatch' || steps.decision.outputs.due == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS: ${{ steps.newest.outputs.tag }}
         run: |
           version=$(node -p 'require("./.claude-plugin/plugin.json").version')
           if gh release view "v$version" >/dev/null 2>&1; then
             echo "v$version is already released; bump the version and add its CHANGELOG.md entry first" >&2
             exit 1
           fi
-          previous=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // ""')
-          node scripts/release-notes.ts --after "$previous" > "$RUNNER_TEMP/notes.md"
-          gh release create "v$version" --target "$GITHUB_SHA" --title "v$version" --notes-file "$RUNNER_TEMP/notes.md" --latest
+          node scripts/release-notes.ts --after "$PREVIOUS" > "$RUNNER_TEMP/notes.md"
+          gh release create "v$version" --target "$COMMIT" --title "v$version" --notes-file "$RUNNER_TEMP/notes.md" --latest

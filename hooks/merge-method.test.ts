@@ -180,6 +180,8 @@ test("the hook reads the config of the repository the merge runs in", () => {
       assert.match(reason(run("gh pr merge --merge", ...script)), /is squash \(configured\)/);
       assert.equal(run("gh pr merge --squash", ...script), "");
       assert.equal(run("cd ../../plain && gh pr merge --merge", ...script), "");
+      reason(run("cd ~/app && gh pr merge --merge", ...script));
+      reason(run("(cd ~/plain && ls); gh pr merge --merge", ...script));
       reason(run("gh pr merge --merge -R acme/app", ...script));
       assert.equal(run("gh pr merge --merge -R acme/plain", ...script), "");
     }

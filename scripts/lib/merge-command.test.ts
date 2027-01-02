@@ -122,6 +122,32 @@ test("the merge runs where the cd commands before it lead", () => {
   assert.deepEqual(dirs("cd ../other && echo $(gh pr merge --merge)"), [resolve("/work/other")]);
 });
 
+test("a cd to the home directory, with options or back to the last directory", () => {
+  const home = resolve("/home/me");
+  const dirs = (command: string) => shellMerges(command, CWD, home).map((merge) => merge.dir);
+  assert.deepEqual(dirs("cd ~/src/other && gh pr merge --merge"), [resolve(home, "src/other")]);
+  assert.deepEqual(dirs("cd ~ && gh pr merge --merge"), [home]);
+  assert.deepEqual(dirs("cd && gh pr merge --merge"), [home]);
+  assert.deepEqual(dirs("cd -- ../other && gh pr merge --merge"), [resolve("/work/other")]);
+  assert.deepEqual(dirs("cd -P ../other && gh pr merge --merge"), [resolve("/work/other")]);
+  assert.deepEqual(dirs("cd ~other/src && gh pr merge --merge"), [resolve(CWD, "~other/src")]);
+  assert.deepEqual(dirs("cd ../other; cd - && gh pr merge --merge"), [resolve("/work/other/-")], "a directory that is not known");
+});
+
+test("a cd inside a subshell ends with it", () => {
+  const dirs = (command: string) => shellMerges(command, CWD).map((merge) => merge.dir);
+  assert.deepEqual(dirs("(cd /tmp && ls); gh pr merge --squash"), [CWD]);
+  assert.deepEqual(dirs("(cd ../other && gh pr merge 1 --merge) && gh pr merge 2 --merge"), [resolve("/work/other"), CWD]);
+  assert.deepEqual(dirs("cd sub && (cd deep; (cd er); gh pr merge --merge)"), [resolve(CWD, "sub/deep")]);
+  assertMethods({
+    "(gh pr merge --squash)": ["squash"],
+    "echo '(' && gh pr merge --squash": ["squash"],
+    'gh pr merge --merge -b "done (see #5)" --squash': ["merge+squash"],
+    "case $x in a) gh pr merge --squash;; esac": ["squash"],
+    "gh pr merge 5 -F <(echo done) --merge": ["merge"],
+  });
+});
+
 test("assignments and the path of the program are skipped", () => {
   assertMethods({
     "GH_TOKEN=x GH_HOST=y gh pr merge --squash": ["squash"],

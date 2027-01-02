@@ -1,3 +1,4 @@
+import { homedir } from "node:os";
 import { resolve } from "node:path";
 
 import { remotePath } from "./config-location.ts";
@@ -39,7 +40,6 @@ function readScript(command: string): Script {
     const substitutions: Script[] = [];
     let text = "";
     let quote: string | null = null;
-    let depth = 0;
     while (at < command.length) {
       const char = command[at];
       if (char === "\\" && quote !== "'") {
@@ -47,9 +47,10 @@ function readScript(command: string): Script {
         at += 2;
         continue;
       }
-      const opens = char === "`" && closer !== "`" ? "`" : char === "$" && command[at + 1] === "(" ? ")" : null;
+      const parenthesis = (char === "$" && command[at + 1] === "(") || (char === "(" && quote === null);
+      const opens = char === "`" && closer !== "`" ? "`" : parenthesis ? ")" : null;
       if (opens !== null && quote !== "'") {
-        at += opens === ")" ? 2 : 1;
+        at += char === "$" ? 2 : 1;
         text += `\0${substitutions.length}\0`;
         substitutions.push(read(opens));
         continue;
@@ -57,14 +58,10 @@ function readScript(command: string): Script {
       at += 1;
       if (quote !== null) {
         if (char === quote) quote = null;
-      } else if (char === closer && depth === 0) {
+      } else if (char === closer) {
         break;
       } else if (char === "'" || char === '"') {
         quote = char;
-      } else if (char === "(") {
-        depth += 1;
-      } else if (char === ")") {
-        depth -= 1;
       } else if (char === "#" && (text === "" || WORD_BREAK.test(text.slice(-1)))) {
         while (at < command.length && command[at] !== "\n") at += 1;
         continue;
@@ -193,16 +190,21 @@ function readOrNull(read: () => Reading | null): Reading | null {
   }
 }
 
-function scriptMerges(script: Script, cwd: string): MergeCall[] {
+function cdTarget(args: readonly string[], home: string): string {
+  const target = args.find((arg) => arg === "-" || !arg.startsWith("-")) ?? "~";
+  return target.replace(/^~(?=\/|$)/, () => home);
+}
+
+function scriptMerges(script: Script, cwd: string, home: string): MergeCall[] {
   const merges: MergeCall[] = [];
   let dir = cwd;
   for (const segment of shellSegments(script.text)) {
-    for (const [, index] of segment.join(" ").matchAll(SUBSTITUTION)) merges.push(...scriptMerges(script.substitutions[Number(index)], dir));
+    for (const [, index] of segment.join(" ").matchAll(SUBSTITUTION)) merges.push(...scriptMerges(script.substitutions[Number(index)], dir, home));
     const start = segment.findIndex((token) => !ASSIGNMENT.test(token));
     if (start === -1) continue;
     const program = programName(segment[start]);
     const args = segment.slice(start + 1);
-    if (program === "cd" && args[0] !== undefined && args[0] !== "-") dir = resolve(dir, args[0]);
+    if (program === "cd") dir = resolve(dir, cdTarget(args, home));
     if (program !== "gh" && program !== "glab" && program !== "az") continue;
     const { vcs, read } = CLIS[program];
     const merge = readOrNull(() => read(args, segment.slice(0, start)));
@@ -211,8 +213,8 @@ function scriptMerges(script: Script, cwd: string): MergeCall[] {
   return merges;
 }
 
-export function shellMerges(command: string, cwd: string): MergeCall[] {
-  return scriptMerges(readScript(extractHeredocs(command).command), cwd);
+export function shellMerges(command: string, cwd: string, home: string = homedir()): MergeCall[] {
+  return scriptMerges(readScript(extractHeredocs(command).command), cwd, home);
 }
 
 const REQUEST_NOUN = /\b(?:pull requests?|merge requests?|prs?|mrs?)\b/;

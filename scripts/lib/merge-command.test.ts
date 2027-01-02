@@ -221,6 +221,20 @@ test("a redirect of both streams does not cut the command in two", () => {
   });
 });
 
+test("a redirect written directly after a flag is no part of it", () => {
+  assertMethods({
+    "gh pr merge 5 --squash>/dev/null": ["squash"],
+    "gh pr merge 5 -s>>out.txt 2>&1": ["squash"],
+    "gh pr merge 5 --squash&>/dev/null": ["squash"],
+    "gh pr merge 5 --merge</dev/null": ["merge"],
+    "glab mr merge --squash>/dev/null": ["squash"],
+    "az repos pr update --status completed --squash>/dev/null": ["squash"],
+    "az repos pr update --status completed --squash true>/dev/null 2>&1": ["squash"],
+    "gh pr merge 5 --merge -F -<<'EOF'\n--squash\nEOF": ["merge"],
+    "gh pr merge 5 --merge -b 'a>--squash'": ["merge"],
+  });
+});
+
 test("an MCP tool that merges is known by the words of its name", () => {
   for (const name of [
     "mcp__github__merge_pull_request",

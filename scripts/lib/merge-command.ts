@@ -33,6 +33,7 @@ type Reading = Pick<MergeCall, "label" | "methods" | "repo">;
 
 const SUBSTITUTION = /\0(\d+)\0/g;
 const WORD_BREAK = /[\s;&|()`]/;
+const REDIRECT_START = /(?:^|[\s;&|()`<>])\d*$/;
 
 function readScript(command: string): Script {
   let at = 0;
@@ -67,6 +68,8 @@ function readScript(command: string): Script {
         continue;
       } else if (char === "&" && (text.endsWith(">") || command[at] === ">")) {
         continue;
+      } else if ((char === "<" || char === ">") && !REDIRECT_START.test(text)) {
+        text += " ";
       }
       text += char;
     }

@@ -1,5 +1,5 @@
 {
-  "description": "Injects the nerdbrain project page at session start; migrates a legacy ## Platform section to the user config; warns when the installed nerdway plugin is older than the newest release or stale copies of its skills sit in user skill directories; reminds about the issue and blocks git commit and git push on a branch without an issue ID in repos with a nerdway platform config; blocks tracker and code-host writes (gh, glab, linearis, acli, az, and MCP tools that create or change issues, pull or merge requests, reviews or comments) whose text holds private data; blocks a merge (gh, glab, az and MCP merge tools) whose method differs from pr.merge_method",
+  "description": "Injects the nerdbrain project page at session start; migrates a legacy ## Platform section to the user config; warns when the installed nerdway plugin is older than the newest release or stale copies of its skills sit in user skill directories; reminds about the issue and blocks git commit and git push on a branch without an issue ID in repos with a nerdway platform config; blocks tracker and code-host writes (gh, glab, linearis, acli, az, and MCP tools that create or change issues, pull or merge requests, reviews or comments) whose text holds private data; blocks a merge (gh, glab, az and MCP tools that merge or complete a pull or merge request) whose method differs from pr.merge_method",
   "hooks": {
     "SessionStart": [
       {
@@ -117,7 +117,7 @@
         ]
       },
       {
-        "matcher": "mcp__.*[Mm]erge.*",
+        "matcher": "mcp__.*([Mm]erge|[Cc]omplete|[Uu]pdate|[Ee]dit|[Ww]rite).*",
         "hooks": [
           {
             "type": "command",

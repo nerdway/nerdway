@@ -244,6 +244,7 @@ test("an MCP tool that merges is known by the words of its name", () => {
     "mcp__gitlab__accept_merge_request",
     "mcp__linear__EnablePullRequestAutoMerge",
     "mcp__gitea__mergePR",
+    "mcp__ado__complete_pull_request",
     "merge_mr",
   ]) {
     assert.deepEqual(mcpMerge(name, {}, CWD)?.methods, ["merge"], name);
@@ -276,6 +277,25 @@ test("an MCP merge names its method in one of several arguments", () => {
   assert.deepEqual(methodsOf('{"merge_method":"squash"}'), ["squash"]);
   assert.equal(methodsOf({ merge_method: "octopus" }), null);
   assert.equal(methodsOf("not json"), null);
+});
+
+test("an MCP tool that updates a pull request merges when its input completes it", () => {
+  const methodsOf = (name: string, input: unknown) => mcpMerge(name, input, CWD)?.methods ?? null;
+  assert.deepEqual(methodsOf("mcp__ado__repo_update_pull_request", { status: "Completed", mergeStrategy: "Squash", autoComplete: true }), ["squash"]);
+  assert.deepEqual(methodsOf("mcp__ado__repo_update_pull_request", { autoComplete: true }), ["merge"]);
+  assert.deepEqual(methodsOf("mcp__ado__repo_pull_request_write", { action: "complete", mergeStrategy: "Squash" }), ["squash"]);
+  assert.deepEqual(methodsOf("mcp__ado__repo_pull_request_write", { action: "update", autoComplete: true, mergeStrategy: "NoFastForward" }), ["merge"]);
+  assert.deepEqual(methodsOf("mcp__ado__repo_pull_request_write", { action: "complete", mergeStrategy: "RebaseMerge" }), ["rebase-merge"]);
+  assert.deepEqual(methodsOf("mcp__ado__edit_pull_request", { status: "completed", completionOptions: { mergeStrategy: "squash" } }), ["squash"]);
+  assert.deepEqual(methodsOf("updatePullRequest", '{"auto_complete":true,"merge_strategy":"squash"}'), ["squash"]);
+
+  assert.equal(methodsOf("mcp__ado__repo_update_pull_request", { title: "completed", mergeStrategy: "Squash" }), null);
+  assert.equal(methodsOf("mcp__ado__repo_update_pull_request", { status: "Abandoned" }), null);
+  assert.equal(methodsOf("mcp__ado__repo_update_pull_request", { autoComplete: false, mergeStrategy: "Squash" }), null);
+  assert.equal(methodsOf("mcp__ado__repo_pull_request_write", { action: "vote", vote: "Approved" }), null);
+  assert.equal(methodsOf("mcp__github__update_pull_request", { state: "closed" }), null);
+  assert.equal(methodsOf("mcp__ado__list_pull_requests", { status: "Completed" }), null);
+  assert.equal(methodsOf("mcp__ado__update_work_item", { status: "Completed" }), null);
 });
 
 test("an MCP merge names its repository by owner and name or by a path", () => {

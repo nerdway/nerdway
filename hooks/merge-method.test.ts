@@ -88,6 +88,15 @@ test("an MCP merge is checked too, and without an argument it counts as merge", 
   assert.equal(mcp("mcp__github__create_pull_request", { title: "squash" }, withMethod(GITHUB, "squash")), "");
 });
 
+test("an MCP update that completes a pull request is checked, in both hosts, and any other update passes", () => {
+  const squash = { action: "complete", mergeStrategy: "Squash" };
+  assert.match(reason(mcp("mcp__ado__repo_pull_request_write", squash, ADO)), /blocked the MCP tool repo_pull_request_write: it merges with squash/);
+  assert.equal(mcp("mcp__ado__repo_pull_request_write", squash, withMethod(ADO, "squash")), "");
+  assert.equal(mcp("mcp__ado__repo_pull_request_write", { action: "update", title: "Ready" }, withMethod(ADO, "squash")), "");
+  const cursor = JSON.stringify({ tool_name: "repo_pull_request_write", tool_input: JSON.stringify(squash) });
+  assert.equal(JSON.parse(runHook("cursor", "mcp", cursor, {}, CWD, probe(ADO))).permission, "deny");
+});
+
 test("Cursor gets its own envelope for both events", () => {
   const denied = JSON.parse(runHook("cursor", "shell", JSON.stringify({ command: "gh pr merge --squash", cwd: CWD }), {}, CWD, probe(GITHUB)));
   assert.equal(denied.permission, "deny");

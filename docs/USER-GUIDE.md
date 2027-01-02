@@ -176,7 +176,7 @@ The check reads these merges:
 | `gh pr merge` | `--merge`, `--squash` or `--rebase`; without one of them the command is always blocked, because it does not say how it merges |
 | `glab mr merge`, `glab mr accept` | `--squash` or `--rebase`, else `merge` |
 | `az repos pr update` with `--status completed` or `--auto-complete` | `--squash`, else `merge` |
-| an MCP tool that merges a pull or merge request | its method argument, else `merge` |
+| an MCP tool that merges a pull or merge request, or an update that completes one or turns on auto-complete | its method argument, else `merge` |
 
 These pass without a check:
 
@@ -184,6 +184,7 @@ These pass without a check:
 - a merge in another repository than the project's, named with `-R`, a pull request URL, `GH_REPO`, `--org` or the repository of an MCP call
 - a command whose method, repository or directory the plugin cannot read, for example `--squash=$X` or a merge after `cd "$DIR"`, `cd "$(...)"` or `cd -`
 - a merge through a raw API call (`gh api`, `glab api`, `az devops invoke`), inside a script, a shell function, an alias or `bash -c "..."`, or started by another program such as `xargs` or `sudo`
+- a merge through an MCP tool whose name and arguments do not show that it merges a pull request
 - a merge in Azure DevOps whose squash was chosen by an earlier command: the plugin reads each command on its own
 
 There is no switch for the check. To merge another way, change `pr.merge_method`. If the check breaks (no `node`, a Node older than 24, a timeout), the merge goes through. Like the commit gate, it is a guard against forgetting, not a security boundary.

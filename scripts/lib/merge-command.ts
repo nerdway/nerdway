@@ -223,21 +223,38 @@ export function shellMerges(command: string, cwd: string, home: string = homedir
 }
 
 const REQUEST_NOUN = /\b(?:pull requests?|merge requests?|prs?|mrs?)\b/;
-const MERGE_VERB = /\b(?:merge|automerge|accept)\b/;
+const MERGE_VERB = /\b(?:merge|automerge|accept|complete)\b/;
 const OTHER_VERB = /\b(?:get|list|read|check|create|update|disable|cancel)\b/;
+const UPDATE_VERB = /\b(?:update|edit|write)\b/;
+const MERGED_STATE = /^(?:completed?|merged?)$/i;
 const METHOD_KEYS = ["merge_method", "mergeMethod", "method", "merge_strategy", "mergeStrategy"];
-const MCP_METHODS: readonly string[] = [...MERGE_METHODS, "fast-forward"];
+const MCP_METHODS: Readonly<Record<string, string>> = {
+  merge: "merge",
+  nofastforward: "merge",
+  squash: "squash",
+  rebase: "rebase",
+  rebasemerge: "rebase-merge",
+  fastforward: "fast-forward",
+};
 
-function isMergeTool(name: string): boolean {
+function completesRequest(fields: Record<string, unknown>): boolean {
+  const states = [fields.action, fields.status, fields.state];
+  const switches = [fields.autoComplete, fields.auto_complete, fields.autoMerge, fields.auto_merge];
+  return states.some((value) => typeof value === "string" && MERGED_STATE.test(value)) || switches.includes(true);
+}
+
+function isMerge(name: string, fields: Record<string, unknown>): boolean {
   const words = toolWords(name).join(" ");
   const rest = words.replace(REQUEST_NOUN, "");
-  return rest !== words && MERGE_VERB.test(rest) && !OTHER_VERB.test(rest);
+  if (rest === words) return false;
+  return (MERGE_VERB.test(rest) && !OTHER_VERB.test(rest)) || (UPDATE_VERB.test(rest) && completesRequest(fields));
 }
 
 function mcpFields(input: unknown): Record<string, unknown> | null {
   try {
     const value: unknown = typeof input === "string" ? JSON.parse(input) : (input ?? {});
-    return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : null;
+    if (typeof value !== "object" || value === null) return null;
+    return Object.assign({}, value, (value as Record<string, unknown>).completionOptions);
   } catch {
     return null;
   }
@@ -252,11 +269,12 @@ function mcpRepo(fields: Record<string, unknown>): string | null {
 }
 
 export function mcpMerge(name: string, input: unknown, dir: string): MergeCall | null {
-  const fields = isMergeTool(name) ? mcpFields(input) : null;
-  if (fields === null) return null;
+  const fields = mcpFields(input);
+  if (fields === null || !isMerge(name, fields)) return null;
   const named = METHOD_KEYS.map((key) => fields[key]).find((value) => typeof value === "string") as string | undefined;
-  const methods = named === undefined ? [] : [named.toLowerCase().replaceAll("_", "-")];
-  if (!methods.every((method) => MCP_METHODS.includes(method))) return null;
+  const method = named === undefined ? undefined : MCP_METHODS[named.toLowerCase().replace(/[_-]/g, "")];
+  if (named !== undefined && method === undefined) return null;
+  const methods = method === undefined ? [] : [method];
   if (fields.squash === true) methods.push("squash");
   return { label: `the MCP tool ${toolName(name)}`, vcs: null, methods: methods.length > 0 ? methods : ["merge"], dir, repo: mcpRepo(fields) };
 }

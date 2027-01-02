@@ -59,7 +59,7 @@ test("PreToolUse gates Bash git commit and git push, checks the tracker CLIs and
       hooks: [{ type: "command", command: PRIVATE_MCP, timeout: 5 }],
     },
     {
-      matcher: "mcp__.*[Mm]erge.*",
+      matcher: "mcp__.*([Mm]erge|[Cc]omplete|[Uu]pdate|[Ee]dit|[Ww]rite).*",
       hooks: [{ type: "command", command: MERGE_MCP, timeout: 5 }],
     },
   ]);
@@ -75,9 +75,9 @@ test("the MCP matcher takes tracker writes under any server name and leaves read
   }
 });
 
-test("the merge matcher takes merge tools under any server name and leaves other tools alone", () => {
+test("the merge matcher takes tools that merge or update under any server name and leaves other tools alone", () => {
   const matcher = new RegExp(`^(?:${config.hooks.PreToolUse[2].matcher})$`);
-  for (const tool of ["mcp__github__merge_pull_request", "mcp__Linear__MergePullRequest", "mcp__any_server__accept_merge_request", "mcp__Linear__EnablePullRequestAutoMerge"]) {
+  for (const tool of ["mcp__github__merge_pull_request", "mcp__Linear__MergePullRequest", "mcp__any_server__accept_merge_request", "mcp__Linear__EnablePullRequestAutoMerge", "mcp__ado__repo_update_pull_request", "mcp__ado__repo_pull_request_write", "mcp__ado__complete_pull_request"]) {
     assert.equal(matcher.test(tool), true, tool);
   }
   for (const tool of ["mcp__github__create_pull_request", "mcp__github__issue_read", "Bash"]) {
